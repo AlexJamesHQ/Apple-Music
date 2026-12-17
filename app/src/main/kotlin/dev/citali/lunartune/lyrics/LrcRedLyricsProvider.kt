@@ -49,7 +49,7 @@ import kotlin.math.abs
 object LrcRedLyricsProvider : LyricsProvider {
     private const val LOG_TAG = "lrc.red"
     private const val BASE_URL = "https://lrc.red"
-    private const val PROJECT_URL = "https://github.com/cognitiveshadows03/LunarTune"
+    private const val PROJECT_URL = "https://github.com/AlexJamesHQ/LunarTune"
     private const val DURATION_TOLERANCE_SECONDS = 3.0
 
     /** How many documents the picker is worth being offered. */

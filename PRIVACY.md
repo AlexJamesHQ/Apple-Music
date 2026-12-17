@@ -113,8 +113,8 @@ This file should be reviewed whenever LunarTune changes its permissions, storage
 
 For questions or corrections, use the project repository and issue tracker.
 
-- Repository: [https://github.com/cognitiveshadows03/LunarTune](https://github.com/cognitiveshadows03/LunarTune)
-- Issues: [https://github.com/cognitiveshadows03/LunarTune/issues](https://github.com/cognitiveshadows03/LunarTune/issues)
+- Repository: [https://github.com/AlexJamesHQ/LunarTune](https://github.com/AlexJamesHQ/LunarTune)
+- Issues: [https://github.com/AlexJamesHQ/LunarTune/issues](https://github.com/AlexJamesHQ/LunarTune/issues)
 
 ## Technical Appendix
 

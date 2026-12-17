@@ -36,7 +36,7 @@
 | `app/src/main/kotlin/dev/citali/lunartune/**` | ৬৮৯টা ফাইলে প্যাকেজ নাম `dev.citali.lunartune` |
 | `app/src/main/res/mipmap-*` | লঞ্চার আইকন (all densities + adaptive) |
 | `assets/lunartune-app-icon.png`, `lunartune-icon-rounded.png` | README/store আইকন |
-| `README.md`, `README_JA.md` | badge + লিংক সব `cognitiveshadows03/LunarTune` |
+| `README.md`, `README_JA.md` | badge + লিংক সব `AlexJamesHQ/LunarTune` |
 | `fastlane/metadata/android/en-US/title.txt` | store নাম |
 | `app/src/main/res/values*/strings.xml` | `gatekeeper_connection_blocked`-এ পুরনো URL |
 | `app/src/main/res/xml-v25/shortcuts.xml`, `AndroidManifest.xml` | activity class/package নাম |
