@@ -422,7 +422,7 @@ fun QuickPicksSection(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painter = painterResource(R.drawable.volume_up),
+                                        painter = painterResource(R.drawable.ic_ios_volume_up),
                                         contentDescription = null,
                                         modifier = Modifier.size(19.dp),
                                     )
@@ -1715,7 +1715,7 @@ fun RemoteQuickPicksSection(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painter = painterResource(R.drawable.volume_up),
+                                        painter = painterResource(R.drawable.ic_ios_volume_up),
                                         contentDescription = null,
                                         modifier = Modifier.size(19.dp),
                                     )

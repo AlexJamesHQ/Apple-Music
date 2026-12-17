@@ -9,6 +9,7 @@
 `apply` only touches the scopes in APPLY_SCOPES; the mapping decides which icons
 are swapped, so anything without a clean iOS equivalent keeps its current art.
 """
+import glob
 import html
 import json
 import os
@@ -156,6 +157,9 @@ MAPPING = {
     "update": "cloud-download-outline",
     "vibration": "pulse-outline",
     "visibility_off": "eye-off-outline",
+    "volume_down": "volume-low-outline",
+    "volume_medium": "volume-medium-outline",
+    "volume_mute": "volume-mute-outline",
     "volume_off": "volume-mute-outline",
     "volume_up": "volume-high-outline",
     "waves": "water-outline",
@@ -208,6 +212,30 @@ def _scoped_files():
                     os.path.join(base, n) for n in names if n.endswith(".kt")
                 )
     return files
+
+
+def cmd_apply_global(names, revert=False):
+    """Swap (or revert) only the listed icon names, everywhere in app/src."""
+    existing = set(os.listdir(DRAWABLE_DIR))
+    selected = [n for n in names if (PREFIX + n + ".xml") in existing or revert]
+    unknown = [n for n in names if n not in selected]
+    if unknown:
+        print("not generated yet (run generate first):", ", ".join(sorted(unknown)))
+    if not selected:
+        return
+    pattern = re.compile(r"R\.drawable\.(" + "|".join(sorted(selected, key=len, reverse=True)) + r")\b")
+    files = glob.glob(os.path.join(ROOT, "app/src/**/*.kt"), recursive=True)
+    changed = 0
+    for f in files:
+        src = open(f, encoding="utf-8").read()
+        if revert:
+            out = re.sub(r"R\.drawable\." + PREFIX + r"(" + "|".join(selected) + r")\b", r"R.drawable.\1", src)
+        else:
+            out = pattern.sub(lambda m: "R.drawable." + PREFIX + m.group(1), src)
+        if out != src:
+            open(f, "w", encoding="utf-8").write(out)
+            changed += 1
+    print(f"{'reverted' if revert else 'swapped'} {len(selected)} icon types in {changed} files (app-wide)")
 
 
 def cmd_apply(revert=False):
@@ -323,9 +351,20 @@ if __name__ == "__main__":
     if cmd == "generate":
         cmd_generate()
     elif cmd == "apply":
-        cmd_apply()
+        rest = [a for a in sys.argv[2:] if not a.startswith("--")]
+        if "--global" in sys.argv or rest:
+            if not rest:
+                print("name the icons to swap, e.g. apply --global volume_up volume_off")
+                sys.exit(1)
+            cmd_apply_global(rest)
+        else:
+            cmd_apply()
     elif cmd == "revert":
-        cmd_apply(revert=True)
+        rest = [a for a in sys.argv[2:] if not a.startswith("--")]
+        if "--global" in sys.argv and rest:
+            cmd_apply_global(rest, revert=True)
+        else:
+            cmd_apply(revert=True)
     elif cmd == "preview":
         cmd_preview()
     else:

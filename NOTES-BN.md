@@ -149,3 +149,17 @@ cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://gith
 
 **নতুন আইকন যোগ করতে:** `tools/ios_icons.py`-তে `MAPPING`-এ `"আপনার_নাম": "ionicon-name-outline"`
 যোগ করে `generate` → `apply`।
+
+## ১০. Volume আইকনও iOS স্টাইলে (app-wide)
+
+`volume_up` / `volume_off` শুধু সেটিংসে নয়, player-এর ভেতরেও (Apple Music player, Lyrics screen,
+PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছিল। তাই:
+```bash
+./tools/ios_icons.py apply --global volume_up volume_off      # app-wide, শুধু এই আইকনগুলো
+./tools/ios_icons.py revert --global volume_up volume_off     # ফেরানো
+```
+- বদলানো ফাইল: `AppleMusicPlayer.kt`, `LyricsScreen.kt`, `PlayerComponents.kt`,
+  `HomeAppleMusicQuickPicks.kt`, `HomeScreenComponents.kt`
+- নতুন drawable: `ic_ios_volume_up` (volume-high), `ic_ios_volume_off` / `ic_ios_volume_mute` (volume-mute),
+  `ic_ios_volume_down` (volume-low), `ic_ios_volume_medium` (volume-medium) — পরে দরকার হলে তৈরি
+- তুলনা: `tools/ios-icons/volume-preview.png`, সব আইকনের শিট: `tools/ios-icons/preview.html`
