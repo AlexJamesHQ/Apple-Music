@@ -3785,20 +3785,33 @@ private fun AccountAvatarButton(
                         hasError = headerError != null,
                         size = 42.dp,
                     )
-                } else if (!accountImageUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = accountImageUrl,
-                        contentDescription = accountName.ifBlank { stringResource(R.string.account) },
-                        modifier = Modifier.size(42.dp).clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                    )
                 } else {
-                    Icon(
-                        painter = painterResource(R.drawable.account),
-                        contentDescription = accountName.ifBlank { stringResource(R.string.account) },
-                        modifier = Modifier.size(28.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    // Both faces are the same circle: the stamp's ring is 34dp with its centre
+                    // 1dp down from the top of the 42dp slot (the dots take the bottom band),
+                    // so the avatar is drawn at that exact size and offset. Swapping between
+                    // the two no longer looks like a big circle turning into a small one.
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(top = 1.dp),
+                        contentAlignment = Alignment.TopCenter,
+                    ) {
+                        if (!accountImageUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = accountImageUrl,
+                                contentDescription =
+                                    accountName.ifBlank { stringResource(R.string.account) },
+                                modifier = Modifier.size(34.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.account),
+                                contentDescription =
+                                    accountName.ifBlank { stringResource(R.string.account) },
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         }
