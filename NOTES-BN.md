@@ -62,3 +62,23 @@ git push -u origin main
 - "README আমার নামে সাজাও" / "keystore সরাও" / "submodule সেট করো" → করে দেবো
 
 `tools/rebrand.sh` একটা ড্রাই-রান স্ক্রিপ্ট রেখেছি — কী কী বদলাবে আগে দেখায়, `APPLY=1` দিলে তখন বদলায়।
+
+## ৬. শেষ পরিবর্তন (commit `3398a77`)
+
+| কী | কোথায় | অবস্থা |
+|---|---|---|
+| **Lead Developer** = আপনার নাম | `AboutViewModel.kt` → `OwnerDisplayName` + `README.md` Credits টেবিল | ⚠️ এখন placeholder `YOUR NAME` |
+| **Team** = cognitiveshadows03 | `AboutViewModel.kt` → `collaborators` (আগের TherealCitali, ΛLΞX JΛMΞS বাদ) | ✅ |
+| **Respecter** সেকশন | `AboutScreen.kt` থেকে সেকশন + `AboutUiModel.respecters` মডেল | ✅ বাদ |
+| **Update Channel** লিংক (t.me/LunarTuneGC) | About-এর primaryLinks, onboarding-এর community action, README/README_JA badge + "Need Help" সেকশন | ✅ বাদ |
+| credit রক্ষা | lrc.red + ArchiveTune credit এখন Legal Notice লেখায় (lrc.red-এর শর্ত ও GPL credit) | ✅ |
+| avatar fallback | যার ছবি নেই, তার নামের প্রথম অক্ষর রঙিন গোলায় দেখাবে | ✅ |
+
+**নাম বসাতে এক কমান্ড:**
+```bash
+cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://github.com/আপনার-ইউজারনেম"
+```
+(দ্বিতীয় অংশ না দিলে প্রোফাইল লিংক থাকবে না।) তারপর `git commit -am "Set lead developer name"`।
+
+**যা ইচ্ছাকৃতভাবে বদলাইনি:** Settings → Developer Options-এর *Update channel* (stable/canary) সেটিংটা রেখে দিয়েছি —
+এটা কোডের updater-এর সাথে জড়ানো, সরালে আপডেট চেক ভাঙতে পারে। বললে ওটাও সরিয়ে দেবো।
