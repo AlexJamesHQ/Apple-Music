@@ -62,7 +62,10 @@ android {
     compileSdk = 37
 
     defaultConfig {
-    applicationId = "dev.citali.lunartune"
+        // Deliberately different from upstream's dev.citali.lunartune: this fork installs side by
+        // side with the original app instead of trying to replace/update it (a different signing
+        // key would otherwise make INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+        applicationId = "com.alexjames.lunartune"
         minSdk = 26
         targetSdk = 37
         versionCode = 200

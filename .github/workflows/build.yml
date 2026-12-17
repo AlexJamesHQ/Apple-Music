@@ -62,6 +62,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Read version
+        id: version
+        run: |
+          set -euo pipefail
+          v=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+          echo "Building version $v"
+
       # The APK is signed by Gradle itself: app/build.gradle.kts picks up
       # app/keystore/release.keystore plus STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
       - name: Restore signing keystore
@@ -101,12 +109,12 @@ jobs:
             find app/build/outputs -name '*.apk' || true
             exit 1
           fi
-          cp "$apk" "dist/app-${{ matrix.variant }}-release.apk"
+          cp "$apk" "dist/LunarTune-${{ steps.version.outputs.value }}-${{ matrix.variant }}-release.apk"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: apk-${{ matrix.variant }}
+          name: LunarTune-${{ steps.version.outputs.value }}-${{ matrix.variant }}
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -162,6 +170,7 @@ jobs:
               mv "$f" "${f%-release.apk}-nightly.apk"
             done
           fi
+          echo "Assets:"; ls -1
           ls -l
 
       - name: Publish

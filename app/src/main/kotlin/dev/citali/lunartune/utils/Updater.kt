@@ -53,6 +53,7 @@ private data class ReleasesNetworkResult(
 )
 
 object Updater {
+    private const val ArtifactBaseName = "LunarTune"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
     private const val StableReleaseBaseUrl = "https://github.com/AlexJamesHQ/LunarTune/releases"
@@ -87,14 +88,25 @@ object Updater {
                 else -> ""
             }
 
+    /**
+     * Release assets carry the version: `LunarTune-2.0-gms-mobile-universal-release.apk`.
+     * Only the tail identifies the variant, so an asset is matched on this suffix and the
+     * version in front of it can be anything.
+     */
+    private fun stableArtifactSuffix(): String =
+        "-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release.apk"
+
+    private fun canaryArtifactSuffix(): String =
+        "-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-nightly.apk"
+
     private fun stableReleaseArtifactName(): String =
-        "app-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release.apk"
+        "$ArtifactBaseName-${BuildConfig.VERSION_NAME}${stableArtifactSuffix()}"
 
     private fun canaryReleaseArtifactName(): String =
-        "app-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-nightly.apk"
+        "$ArtifactBaseName-${BuildConfig.VERSION_NAME}${canaryArtifactSuffix()}"
 
     private fun workflowArtifactName(): String =
-        "app-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release"
+        "$ArtifactBaseName-${BuildConfig.VERSION_NAME}-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}"
 
     private fun workflowArtifactDownloadUrl(): String {
         val artifactUrl =
@@ -254,7 +266,7 @@ object Updater {
 
     private fun parseReleasesJson(
         json: String,
-        expectedArtifactName: String,
+        expectedArtifactSuffix: String,
     ): List<ReleaseInfo> {
         val jsonArray = JSONArray(json)
         val releases = ArrayList<ReleaseInfo>(jsonArray.length())
@@ -266,7 +278,7 @@ object Updater {
                     (0 until releaseAssets.length())
                         .asSequence()
                         .mapNotNull(releaseAssets::optJSONObject)
-                        .firstOrNull { asset -> asset.optString("name") == expectedArtifactName }
+                        .firstOrNull { asset -> asset.optString("name").endsWith(expectedArtifactSuffix) }
                         ?.optString("browser_download_url")
                         ?.takeIf { it.isNotBlank() }
                 }
@@ -359,7 +371,7 @@ object Updater {
         val cachedJson = App.instance.dataStore.getAsync(GitHubReleasesJsonKey)
         return cachedJson
             ?.takeIf { it.isNotBlank() }
-            ?.let { runCatching { parseReleasesJson(it, stableReleaseArtifactName()) }.getOrNull() }
+            ?.let { runCatching { parseReleasesJson(it, stableArtifactSuffix()) }.getOrNull() }
             ?: emptyList()
     }
 
@@ -464,7 +476,7 @@ object Updater {
         val cachedJson = App.instance.dataStore.getAsync(CanaryReleasesJsonKey)
         return cachedJson
             ?.takeIf { it.isNotBlank() }
-            ?.let { runCatching { parseReleasesJson(it, canaryReleaseArtifactName()) }.getOrNull() }
+            ?.let { runCatching { parseReleasesJson(it, canaryArtifactSuffix()) }.getOrNull() }
             ?: emptyList()
     }
 
@@ -486,7 +498,7 @@ object Updater {
             val cachedReleases =
                 cachedJson
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { runCatching { parseReleasesJson(it, canaryReleaseArtifactName()) }.getOrNull() }
+                    ?.let { runCatching { parseReleasesJson(it, canaryArtifactSuffix()) }.getOrNull() }
 
             val shouldCheckNetwork =
                 forceRefresh || cachedJson.isNullOrBlank() || (now - lastCheckedAt) >= ReleaseCacheCheckIntervalMs
@@ -520,7 +532,7 @@ object Updater {
                     networkResult.status.value in 200..299 &&
                     !networkResult.body.isNullOrBlank() -> {
                     val networkBody = networkResult.body
-                    val releases = parseReleasesJson(networkBody, canaryReleaseArtifactName())
+                    val releases = parseReleasesJson(networkBody, canaryArtifactSuffix())
                     if (releases.isNotEmpty()) {
                         val newFingerprint = getCanaryTopReleaseFingerprint(releases)
                         val hasPayloadChanged = cachedJson != networkBody
@@ -729,7 +741,7 @@ object Updater {
             val cachedReleases =
                 cachedJson
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { runCatching { parseReleasesJson(it, stableReleaseArtifactName()) }.getOrNull() }
+                    ?.let { runCatching { parseReleasesJson(it, stableArtifactSuffix()) }.getOrNull() }
 
             val shouldCheckNetwork =
                 forceRefresh || cachedJson.isNullOrBlank() || (now - lastCheckedAt) >= ReleaseCacheCheckIntervalMs
@@ -776,7 +788,7 @@ object Updater {
 
                 networkResult.status.value in 200..299 && !networkResult.body.isNullOrBlank() -> {
                     val networkBody = networkResult.body
-                    val releases = parseReleasesJson(networkBody, stableReleaseArtifactName())
+                    val releases = parseReleasesJson(networkBody, stableArtifactSuffix())
                     val newFingerprint = getTopReleaseFingerprint(releases)
                     val hasPayloadChanged = cachedJson != networkBody
                     val hasTopReleaseChanged = cachedFingerprint != newFingerprint
