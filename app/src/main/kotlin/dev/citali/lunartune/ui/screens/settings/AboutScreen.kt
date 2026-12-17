@@ -985,18 +985,19 @@ private fun TeamMemberListItem(
                     .size(avatarSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            // Projects get a packaged mark; people get their GitHub portrait; a person
-            // without a portrait (e.g. the fork owner) gets their initial on a tinted circle.
+            // Every entry now carries a portrait - the maintainer's, the fork's and the
+            // upstream project's - and the initial stays painted underneath while the picture
+            // downloads, so the row never shows an empty circle on a slow connection.
             when {
                 member.name.isBlank() -> Unit
-                member.avatarUrl.isBlank() && member.avatarResId != null ->
+                member.avatarResId != null ->
                     Image(
                         painter = painterResource(member.avatarResId),
                         contentDescription = member.name,
                         contentScale = ContentScale.Crop,
                         modifier = portraitModifier,
                     )
-                member.avatarUrl.isBlank() ->
+                else ->
                     Box(
                         modifier = portraitModifier,
                         contentAlignment = Alignment.Center,
@@ -1006,13 +1007,15 @@ private fun TeamMemberListItem(
                             style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        if (member.avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = member.avatarUrl,
+                                contentDescription = member.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
-                else ->
-                    AsyncImage(
-                        model = member.avatarUrl,
-                        contentDescription = member.name,
-                        modifier = portraitModifier,
-                    )
             }
         },
         supportingContent = {

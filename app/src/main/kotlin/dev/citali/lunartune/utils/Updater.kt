@@ -15,6 +15,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import dev.citali.lunartune.about.Owner
 import dev.citali.lunartune.App
 import dev.citali.lunartune.BuildConfig
 import dev.citali.lunartune.constants.CanaryReleasesEtagKey
@@ -467,14 +468,24 @@ object Updater {
                 val commit = commitObj.getJSONObject("commit")
                 val authorObj = commit.optJSONObject("author")
                 val githubAuthorObj = commitObj.optJSONObject("author")
+                val authorName = authorObj?.optString("name", "Unknown") ?: "Unknown"
+                // Commits pushed before the account change carry a noreply address that GitHub
+                // still links to an older, unrelated profile, so the row showed a stranger's
+                // picture. The author name is ours, so the owner's portrait wins in that case.
+                val authorAvatarUrl =
+                    if (authorName == Owner.Name) {
+                        Owner.AvatarUrl
+                    } else {
+                        githubAuthorObj?.optString("avatar_url")?.takeIf { it.isNotBlank() }
+                    }
                 commits.add(
                     GitCommit(
                         sha = commitObj.optString("sha", "").take(7),
                         message = commit.optString("message", "").lines().firstOrNull() ?: "",
-                        author = authorObj?.optString("name", "Unknown") ?: "Unknown",
+                        author = authorName,
                         date = authorObj?.optString("date", "") ?: "",
                         url = commitObj.optString("html_url", ""),
-                        authorAvatarUrl = githubAuthorObj?.optString("avatar_url")?.takeIf { it.isNotBlank() },
+                        authorAvatarUrl = authorAvatarUrl,
                     ),
                 )
             }

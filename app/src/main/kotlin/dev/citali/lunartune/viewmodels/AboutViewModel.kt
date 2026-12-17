@@ -375,14 +375,14 @@ class AboutViewModel
                             links = AboutLinkCollection.Empty,
                         ),
                         TeamMember(
-                            avatarUrl = "",
+                            avatarUrl = ForkBaseAvatarUrl,
                             name = ForkBaseName,
                             positionResId = R.string.about_position_lunartune_base,
                             profileUrl = ForkBaseUrl,
                             links = AboutLinkCollection.Empty,
                         ),
                         TeamMember(
-                            avatarUrl = "",
+                            avatarUrl = UpstreamProjectAvatarUrl,
                             name = UpstreamProjectName,
                             positionResId = R.string.about_position_original,
                             profileUrl = UpstreamProjectUrl,
@@ -441,6 +441,10 @@ class AboutViewModel
             const val ForkBaseName: String = "cognitiveshadows03"
 
             const val ForkBaseUrl: String = "https://github.com/cognitiveshadows03"
+
+            const val ForkBaseAvatarUrl: String = "https://avatars.githubusercontent.com/cognitiveshadows03?size=256"
+
+            const val UpstreamProjectAvatarUrl: String = "https://avatars.githubusercontent.com/rukamori?size=256"
 
             /** Optional profile link for the lead developer row; null hides the link. */
             val OwnerProfileUrl: String? = Owner.ProfileUrl
