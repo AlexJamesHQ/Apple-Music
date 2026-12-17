@@ -48,6 +48,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -57,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -109,6 +112,7 @@ import dev.citali.lunartune.ui.component.NewAction
 import dev.citali.lunartune.ui.component.NewActionGrid
 import dev.citali.lunartune.ui.component.sharePlayerCard
 import dev.citali.lunartune.ui.player.rememberDeviceMusicVolumeController
+import dev.citali.lunartune.utils.makeTimeString
 import dev.citali.lunartune.utils.ExternalDownloaderLaunchResult
 import dev.citali.lunartune.utils.PreferenceStore
 import dev.citali.lunartune.utils.SpeedDialPin
@@ -312,6 +316,105 @@ fun PlayerMenu(
 
     var showPerSongSettings by rememberSaveable {
         mutableStateOf(false)
+    }
+
+    // Sleep timer: the tile shows the running countdown, and tapping it opens the
+    // duration picker so the time can be set from the player menu itself.
+    var showSleepTimerDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var sleepTimerValue by rememberSaveable {
+        mutableFloatStateOf(30f)
+    }
+    var sleepTimerLeft by remember {
+        mutableLongStateOf(0L)
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            sleepTimerLeft =
+                runCatching {
+                    playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
+                }.getOrDefault(0L).coerceAtLeast(0L)
+            kotlinx.coroutines.delay(1000L)
+        }
+    }
+
+    if (showSleepTimerDialog) {
+        AlertDialog(
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            onDismissRequest = { showSleepTimerDialog = false },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.bedtime),
+                    contentDescription = null,
+                )
+            },
+            title = { Text(stringResource(R.string.sleep_timer)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showSleepTimerDialog = false
+                        playerConnection.service.sleepTimer.start(sleepTimerValue.roundToInt())
+                        onDismiss()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showSleepTimerDialog = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text =
+                            pluralStringResource(
+                                R.plurals.minute,
+                                sleepTimerValue.roundToInt(),
+                                sleepTimerValue.roundToInt(),
+                            ),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+
+                    Slider(
+                        value = sleepTimerValue,
+                        onValueChange = { sleepTimerValue = it },
+                        valueRange = 5f..120f,
+                        steps = (120 - 5) / 5 - 1,
+                    )
+
+                    OutlinedButton(
+                        onClick = {
+                            showSleepTimerDialog = false
+                            playerConnection.service.sleepTimer.start(-1)
+                            onDismiss()
+                        },
+                    ) {
+                        Text(stringResource(R.string.end_of_song))
+                    }
+
+                    if (sleepTimerLeft > 0L) {
+                        TextButton(
+                            onClick = {
+                                showSleepTimerDialog = false
+                                playerConnection.service.sleepTimer.clear()
+                                onDismiss()
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
+                            Text(stringResource(R.string.cancel_sleep_timer))
+                        }
+                    }
+                }
+            },
+        )
     }
 
     if (showPerSongSettings) {
@@ -731,6 +834,25 @@ fun PlayerMenu(
                                     },
                                     text = stringResource(R.string.per_song_settings),
                                     onClick = { showPerSongSettings = true },
+                                ),
+                            )
+                            add(
+                                NewAction(
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.bedtime),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(28.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    text =
+                                        if (sleepTimerLeft > 0L) {
+                                            makeTimeString(sleepTimerLeft)
+                                        } else {
+                                            stringResource(R.string.sleep_timer)
+                                        },
+                                    onClick = { showSleepTimerDialog = true },
                                 ),
                             )
                         },
