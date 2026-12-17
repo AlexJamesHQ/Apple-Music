@@ -3783,20 +3783,20 @@ private fun AccountAvatarButton(
                         kind = connectionKind,
                         updateAvailable = updateAvailable,
                         hasError = headerError != null,
-                        size = 36.dp,
+                        size = 42.dp,
                     )
                 } else if (!accountImageUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = accountImageUrl,
                         contentDescription = accountName.ifBlank { stringResource(R.string.account) },
-                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                        modifier = Modifier.size(42.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
                     Icon(
                         painter = painterResource(R.drawable.account),
                         contentDescription = accountName.ifBlank { stringResource(R.string.account) },
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(28.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

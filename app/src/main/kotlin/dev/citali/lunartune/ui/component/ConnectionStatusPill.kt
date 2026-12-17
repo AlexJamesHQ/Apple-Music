@@ -10,6 +10,8 @@ package dev.citali.lunartune.ui.component
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -30,9 +32,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -108,10 +112,14 @@ private fun readConnectionKind(context: Context): ConnectionKind {
 
 /**
  * The header's connection stamp: an open ring with the live connection glyph inside it and
- * the three state dots sitting between them (connection, update, error).
+ * three state dots sitting in its gap.
  *
- * Everything is drawn from one canvas at one scale, so the glyph and the dots grow with the
- * `size` instead of shrinking into a corner of the box like a fixed-size icon would.
+ * The dots arrive the way the iPhone's status glyphs do: they show up white, a single band of
+ * light sweeps once around the ring, and only then do the dots that have something to say take
+ * their colour. A dot with nothing to report simply stays white.
+ *
+ * Ring, glyph and dots are all drawn from one canvas at one scale, so growing `size` grows the
+ * whole stamp - nothing shrinks into a corner the way a fixed-size icon does.
  */
 @Composable
 fun ConnectionStatusRing(
@@ -119,7 +127,7 @@ fun ConnectionStatusRing(
     updateAvailable: Boolean,
     hasError: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = 34.dp,
+    size: Dp = 42.dp,
 ) {
     val dotPulse by
         rememberInfiniteTransition(label = "statusDot").animateFloat(
@@ -133,6 +141,16 @@ fun ConnectionStatusRing(
             label = "statusDotAlpha",
         )
 
+    // 0 = all dots white, 1 = everything that has something to say is coloured.
+    val reveal = remember { Animatable(0f) }
+    LaunchedEffect(kind, updateAvailable, hasError) {
+        reveal.snapTo(0f)
+        reveal.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1150, easing = FastOutSlowInEasing),
+        )
+    }
+
     val online = kind != ConnectionKind.OFFLINE
     val ink =
         when {
@@ -141,25 +159,56 @@ fun ConnectionStatusRing(
             else -> MaterialTheme.colorScheme.onSurface
         }
 
+    val dots =
+        listOf(
+            // connection
+            Triple(if (online) IosGreen else IosRed, true, if (online) dotPulse else 1f),
+            // update
+            Triple(IosBlue, updateAvailable, dotPulse),
+            // error
+            Triple(if (hasError) IosRed else IosAmber, hasError, dotPulse),
+        )
+
     Canvas(modifier = modifier.size(size)) {
         val unit = this.size.minDimension
-        val stroke = unit * 0.048f
-        val center = Offset(unit * 0.5f, unit * 0.46f)
-        val radius = unit * 0.40f
+        val stroke = unit * 0.055f
+        val center = Offset(unit * 0.5f, unit * 0.47f)
+        val radius = unit * 0.42f
+        val ringBox = Offset(center.x - radius, center.y - radius)
+        val ringSize = Size(radius * 2f, radius * 2f)
+
+        // The circular pass: one band of light travels twice around the ring while the dots
+        // are still white, then fades as the colours come in. The ring itself dips back while
+        // the band is running, otherwise white on white would hide the whole thing.
+        val sweep = (reveal.value / 0.55f).coerceIn(0f, 1f)
 
         // The ring, open at the bottom: 76 degrees of air where the dots live.
         drawArc(
-            color = ink,
+            color = ink.copy(alpha = 0.40f + 0.60f * sweep),
             startAngle = 128f,
             sweepAngle = 284f,
             useCenter = false,
-            topLeft = Offset(center.x - radius, center.y - radius),
-            size = Size(radius * 2f, radius * 2f),
+            topLeft = ringBox,
+            size = ringSize,
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
 
-        val glyphBase = center.y + unit * 0.05f
-        val glyphStroke = unit * 0.072f
+        if (sweep < 1f) {
+            rotate(degrees = 720f * sweep, pivot = center) {
+                drawArc(
+                    color = lerp(IosBlue, ink, sweep).copy(alpha = 1f - 0.85f * sweep),
+                    startAngle = 128f,
+                    sweepAngle = 78f,
+                    useCenter = false,
+                    topLeft = ringBox,
+                    size = ringSize,
+                    style = Stroke(width = stroke * 1.5f, cap = StrokeCap.Round),
+                )
+            }
+        }
+
+        val glyphBase = center.y + unit * 0.04f
+        val glyphStroke = unit * 0.075f
         when (kind) {
             ConnectionKind.WIFI -> drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
             ConnectionKind.CELLULAR -> drawBars(ink, center.x, glyphBase, unit)
@@ -167,37 +216,29 @@ fun ConnectionStatusRing(
                 drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
                 drawLine(
                     color = ink,
-                    start = Offset(center.x - unit * 0.20f, glyphBase - unit * 0.24f),
-                    end = Offset(center.x + unit * 0.20f, glyphBase + unit * 0.02f),
+                    start = Offset(center.x - unit * 0.21f, glyphBase - unit * 0.25f),
+                    end = Offset(center.x + unit * 0.21f, glyphBase + unit * 0.03f),
                     strokeWidth = glyphStroke,
                     cap = StrokeCap.Round,
                 )
             }
         }
 
-        // Three dots, inside the ring, under the glyph.
-        val dotRadius = unit * 0.052f
-        val dotGap = unit * 0.115f
-        val dotY = center.y + unit * 0.245f
-        val dotAlpha = if (online) dotPulse else 1f
-        drawCircle(
-            color = if (online) IosGreen else IosRed,
-            radius = dotRadius,
-            center = Offset(center.x - dotGap, dotY),
-            alpha = dotAlpha,
-        )
-        drawCircle(
-            color = IosBlue,
-            radius = dotRadius,
-            center = Offset(center.x, dotY),
-            alpha = if (updateAvailable) dotPulse else 0.30f,
-        )
-        drawCircle(
-            color = if (hasError) IosRed else IosAmber,
-            radius = dotRadius,
-            center = Offset(center.x + dotGap, dotY),
-            alpha = if (hasError) dotPulse else 0.30f,
-        )
+        // Three dots in the gap, white first, then coloured one after another.
+        val dotRadius = unit * 0.058f
+        val dotGap = unit * 0.125f
+        val dotY = center.y + unit * 0.255f
+        dots.forEachIndexed { index, (color, active, alpha) ->
+            val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
+            val paint = if (active) lerp(Color.White, color, step) else Color.White
+            val opacity = if (active) lerp(0.70f, alpha, step) else 0.62f
+            drawCircle(
+                color = paint,
+                radius = dotRadius,
+                center = Offset(center.x + (index - 1) * dotGap, dotY),
+                alpha = opacity,
+            )
+        }
     }
 }
 
