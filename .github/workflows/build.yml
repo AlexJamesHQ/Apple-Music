@@ -39,12 +39,6 @@ jobs:
         include:
           - variant: gms-mobile-universal
             task: assembleGmsMobileUniversalRelease
-          - variant: gms-mobile-arm64
-            task: assembleGmsMobileArm64Release
-          - variant: gms-mobile-armeabi
-            task: assembleGmsMobileArmeabiRelease
-          - variant: gms-tv-universal
-            task: assembleGmsTvUniversalRelease
           - variant: foss-mobile-universal
             task: assembleFossMobileUniversalRelease
 
