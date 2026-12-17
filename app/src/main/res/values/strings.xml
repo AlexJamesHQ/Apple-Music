@@ -1368,7 +1368,6 @@
     <string name="connection_status_offline">Offline</string>
     <string name="connection_status_update_available">Update available</string>
     <string name="library_duration_hours_minutes">%1$dh %2$dm</string>
-    <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_timer_duration">Timer duration</string>
     <string name="sleep_timer_ends_at">Stops at %1$s</string>
     <string name="sleep_timer_fade_out">Fade out</string>

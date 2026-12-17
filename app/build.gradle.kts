@@ -68,8 +68,8 @@ android {
         applicationId = "com.alexjames.lunartune"
         minSdk = 26
         targetSdk = 37
-        versionCode = 200
-        versionName = "2.0"
+        versionCode = 210
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
