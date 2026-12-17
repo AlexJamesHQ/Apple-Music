@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp as lerpFloat
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -233,7 +234,7 @@ fun ConnectionStatusRing(
         dots.forEachIndexed { index, (color, active, alpha) ->
             val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
             val paint = if (active) lerp(Color.White, color, step) else Color.White
-            val opacity = if (active) lerp(0.70f, alpha, step) else 0.62f
+            val opacity = if (active) lerpFloat(0.70f, alpha, step) else 0.62f
             drawCircle(
                 color = paint,
                 radius = dotRadius,
