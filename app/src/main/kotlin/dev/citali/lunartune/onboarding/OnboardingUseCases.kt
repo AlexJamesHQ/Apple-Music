@@ -200,6 +200,13 @@ class BuildOnboardingUiStateUseCase
                         iconResId = R.drawable.github,
                         url = "https://github.com/AlexJamesHQ/LunarTune",
                     ),
+                    OnboardingCommunityActionUiModel(
+                        id = "website",
+                        titleResId = R.string.onboarding_community_website_title,
+                        descriptionResId = R.string.onboarding_community_website_desc,
+                        iconResId = R.drawable.website,
+                        url = "https://alex-james.vercel.app",
+                    ),
                 )
         }
     }

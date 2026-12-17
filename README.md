@@ -33,6 +33,7 @@
     <img src="https://img.shields.io/badge/Toolkit-Jetpack_Compose-4285f4?style=for-the-badge&logo=jetpack-compose&color=6366f1&labelColor=1e1e2e" alt="Jetpack Compose Toolkit" />
     <img src="https://img.shields.io/badge/Design-Material_3-000000?style=for-the-badge&logo=material-design&color=6366f1&labelColor=1e1e2e" alt="Material Design 3" />
     <a href="https://www.virustotal.com/gui/file/c8f0d0424e5dd12be68515b85909a18353802a2e65ddd9efb3e3165a79bff9d9?nocache=1" target="_blank"><img src="https://img.shields.io/badge/VirusTotal-SAFE-green?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e&color=5865F2" alt="VirusTotal" /></a>
+    <a href="https://alex-james.vercel.app"><img src="https://img.shields.io/badge/Website-alex--james.vercel.app-6366f1?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1e1e2e" alt="Website" /></a>
   </div>
   
   <br />
@@ -161,7 +162,8 @@
 
 ## ❓ Need Help or Have Questions?
 No chat channel is run for this fork. Please use
-[GitHub Issues](https://github.com/AlexJamesHQ/LunarTune/issues) for bugs and questions.
+[GitHub Issues](https://github.com/AlexJamesHQ/LunarTune/issues) for bugs and questions,
+or reach the maintainer through [alex-james.vercel.app](https://alex-james.vercel.app).
 
 ---
 

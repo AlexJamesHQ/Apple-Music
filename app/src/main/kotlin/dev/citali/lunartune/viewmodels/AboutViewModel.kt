@@ -337,6 +337,12 @@ class AboutViewModel
                             labelResId = R.string.about_content_desc_github,
                             url = "https://github.com/AlexJamesHQ/LunarTune",
                         ),
+                        AboutLinkUiModel(
+                            id = "website",
+                            iconResId = R.drawable.website,
+                            labelResId = R.string.about_content_desc_website,
+                            url = "https://alex-james.vercel.app",
+                        ),
                     ),
                 leadDeveloper =
                     TeamMember(
