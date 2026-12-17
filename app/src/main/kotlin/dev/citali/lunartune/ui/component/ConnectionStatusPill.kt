@@ -8,6 +8,9 @@
 package dev.citali.lunartune.ui.component
 
 import android.content.Context
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.animation.core.Animatable
@@ -63,6 +66,9 @@ private val IosRed = Color(0xFFFF3B30)
 private val IosBlue = Color(0xFF0A84FF)
 private val IosAmber = Color(0xFFFF9F0A)
 
+/** Bluetooth audio is leaving the phone: a colour of its own, so it is not read as Wi-Fi. */
+private val IosViolet = Color(0xFFBF5AF2)
+
 /**
  * Reads the live connection state straight from the platform: polled every 30 seconds,
  * plus once whenever the app comes back to the foreground.
@@ -94,6 +100,57 @@ internal fun rememberConnectionKind(): ConnectionKind {
     return kind
 }
 
+/**
+ * True while the sound is going out over a Bluetooth device - headphones, a speaker, a car.
+ *
+ * Read from the audio output list rather than a scan: no permission, no adapter query, and it
+ * costs the same one call on the same 30 second tick as the connection state.
+ */
+@Composable
+internal fun rememberBluetoothAudioConnected(): Boolean {
+    val context = LocalContext.current
+    var connected by remember { mutableStateOf(readBluetoothAudioConnected(context)) }
+
+    LaunchedEffect(context) {
+        while (true) {
+            connected = readBluetoothAudioConnected(context)
+            delay(StatusPollIntervalMs)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    connected = readBluetoothAudioConnected(context)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    return connected
+}
+
+private fun readBluetoothAudioConnected(context: Context): Boolean {
+    val audio =
+        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+    return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device ->
+        when (device.type) {
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            -> true
+            else ->
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    (
+                        device.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                            device.type == AudioDeviceInfo.TYPE_BLE_SPEAKER
+                    )
+        }
+    }
+}
+
 private fun readConnectionKind(context: Context): ConnectionKind {
     val manager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -120,8 +177,9 @@ private fun readConnectionKind(context: Context): ConnectionKind {
  * avatar occupies.
  *
  * The dots arrive the way that icon's do: they show up white, a band of light sweeps twice
- * around the ring, and only then do the dots that have something to say take their colour. A
- * dot with nothing to report simply stays white.
+ * around the ring, and only then do they take their colour - connection, update channel and
+ * error, left to right. When the audio is going out over Bluetooth the connection dot turns
+ * violet instead of green, so the phone says where the sound is going.
  *
  * Ring, glyph and dots are all drawn from one canvas at one scale, so growing `size` grows the
  * whole stamp - nothing shrinks into a corner the way a fixed-size icon does.
@@ -131,6 +189,7 @@ fun ConnectionStatusRing(
     kind: ConnectionKind,
     updateAvailable: Boolean,
     hasError: Boolean,
+    bluetoothAudio: Boolean = false,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
 ) {
@@ -164,14 +223,24 @@ fun ConnectionStatusRing(
             else -> MaterialTheme.colorScheme.onSurface
         }
 
+    // All three dots carry a colour now, the way a system status icon does - the state is
+    // what the colour says, and a colour that changes is easier to read at 34dp than a dot
+    // that is simply white because it has nothing pending. Bluetooth audio gets its own
+    // colour on the connection dot so it is never mistaken for plain Wi-Fi.
+    val connectionDot =
+        when {
+            !online -> IosRed
+            bluetoothAudio -> IosViolet
+            else -> IosGreen
+        }
     val dots =
         listOf(
             // connection
-            Triple(if (online) IosGreen else IosRed, true, if (online) dotPulse else 1f),
+            Triple(connectionDot, true, if (online) dotPulse else 1f),
             // update
-            Triple(IosBlue, updateAvailable, dotPulse),
+            Triple(IosBlue, true, dotPulse),
             // error
-            Triple(if (hasError) IosRed else IosAmber, hasError, dotPulse),
+            Triple(if (hasError) IosRed else IosAmber, true, dotPulse),
         )
 
     Canvas(modifier = modifier.size(size)) {

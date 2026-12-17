@@ -304,6 +304,7 @@ import dev.citali.lunartune.ui.component.COLLAPSED_ANCHOR
 import dev.citali.lunartune.ui.component.PrimaryTabsHost
 import dev.citali.lunartune.ui.component.ConnectionKind
 import dev.citali.lunartune.ui.component.ConnectionStatusRing
+import dev.citali.lunartune.ui.component.rememberBluetoothAudioConnected
 import dev.citali.lunartune.ui.component.rememberConnectionKind
 import dev.citali.lunartune.ui.component.rememberPrimaryRootDepthState
 import dev.citali.lunartune.ui.component.DISMISSED_ANCHOR
@@ -3726,6 +3727,7 @@ private fun AccountAvatarButton(
     val accountName by viewModel.accountName.collectAsStateWithLifecycle()
 
     val connectionKind = rememberConnectionKind()
+    val bluetoothAudioConnected = rememberBluetoothAudioConnected()
     val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
 
     // The stamp leads: when the header comes up the connection ring holds this spot for a
@@ -3783,6 +3785,7 @@ private fun AccountAvatarButton(
                         kind = connectionKind,
                         updateAvailable = updateAvailable,
                         hasError = headerError != null,
+                        bluetoothAudio = bluetoothAudioConnected,
                         size = 42.dp,
                     )
                 } else {

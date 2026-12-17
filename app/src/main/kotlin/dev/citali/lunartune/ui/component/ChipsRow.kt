@@ -22,14 +22,20 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
@@ -48,17 +54,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.ui.screens.OptionStats
 import dev.citali.lunartune.ui.theme.LunarMotion
 import dev.citali.lunartune.utils.rememberPreference
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <E> ChipsRow(
     chips: List<Pair<E, String>>,
@@ -68,19 +75,29 @@ fun <E> ChipsRow(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     icons: Map<E, Int> = emptyMap(),
 ) {
-    // Every filter has to be readable. A single scrolling row pushed the last chips off the
-    // right edge - the row ended without any trailing space, so "Albums" and everything after
-    // it looked cut in half and could not even be scrolled fully into view. Wrapping onto a
-    // second line shows all of them at once instead.
-    FlowRow(
+    // One row, like it always was - the chips scroll sideways rather than stacking into a
+    // block. What was missing was the edge: the row ran to the screen border with no room for
+    // the display cutout or the rounded corner, so the last chips sat under the glass. The
+    // horizontal insets are paid as content padding here, which means the row ends exactly at
+    // the last chip instead of ending at the screen edge, so everything can be scrolled into
+    // view - first chip clear of the left edge, last chip clear of the right.
+    val insets =
+        LocalPlayerAwareWindowInsets.current
+            .only(WindowInsetsSides.Horizontal)
+            .asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    val startPadding = insets.calculateStartPadding(layoutDirection) + 12.dp
+    val endPadding = insets.calculateEndPadding(layoutDirection) + 12.dp
+
+    LazyRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
+        contentPadding = PaddingValues(start = startPadding, end = endPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        chips.forEach { (value, label) ->
+        items(items = chips) { (value, label) ->
             val isSelected = currentValue == value
             val iconRes = icons[value]
 
