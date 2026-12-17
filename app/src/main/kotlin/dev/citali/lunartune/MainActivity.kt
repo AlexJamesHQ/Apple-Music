@@ -310,7 +310,6 @@ import dev.citali.lunartune.ui.component.IconButton
 import dev.citali.lunartune.ui.component.LocalBottomSheetPageState
 import dev.citali.lunartune.ui.component.LocalMenuState
 import dev.citali.lunartune.ui.component.MarkdownText
-import dev.citali.lunartune.ui.component.NetworkStatusBanner
 import dev.citali.lunartune.ui.component.TapAnchor
 import dev.citali.lunartune.ui.component.TopSearch
 import dev.citali.lunartune.ui.component.TvNavigationRail
@@ -361,7 +360,6 @@ import dev.citali.lunartune.viewmodels.BackupCategory
 import dev.citali.lunartune.viewmodels.BackupRestoreViewModel
 import dev.citali.lunartune.viewmodels.GatekeeperViewModel
 import dev.citali.lunartune.viewmodels.HomeViewModel
-import dev.citali.lunartune.viewmodels.NetworkBannerViewModel
 import dev.citali.lunartune.viewmodels.OnlineSearchSort
 import java.util.Locale
 import javax.inject.Inject
@@ -1083,10 +1081,8 @@ class MainActivity : FragmentActivity() {
                     }
                     val coroutineScope = rememberCoroutineScope()
                     val homeViewModel: HomeViewModel = hiltViewModel()
-                    val networkBannerViewModel: NetworkBannerViewModel = hiltViewModel()
                     val allLocalItems by homeViewModel.allLocalItems.collectAsState()
                     val allYtItems by homeViewModel.allYtItems.collectAsState()
-                    val networkBannerState by networkBannerViewModel.bannerState.collectAsStateWithLifecycle()
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val onlineSearchEncodedQuery =
                         navBackStackEntry
@@ -2818,26 +2814,8 @@ class MainActivity : FragmentActivity() {
                             }
                         }
 
-                        val bannerTopInset =
-                            with(LocalDensity.current) {
-                                windowsInsets.getTop(LocalDensity.current).toDp()
-                            }
-                        NetworkStatusBanner(
-                            state = networkBannerState,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(
-                                        top =
-                                            if (shouldShowTopBar) {
-                                                bannerTopInset + AppBarHeight + 8.dp
-                                            } else {
-                                                bannerTopInset + 8.dp
-                                            },
-                                        start = 16.dp,
-                                        end = 16.dp,
-                                    ).zIndex(10f),
-                        )
+                        // No floating online/offline banner any more: the header pill shows the
+                        // connection state, so nothing needs to drop down over the content.
                     }
 
                     pendingBackupRestoreUri?.let { uri ->
