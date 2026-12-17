@@ -116,3 +116,15 @@ cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://gith
    ```
 2. **`AlexJamesHQ/canary` রিপো নেই** (404) — canary/nightly আপডেট চ্যানেল চালু রাখলে ওই রিপো বানাতে হবে,
    নয়তো Developer Options থেকে চ্যানেলটা বন্ধ/সরিয়ে দিতে হবে।
+
+## ৮. About-এর লিংক: GitHub + নিজের ওয়েবসাইট (commit `fdb7a77`)
+
+| স্লট | আগে | এখন |
+|---|---|---|
+| GitHub আইকন | `github.com/AlexJamesHQ/LunarTune` | একই (রিপো লিংক) |
+| ~~Telegram~~ → Website আইকন | `t.me/LunarTuneGC` | **`https://alex-james.vercel.app`** (`R.drawable.website`) |
+
+- About স্ক্রিন: `AboutViewModel.kt` → `primaryLinks`
+- Onboarding-এর "Stay connected" কার্ডেও Telegram-এর জায়গায় Website (`OnboardingUseCases.kt`, নতুন string: `onboarding_community_website_title/desc`)
+- README হেডারে Website ব্যাজ, "Need Help" সেকশনে ওয়েবসাইট লিংক
+- GitHub আইকনটা প্রোফাইলে (`github.com/AlexJamesHQ`) নিতে চাইলে এক লাইনের কাজ — বলুন।
