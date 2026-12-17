@@ -488,12 +488,14 @@ internal fun RecapSignature(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
+        // The Apple mark, not the old moon tile: the signature reads "🍎 Apple Music".
+        // The glyph is 814x1000, so it is sized by height and takes its true width.
         Image(
-            painter = painterResource(R.drawable.lunartune_brand_round),
+            painter = painterResource(R.drawable.apple_logo),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             colorFilter = ColorFilter.tint(tone.ink().copy(alpha = 0.82f)),
-            modifier = Modifier.size(markSize),
+            modifier = Modifier.height(markSize).width(markSize * 0.814f),
         )
         Text(
             text = text,

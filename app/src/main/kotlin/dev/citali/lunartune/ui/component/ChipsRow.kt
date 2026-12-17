@@ -20,7 +20,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +58,7 @@ import dev.citali.lunartune.ui.screens.OptionStats
 import dev.citali.lunartune.ui.theme.LunarMotion
 import dev.citali.lunartune.utils.rememberPreference
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <E> ChipsRow(
     chips: List<Pair<E, String>>,
@@ -64,15 +68,18 @@ fun <E> ChipsRow(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     icons: Map<E, Int> = emptyMap(),
 ) {
-    Row(
+    // Every filter has to be readable. A single scrolling row pushed the last chips off the
+    // right edge - the row ended without any trailing space, so "Albums" and everything after
+    // it looked cut in half and could not even be scrolled fully into view. Wrapping onto a
+    // second line shows all of them at once instead.
+    FlowRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .horizontalScroll(rememberScrollState()),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Spacer(Modifier.width(12.dp))
-
         chips.forEach { (value, label) ->
             val isSelected = currentValue == value
             val iconRes = icons[value]
@@ -103,8 +110,6 @@ fun <E> ChipsRow(
                         containerColor = containerColor,
                     ),
             )
-
-            Spacer(Modifier.width(8.dp))
         }
     }
 }
