@@ -174,8 +174,11 @@ fun ConnectionStatusRing(
     Canvas(modifier = modifier.size(size)) {
         val unit = this.size.minDimension
         val stroke = unit * 0.062f
-        val center = Offset(unit * 0.5f, unit * 0.44f)
-        val radius = unit * 0.35f
+        // The ring is sized to sit in the avatar's own footprint: its outer edge is 0.81 of
+        // the 42dp slot, the dots take the last tenth underneath, and the whole stamp is
+        // centred so it reads as one object instead of a small circle up in a big one.
+        val center = Offset(unit * 0.5f, unit * 0.425f)
+        val radius = unit * 0.374f
         val ringBox = Offset(center.x - radius, center.y - radius)
         val ringSize = Size(radius * 2f, radius * 2f)
 
@@ -210,7 +213,7 @@ fun ConnectionStatusRing(
         }
 
         val glyphBase = center.y + unit * 0.10f
-        val glyphStroke = unit * 0.062f
+        val glyphStroke = unit * 0.066f
         when (kind) {
             ConnectionKind.WIFI -> drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
             ConnectionKind.CELLULAR -> drawBars(ink, center.x, glyphBase, unit)
@@ -218,8 +221,8 @@ fun ConnectionStatusRing(
                 drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
                 drawLine(
                     color = ink,
-                    start = Offset(center.x - unit * 0.19f, glyphBase - unit * 0.21f),
-                    end = Offset(center.x + unit * 0.19f, glyphBase + unit * 0.02f),
+                    start = Offset(center.x - unit * 0.20f, glyphBase - unit * 0.22f),
+                    end = Offset(center.x + unit * 0.20f, glyphBase + unit * 0.02f),
                     strokeWidth = glyphStroke,
                     cap = StrokeCap.Round,
                 )
@@ -228,9 +231,9 @@ fun ConnectionStatusRing(
 
         // Three dots under the ring - the iPhone Duo stamp puts its signal dots below the
         // circle, not inside it. White first, then coloured one after another.
-        val dotRadius = unit * 0.052f
+        val dotRadius = unit * 0.055f
         val dotGap = unit * 0.135f
-        val dotY = unit * 0.90f
+        val dotY = unit * 0.915f
         dots.forEachIndexed { index, (color, active, alpha) ->
             val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
             val paint = if (active) lerp(Color.White, color, step) else Color.White
@@ -253,7 +256,7 @@ private fun DrawScope.drawWifi(
     unit: Float,
     stroke: Float,
 ) {
-    val radii = floatArrayOf(unit * 0.200f, unit * 0.110f)
+    val radii = floatArrayOf(unit * 0.215f, unit * 0.118f)
     radii.forEach { r ->
         drawArc(
             color = color,
@@ -276,7 +279,7 @@ private fun DrawScope.drawBars(
     unit: Float,
 ) {
     val barWidth = unit * 0.085f
-    val heights = floatArrayOf(unit * 0.12f, unit * 0.19f, unit * 0.26f)
+    val heights = floatArrayOf(unit * 0.13f, unit * 0.20f, unit * 0.275f)
     val spacing = unit * 0.135f
     heights.forEachIndexed { index, h ->
         val left = cx - barWidth / 2f + (index - 1) * spacing
