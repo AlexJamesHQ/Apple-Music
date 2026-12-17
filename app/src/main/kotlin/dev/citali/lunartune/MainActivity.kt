@@ -71,6 +71,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -2092,14 +2093,17 @@ class MainActivity : FragmentActivity() {
                                                         // ink runs to the edge of the canvas — so the box it
                                                         // is drawn in is the size it reads at, and at 35dp it
                                                         // outweighed the title beside it.
+                                                        // Original Apple mark: 814x1000, so the box follows
+                                                        // the glyph's own ratio instead of a square.
                                                         Icon(
                                                             painter = painterResource(R.drawable.apple_logo),
                                                             contentDescription = null,
                                                             modifier =
                                                                 Modifier
-                                                                    .size(20.dp)
-                                                                    .padding(end = 4.dp),
+                                                                    .width(18.dp)
+                                                                    .height(22.dp),
                                                         )
+                                                        Spacer(modifier = Modifier.width(6.dp))
                                                         Image(
                                                             painter = painterResource(R.drawable.about_appbar),
                                                             contentDescription = null,
