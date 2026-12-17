@@ -998,14 +998,14 @@ val GitHubContributorsLastCheckedAtKey = longPreferencesKey("github_contributors
 val GitHubTranslationContributorsJsonKey = stringPreferencesKey("github_translation_contributors_json")
 val GitHubTranslationContributorsLastCheckedAtKey = longPreferencesKey("github_translation_contributors_last_checked_at")
 
-val GitHubReleasesEtagKey = stringPreferencesKey("github_releases_etag")
-val GitHubReleasesJsonKey = stringPreferencesKey("github_releases_json")
+val GitHubReleasesEtagKey = stringPreferencesKey("github_releases_etag_v2")
+val GitHubReleasesJsonKey = stringPreferencesKey("github_releases_json_v2")
 
-val GitHubReleasesLastCheckedAtKey = longPreferencesKey("github_releases_last_checked_at")
-val GitHubReleasesFingerprintKey = stringPreferencesKey("github_releases_fingerprint")
+val GitHubReleasesLastCheckedAtKey = longPreferencesKey("github_releases_last_checked_at_v2")
+val GitHubReleasesFingerprintKey = stringPreferencesKey("github_releases_fingerprint_v2")
 
-val CanaryReleasesEtagKey = stringPreferencesKey("daily_nightly_releases_etag")
-val CanaryReleasesJsonKey = stringPreferencesKey("daily_nightly_releases_json")
+val CanaryReleasesEtagKey = stringPreferencesKey("daily_nightly_releases_etag_v2")
+val CanaryReleasesJsonKey = stringPreferencesKey("daily_nightly_releases_json_v2")
 val CanaryReleasesLastCheckedAtKey = longPreferencesKey("daily_nightly_releases_last_checked_at")
 val CanaryReleasesFingerprintKey = stringPreferencesKey("daily_nightly_releases_fingerprint")
 

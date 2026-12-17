@@ -56,9 +56,11 @@ object Updater {
     private const val ArtifactBaseName = "LunarTune"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
-    private const val StableReleaseBaseUrl = "https://github.com/AlexJamesHQ/LunarTune-main/releases"
+    /** The one repository this build ships from. Nothing else may offer an update. */
+    private const val OwnRepositoryUrl = "https://github.com/AlexJamesHQ/LunarTune-main"
+    private const val StableReleaseBaseUrl = "$OwnRepositoryUrl/releases"
     private const val CanaryReleaseBaseUrl =
-        "https://github.com/AlexJamesHQ/canary/releases"
+        "https://github.com/AlexJamesHQ/LunarTune-main/releases"
     private const val CanaryWorkflowRunsUrl =
         "https://api.github.com/repos/AlexJamesHQ/LunarTune-main/actions/workflows/build.yml/runs" +
             "?branch=main&status=success&per_page=1&exclude_pull_requests=true"
@@ -223,6 +225,10 @@ object Updater {
         }
     }
 
+    /** True only for releases whose page belongs to this fork's repository. */
+    internal fun isOwnRelease(release: ReleaseInfo): Boolean =
+        release.htmlUrl.startsWith(OwnRepositoryUrl, ignoreCase = true)
+
     internal fun isUpdateAvailable(
         latestVersion: String,
         currentVersion: String,
@@ -238,12 +244,16 @@ object Updater {
 
     internal fun findLatestRelease(releases: List<ReleaseInfo>): ReleaseInfo? {
         if (releases.isEmpty()) return null
+        // Only releases that actually live in our own repository are candidates. Anything
+        // pointing at another account is dropped, so a foreign build can never be offered.
+        val ownReleases = releases.filter { release -> isOwnRelease(release) }
+        if (ownReleases.isEmpty()) return null
         val parsed =
-            releases.mapNotNull { release ->
+            ownReleases.mapNotNull { release ->
                 parseReleaseSemVerOrNull(release)?.let { version -> version to release }
             }
 
-        if (parsed.isEmpty()) return releases.firstOrNull()
+        if (parsed.isEmpty()) return ownReleases.firstOrNull()
 
         val stable = parsed.filter { it.first.preRelease.isEmpty() }
         val candidates = stable.ifEmpty { parsed }
@@ -251,8 +261,9 @@ object Updater {
     }
 
     internal fun findLatestCanaryRelease(releases: List<ReleaseInfo>): ReleaseInfo? {
-        if (releases.isEmpty()) return null
-        return releases.maxByOrNull { release ->
+        val ownReleases = releases.filter { release -> isOwnRelease(release) }
+        if (ownReleases.isEmpty()) return null
+        return ownReleases.maxByOrNull { release ->
             val dateTag = release.tagName.removePrefix("N").takeWhile { it.isDigit() }
             dateTag.toLongOrNull() ?: 0L
         }
@@ -631,7 +642,7 @@ object Updater {
         cachedEtag: String?,
     ): ReleasesNetworkResult {
         val response: HttpResponse =
-            client.get("https://api.github.com/repos/AlexJamesHQ/canary/releases?per_page=$perPage") {
+            client.get("https://api.github.com/repos/AlexJamesHQ/LunarTune-main/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
                     append("User-Agent", "LunarTune")

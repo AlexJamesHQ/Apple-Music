@@ -646,6 +646,7 @@ private fun AppIconRow(
         overlineContent = {
             IconTypeBadge(
                 isDefault = icon.isDefault,
+                author = icon.author,
             )
         },
         supportingContent =
@@ -695,6 +696,7 @@ private fun AppIconRow(
 @Composable
 private fun IconTypeBadge(
     isDefault: Boolean,
+    author: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val containerColor =
@@ -735,13 +737,14 @@ private fun IconTypeBadge(
             )
             Text(
                 text =
-                    stringResource(
-                        if (isDefault) {
-                            R.string.app_icon_builtin
-                        } else {
-                            R.string.app_icon_community
-                        },
-                    ),
+                    if (isDefault) {
+                        stringResource(R.string.app_icon_builtin)
+                    } else {
+                        // The pack's author is this fork's owner, so the badge reads their
+                        // GitHub name and follows any rename of the account.
+                        author?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.app_icon_community)
+                    },
                 style = MaterialTheme.typography.labelMedium,
             )
         }
