@@ -415,7 +415,7 @@ class AboutViewModel
             const val OwnerDisplayName = "ΛLΞX JΛMΞS ᗪEV"
 
             /** Optional profile link for the lead developer row; null hides the link. */
-            const val OwnerProfileUrl: String? = "https://github.com/AlexJamesHQ"
+            val OwnerProfileUrl: String? = "https://github.com/AlexJamesHQ"
 
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
