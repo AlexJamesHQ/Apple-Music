@@ -335,7 +335,7 @@ class AboutViewModel
                             id = "github",
                             iconResId = R.drawable.github,
                             labelResId = R.string.about_content_desc_github,
-                            url = "https://github.com/AlexJamesHQ/LunarTune",
+                            url = "https://github.com/AlexJamesHQ/LunarTune-main",
                         ),
                         AboutLinkUiModel(
                             id = "website",
@@ -353,24 +353,8 @@ class AboutViewModel
                         links = AboutLinkCollection.Empty,
                     ),
                 credits = TeamMemberCollection.of(),
-                collaborators =
-                    TeamMemberCollection.of(
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/273977667?v=4",
-                            name = "cognitiveshadows03",
-                            positionResId = R.string.about_position_developers,
-                            profileUrl = "https://github.com/cognitiveshadows03",
-                            links =
-                                AboutLinkCollection.of(
-                                    AboutLinkUiModel(
-                                        id = "github",
-                                        iconResId = R.drawable.github,
-                                        labelResId = R.string.about_content_desc_github,
-                                        url = "https://github.com/cognitiveshadows03",
-                                    ),
-                                ),
-                        ),
-                    ),
+                // No third-party developer card: this build is published under this account only.
+                collaborators = TeamMemberCollection.of(),
                 contributorsState = contributorsState,
                 contributorsReadMoreUrl = ContributorsReadMoreUrl,
                 activeDialog = activeDialog,
@@ -419,6 +403,6 @@ class AboutViewModel
 
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
-            const val ContributorsReadMoreUrl = "https://github.com/AlexJamesHQ/LunarTune/graphs/contributors"
+            const val ContributorsReadMoreUrl = "https://github.com/AlexJamesHQ/LunarTune-main/graphs/contributors"
         }
     }
