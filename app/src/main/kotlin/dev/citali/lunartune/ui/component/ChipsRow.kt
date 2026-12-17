@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,7 +91,19 @@ fun <E> ChipsRow(
     val startPadding = insets.calculateStartPadding(layoutDirection) + 12.dp
     val endPadding = insets.calculateEndPadding(layoutDirection) + 12.dp
 
+    val listState = rememberLazyListState()
+    // Choosing a filter that sits half off the edge should bring it into view, the way the
+    // system's own chip rows do. Without this the newer filters could be picked while only
+    // their left half was on screen, which reads as "All" and friends being cut off.
+    LaunchedEffect(currentValue, startPadding) {
+        val index = chips.indexOfFirst { (value, _) -> value == currentValue }
+        if (index >= 0) {
+            listState.animateScrollToItem(index)
+        }
+    }
+
     LazyRow(
+        state = listState,
         modifier =
             modifier
                 .fillMaxWidth()
