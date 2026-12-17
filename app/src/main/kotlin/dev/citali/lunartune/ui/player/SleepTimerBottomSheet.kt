@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +59,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -149,6 +151,10 @@ fun SleepTimerBottomSheet(
     onValueChange: (Float) -> Unit,
     onDismiss: () -> Unit,
     onStart: (minutes: Int, finishCurrentSong: Boolean, fadeOut: Boolean) -> Unit,
+    isActive: Boolean = false,
+    remainingMinutes: Int = 0,
+    onStopAfterSong: () -> Unit = {},
+    onCancelTimer: () -> Unit = {},
 ) {
     val minutes = snapSleepTimerMinutes(value)
     val colors = MaterialTheme.colorScheme
@@ -200,6 +206,19 @@ fun SleepTimerBottomSheet(
                     .padding(top = 4.dp, bottom = 24.dp),
         ) {
             SleepTimerSheetHeader(progress = minutes / SleepTimerMaxMinutes.toFloat())
+
+            if (isActive) {
+                Spacer(Modifier.height(16.dp))
+                SleepTimerActiveCard(
+                    remainingMinutes = remainingMinutes,
+                    onCancel = {
+                        feedback(HapticFeedbackType.Confirm)
+                        onCancelTimer()
+                        hideSheet()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             Spacer(Modifier.height(20.dp))
 
@@ -257,7 +276,32 @@ fun SleepTimerBottomSheet(
                 )
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(8.dp))
+
+            // Two ways to fall asleep: a countdown, or simply the end of this song.
+            TextButton(
+                onClick = {
+                    feedback(HapticFeedbackType.Confirm)
+                    onStopAfterSong()
+                    hideSheet()
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.music_note),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.sleep_timer_stop_after_song),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -811,3 +855,57 @@ private fun minutesForOffset(
 }
 
 private fun snapSleepTimerMinutes(value: Float): Int = value.roundToInt().coerceIn(SleepTimerMinMinutes, SleepTimerMaxMinutes)
+
+/** Shown while a timer is running: what it will do, and one tap to call it off. */
+@Composable
+private fun SleepTimerActiveCard(
+    remainingMinutes: Int,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = colors.primaryContainer.copy(alpha = 0.5f),
+        contentColor = colors.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.bedtime),
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.sleep_timer_is_on),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text =
+                        if (remainingMinutes > 0) {
+                            stringResource(R.string.sleep_timer_remaining, remainingMinutes)
+                        } else {
+                            stringResource(R.string.sleep_timer_stops_with_song)
+                        },
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(onClick = onCancel) {
+                Text(
+                    text = stringResource(R.string.cancel_sleep_timer),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

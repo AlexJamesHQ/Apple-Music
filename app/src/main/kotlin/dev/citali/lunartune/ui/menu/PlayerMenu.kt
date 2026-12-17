@@ -349,13 +349,29 @@ fun PlayerMenu(
             onValueChange = { sleepTimerValue = it },
             onDismiss = { showSleepTimerDialog = false },
             onStart = { minutes, finishCurrentSong, fadeOut ->
-                playerConnection.service.sleepTimer.start(
-                    minutes = minutes,
-                    finishCurrentSong = finishCurrentSong,
-                    fadeOut = fadeOut,
-                )
+                runCatching {
+                    playerConnection.service.sleepTimer.start(
+                        minutes = minutes,
+                        finishCurrentSong = finishCurrentSong,
+                        fadeOut = fadeOut,
+                    )
+                }
                 showSleepTimerDialog = false
                 onDismiss()
+            },
+            isActive = runCatching { playerConnection.service.sleepTimer.isActive }.getOrDefault(false),
+            remainingMinutes =
+                runCatching {
+                    playerConnection.service.sleepTimer.remainingMinutes
+                }.getOrDefault(0),
+            onStopAfterSong = {
+                // -1 is the timer's own "pause when this song ends" entry point.
+                runCatching { playerConnection.service.sleepTimer.start(-1) }
+                showSleepTimerDialog = false
+                onDismiss()
+            },
+            onCancelTimer = {
+                runCatching { playerConnection.service.sleepTimer.clear() }
             },
         )
     }

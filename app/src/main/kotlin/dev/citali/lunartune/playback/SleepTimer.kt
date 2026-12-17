@@ -21,10 +21,17 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
 
 class SleepTimer(
-    private val scope: CoroutineScope,
+    // The service rebuilds its CoroutineScope whenever it comes back from the dead
+    // (`ensureScopesActive`). Holding the old one meant the countdown below was launched
+    // into a cancelled scope and silently never ran - the timer appeared to do nothing.
+    // So the scope is looked up at start time instead of captured once.
+    private val scopeProvider: () -> CoroutineScope,
     val player: Player,
     private val service: MusicService,
 ) : Player.Listener {
+    private val scope: CoroutineScope
+        get() = scopeProvider()
+
     private var sleepTimerJob: Job? = null
     var triggerTime by mutableStateOf(-1L)
         private set
@@ -32,6 +39,13 @@ class SleepTimer(
         private set
     val isActive: Boolean
         get() = triggerTime != -1L || pauseWhenSongEnd
+
+    /** Whole minutes left, 0 when the timer ends with the current song. */
+    val remainingMinutes: Int
+        get() {
+            val left = triggerTime - System.currentTimeMillis()
+            return if (left <= 0L) 0 else ((left + 59_999L) / 60_000L).toInt()
+        }
 
     fun start(
         minutes: Int,

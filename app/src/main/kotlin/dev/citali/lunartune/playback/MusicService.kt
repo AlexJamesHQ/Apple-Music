@@ -1303,7 +1303,7 @@ class MusicService :
                     mediaItemResolver = CastMediaItemResolver(::resolveMediaItemForCast),
                 ).apply {
                     addListener(this@MusicService)
-                    sleepTimer = SleepTimer(scope, this, this@MusicService)
+                    sleepTimer = SleepTimer({ scope }, this, this@MusicService)
                     addListener(sleepTimer)
                 }
         restoreSavedPlaybackParameters()

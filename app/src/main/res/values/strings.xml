@@ -1377,6 +1377,10 @@
     <string name="sleep_timer_minutes_compact">%dm</string>
     <string name="sleep_timer_minutes_short">min</string>
     <string name="sleep_timer_start">Start</string>
+    <string name="sleep_timer_is_on">Sleep timer is on</string>
+    <string name="sleep_timer_remaining">Stops in %1$d min</string>
+    <string name="sleep_timer_stops_with_song">Stops when this song ends</string>
+    <string name="sleep_timer_stop_after_song">Stop after this song</string>
     <string name="open_account">Open account menu</string>
     <string name="header_status_update_check_failed">Update check failed</string>
 </resources>
