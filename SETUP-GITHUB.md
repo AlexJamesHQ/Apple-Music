@@ -1,12 +1,15 @@
 # GitHub-এ push → APK build → public release (automatic)
 
+> **অবস্থা (আজ):** ✅ লাইভ। রিপো = `github.com/AlexJamesHQ/LunarTune-main`, version **2.0** (versionCode 200),
+> matrix = **GMS universal + FOSS universal**, রিলিজ = `releases/tag/nightly` (দুইটাই সাইনড)।
+> প্রতি `main` push-এ nightly আপডেট হয়; `git tag v2.0 && git push origin v2.0` দিলে stable রিলিজ হয়।
+
 এই রিপোতে এখন **একটাই** workflow আছে: `.github/workflows/build.yml`।
-পুরনো Telegram/Discord/reproducibility workflows সরিয়ে দেওয়া হয়েছে, তাই কোনো secret ছাড়াই
-প্রথমবার থেকে বিল্ড চলবে।
+পুরনো Telegram/Discord/reproducibility workflows সরিয়ে দেওয়া হয়েছে, তাই কোনো secret ছাড়াই প্রথমবার থেকে বিল্ড চলবে।
 
 ```
-main-এ push  ──►  ৫টা APK build + sign  ──►  "nightly" pre-release (প্রতি push-এ আপডেট)
-v5.5.0 tag   ──►  ৫টা APK build + sign  ──►  v5.5.0 stable release (Latest)
+main-এ push  ──►  GMS + FOSS APK build + sign  ──►  "nightly" pre-release (প্রতি push-এ আপডেট)
+v2.0 tag     ──►  GMS + FOSS APK build + sign  ──►  v2.0 stable release (Latest)
 ```
 
 ---
@@ -18,15 +21,19 @@ cd ~/LunarTune
 git remote set-url origin https://github.com/AlexJamesHQ/LunarTune-Android.git   # খালি নতুন রিপো
 git push -u origin main
 ```
-> ⚠️ `AlexJamesHQ/LunarTune` রিপোতে এখন Vite/React ওয়েবসাইট আছে। ওখানে `--force` দিলে ওটা মুছে যাবে।
-> তাই নতুন রিপো (যেমন `LunarTune-Android`) সুপারিশ করছি। নাম যা-ই দেন, পরে
-> `tools/ios_icons.py`-এর মতো কোডের ভেতরের লিংকগুলোও ওই নামে বদলে নিতে হবে।
+> ✅ রিপো ঠিক হয়েছে: **`AlexJamesHQ/LunarTune-main`** (public)। push হয়ে গেছে, origin সেট করা আছে।
+> `AlexJamesHQ/LunarTune` রিপোতে থাকা Vite/React ওয়েবসাইট অক্ষত আছে — সেটাকে ছোঁয়া হয়নি।
 
 Submodule-গুলো (`core`, `lyrics`, `morideobfuscator`, `IconPack`) পাবলিক — Actions নিজেই
-`--recursive` দিয়ে নামিয়ে নেবে। লোকালি বিল্ড করতে:
+`--recursive` দিয়ে নামিয়ে নেয়। লোকালি বিল্ড করতে:
 ```bash
 git submodule update --init --recursive
 ```
+
+> ⚠️ **জরুরি:** এই রিপো সোর্স zip থেকে বানানো, তাই git-এর gitlink (mode 160000) এন্ট্রি হারিয়ে গিয়েছিল।
+> `tools/pin-submodules.sh` দিয়ে সেগুলো আবার বসানো হয়েছে। ভবিষ্যতে `git commit -a` চালাবেন **না**
+> (খালি সাবমডিউল ফোল্ডারকে deletion ভেবে পিন মুছে দেয়) — `git add <নির্দিষ্ট ফাইল>` ব্যবহার করুন।
+> পিন হারালে: `./tools/pin-submodules.sh` চালিয়ে commit করুন।
 
 ## ধাপ ২ — Secrets (একবারই)
 

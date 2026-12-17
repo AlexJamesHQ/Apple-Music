@@ -175,3 +175,17 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 - committ করা keystore (`Koiverse.jks`, `Koiverse.jks.base64`, `persistent-debug.keystore`) সরানো,
   `.gitignore`-এ `*.jks` / `*.keystore` / `app/keystore/` যোগ
 - নতুন signing key: `~/LunarTune-signing/` (রিপোর বাইরে) — বিস্তারিত `SETUP-GITHUB.md`-তে
+
+## ১২. লাইভ অবস্থা — push ✅ build ✅ release ✅
+
+| কী | মান |
+|---|---|
+| রিপো | `github.com/AlexJamesHQ/LunarTune-main` (public) |
+| version | **2.0** (versionCode 200) |
+| build matrix | `gms-mobile-universal`, `foss-mobile-universal` |
+| nightly | `releases/tag/nightly` → `app-gms-mobile-universal-nightly.apk` (19.6 MB), `app-foss-mobile-universal-nightly.apk` (18.5 MB) |
+| signing | আপনার keystore, SHA-256 `B3:BF:3B:…:3B:BC` — APK-তে সার্টিফিকেট মিলিয়ে যাচাই করা |
+| secrets | `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (API দিয়ে বসানো) |
+
+**যে দুটো ভুল হয়েছিল ও ঠিক হয়েছে:** (১) zip থেকে আসায় submodule gitlink হারানো → `tools/pin-submodules.sh`,
+(২) `const val OwnerProfileUrl: String?` কম্পাইল এরর → `val`। আর `git commit -a` gitlink মুছে দেয় — সাবধান।
