@@ -811,7 +811,7 @@
     <string name="about_license">LICENSE</string>
     <string name="about_license_unknown">Unknown license</string>
     <string name="about_legal_notice">Legal Notice</string>
-    <string name="about_legal_notice_body">LunarTune does not host any content. All music content is provided by third-party sources through YouTube Music. Please respect copyright laws and support official artists and distributors.</string>
+    <string name="about_legal_notice_body">LunarTune does not host any content. All music content is provided by third-party sources through YouTube Music. Please respect copyright laws and support official artists and distributors. Built on ArchiveTune by Rukamori. Synced lyrics are provided by lrc.red (https://lrc.red).</string>
     <string name="about_position_lead_dev">Lead developer of LunarTune</string>
     <string name="about_position_original">Base framework</string>
     <string name="about_position_lrc_red">Synced lyrics provider · Word-timed TTML lyrics API</string>

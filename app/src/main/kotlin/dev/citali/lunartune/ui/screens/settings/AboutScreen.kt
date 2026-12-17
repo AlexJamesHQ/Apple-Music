@@ -586,17 +586,6 @@ private fun AboutSuccessContent(
             }
         }
 
-        item(key = "respecters", contentType = "about_team_section") {
-            AboutContentContainer {
-                TeamMemberSection(
-                    title = stringResource(R.string.about_respecter),
-                    members = model.respecters,
-                    onOpenUri = onOpenUri,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
         item(key = "legal_notice", contentType = "about_legal_notice") {
             AboutContentContainer {
                 LegalNoticeCard(modifier = Modifier.fillMaxWidth())
@@ -990,20 +979,34 @@ private fun TeamMemberListItem(
                     .size(avatarSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            // Projects get a packaged mark; people get their GitHub portrait.
-            if (member.avatarResId != null && member.avatarUrl.isBlank()) {
-                Image(
-                    painter = painterResource(member.avatarResId),
-                    contentDescription = member.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = portraitModifier,
-                )
-            } else {
-                AsyncImage(
-                    model = member.avatarUrl,
-                    contentDescription = member.name,
-                    modifier = portraitModifier,
-                )
+            // Projects get a packaged mark; people get their GitHub portrait; a person
+            // without a portrait (e.g. the fork owner) gets their initial on a tinted circle.
+            when {
+                member.name.isBlank() -> Unit
+                member.avatarUrl.isBlank() && member.avatarResId != null ->
+                    Image(
+                        painter = painterResource(member.avatarResId),
+                        contentDescription = member.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = portraitModifier,
+                    )
+                member.avatarUrl.isBlank() ->
+                    Box(
+                        modifier = portraitModifier,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = member.name.trim().take(1).uppercase(),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                else ->
+                    AsyncImage(
+                        model = member.avatarUrl,
+                        contentDescription = member.name,
+                        modifier = portraitModifier,
+                    )
             }
         },
         supportingContent = {

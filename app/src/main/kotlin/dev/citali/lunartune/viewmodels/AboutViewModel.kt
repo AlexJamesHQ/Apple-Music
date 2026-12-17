@@ -57,7 +57,6 @@ data class AboutUiModel(
     val leadDeveloper: TeamMember,
     val credits: TeamMemberCollection,
     val collaborators: TeamMemberCollection,
-    val respecters: TeamMemberCollection,
     val contributorsState: AboutContributorsUiState,
     val contributorsReadMoreUrl: String,
     val activeDialog: AboutDialog,
@@ -338,97 +337,32 @@ class AboutViewModel
                             labelResId = R.string.about_content_desc_github,
                             url = "https://github.com/cognitiveshadows03/LunarTune",
                         ),
-                        AboutLinkUiModel(
-                            id = "telegram",
-                            iconResId = R.drawable.telegram,
-                            labelResId = R.string.about_content_desc_telegram,
-                            url = "https://t.me/LunarTuneGC",
-                        ),
                     ),
                 leadDeveloper =
                     TeamMember(
-                        avatarUrl = "https://avatars.githubusercontent.com/u/273977667?v=4",
-                        name = "cognitiveshadows03",
+                        // No remote avatar is assumed for the fork owner: a blank avatarUrl makes
+                        // TeamMemberSection draw their initial on a tinted circle instead.
+                        avatarUrl = "",
+                        name = OwnerDisplayName,
                         positionResId = R.string.about_position_lead_dev,
-                        profileUrl = "https://github.com/cognitiveshadows03",
-                        links =
-                            AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/cognitiveshadows03",
-                                ),
-                            ),
+                        profileUrl = OwnerProfileUrl,
+                        links = AboutLinkCollection.Empty,
                     ),
                 credits = TeamMemberCollection.of(),
                 collaborators =
                     TeamMemberCollection.of(
                         TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/317606351?v=4",
-                            name = "TherealCitali",
+                            avatarUrl = "https://avatars.githubusercontent.com/u/273977667?v=4",
+                            name = "cognitiveshadows03",
                             positionResId = R.string.about_position_developers,
-                            profileUrl = "https://github.com/TherealCitali",
+                            profileUrl = "https://github.com/cognitiveshadows03",
                             links =
                                 AboutLinkCollection.of(
                                     AboutLinkUiModel(
                                         id = "github",
                                         iconResId = R.drawable.github,
                                         labelResId = R.string.about_content_desc_github,
-                                        url = "https://github.com/TherealCitali",
-                                    ),
-                                ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/169815417?v=4",
-                            name = "ΛLΞX JΛMΞS ᗪEV",
-                            positionResId = R.string.about_position_beta_tester_contributor,
-                            profileUrl = "https://github.com/AlexJamesHQ",
-                            links =
-                                AboutLinkCollection.of(
-                                    AboutLinkUiModel(
-                                        id = "github",
-                                        iconResId = R.drawable.github,
-                                        labelResId = R.string.about_content_desc_github,
-                                        url = "https://github.com/AlexJamesHQ",
-                                    ),
-                                ),
-                        ),
-                    ),
-                respecters =
-                    TeamMemberCollection.of(
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/107134739?v=4",
-                            name = "ArchiveTune",
-                            positionResId = R.string.about_position_original,
-                            profileUrl = "https://github.com/rukamori/ArchiveTune",
-                            links =
-                                AboutLinkCollection.of(
-                                    AboutLinkUiModel(
-                                        id = "github",
-                                        iconResId = R.drawable.github,
-                                        labelResId = R.string.about_content_desc_github,
-                                        url = "https://github.com/rukamori/ArchiveTune",
-                                    ),
-                                ),
-                        ),
-                        // lrc.red's terms want a visible credit and a link back, and this
-                        // list is where a reader looks for the names behind the app, so the
-                        // credit lives here rather than in a card of its own. The README
-                        // carries the same credit for people who never open this screen.
-                        TeamMember(
-                            avatarUrl = "",
-                            avatarResId = R.drawable.ic_lrc_red,
-                            name = "lrc.red",
-                            positionResId = R.string.about_position_lrc_red,
-                            profileUrl = "https://lrc.red",
-                            links =
-                                AboutLinkCollection.of(
-                                    AboutLinkUiModel(
-                                        id = "website",
-                                        iconResId = R.drawable.language,
-                                        labelResId = R.string.about_content_desc_website,
-                                        url = "https://lrc.red",
+                                        url = "https://github.com/cognitiveshadows03",
                                     ),
                                 ),
                         ),
@@ -470,6 +404,15 @@ class AboutViewModel
             )
 
         private companion object {
+            /**
+             * Shown as "Lead Developer" on the About screen. Single source of truth: edit it
+             * here (or run tools/set-owner.sh "Your Name") and the whole screen follows.
+             */
+            const val OwnerDisplayName = "YOUR NAME"
+
+            /** Optional profile link for the lead developer row; null hides the link. */
+            const val OwnerProfileUrl: String? = null
+
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
             const val ContributorsReadMoreUrl = "https://github.com/cognitiveshadows03/LunarTune/graphs/contributors"

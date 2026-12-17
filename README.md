@@ -33,7 +33,6 @@
     <img src="https://img.shields.io/badge/Toolkit-Jetpack_Compose-4285f4?style=for-the-badge&logo=jetpack-compose&color=6366f1&labelColor=1e1e2e" alt="Jetpack Compose Toolkit" />
     <img src="https://img.shields.io/badge/Design-Material_3-000000?style=for-the-badge&logo=material-design&color=6366f1&labelColor=1e1e2e" alt="Material Design 3" />
     <a href="https://www.virustotal.com/gui/file/c8f0d0424e5dd12be68515b85909a18353802a2e65ddd9efb3e3165a79bff9d9?nocache=1" target="_blank"><img src="https://img.shields.io/badge/VirusTotal-SAFE-green?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e&color=5865F2" alt="VirusTotal" /></a>
-    <a href="https://t.me/LunarTuneGC"><img src="https://img.shields.io/badge/Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram" /></a>
   </div>
   
   <br />
@@ -161,9 +160,8 @@
 ---
 
 ## ❓ Need Help or Have Questions?
-Join Our Telegram Channels or Discord Servers for Support and Discussion.
-
-[![Telegram](https://img.shields.io/badge/Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/LunarTuneGC)
+No chat channel is run for this fork. Please use
+[GitHub Issues](https://github.com/cognitiveshadows03/LunarTune/issues) for bugs and questions.
 
 ---
 
@@ -172,6 +170,13 @@ Interested in building the project or contributing? LunarTune is built on a high
 <a href="CONTRIBUTING.md"><b>Read the Build & Contribution Guide →</b></a>
 
 ---
+
+### 👤 Credits
+
+| Role | Name |
+|---|---|
+| **Lead Developer** | YOUR NAME |
+| **Team** | [cognitiveshadows03](https://github.com/cognitiveshadows03) |
 
 ### Open-Source Acknowledgments
 

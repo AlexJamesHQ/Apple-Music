@@ -200,13 +200,6 @@ class BuildOnboardingUiStateUseCase
                         iconResId = R.drawable.github,
                         url = "https://github.com/cognitiveshadows03/LunarTune",
                     ),
-                    OnboardingCommunityActionUiModel(
-                        id = "telegram",
-                        titleResId = R.string.onboarding_community_telegram_title,
-                        descriptionResId = R.string.onboarding_community_telegram_desc,
-                        iconResId = R.drawable.telegram,
-                        url = "https://t.me/LunarTuneGC",
-                    ),
                 )
         }
     }
