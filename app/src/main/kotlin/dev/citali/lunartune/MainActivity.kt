@@ -83,7 +83,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -3728,87 +3727,78 @@ private fun AccountAvatarButton(
 
     val connectionKind = rememberConnectionKind()
     val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
-    val online = connectionKind != ConnectionKind.OFFLINE
 
-    // The trigger alternates between the two things this spot is for: every 30 seconds
-    // it morphs into the live connection ring (with its state dots), then settles back
-    // to the account avatar. Anything that needs attention holds it open a little longer.
+    // The stamp leads: when the header comes up the connection ring holds this spot for a
+    // full 30 seconds, then the avatar gets its 30 seconds, and the two take turns. Updates
+    // and errors are carried by the dots inside the ring, so no badge floats over the avatar.
     var showStatus by remember { mutableStateOf(true) }
-    var refreshTick by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
         while (true) {
+            showStatus = true
             delay(30_000L)
-            refreshTick++
+            showStatus = false
+            delay(30_000L)
         }
     }
 
-    LaunchedEffect(refreshTick, connectionKind, headerError, updateAvailable) {
-        val needsAttention = headerError != null || !online || updateAvailable
-        showStatus = true
-        delay(if (needsAttention) 4_500L else 3_000L)
-        showStatus = false
-    }
-
-    BadgedBox(badge = {
-        if (updateAvailable) {
-            Badge()
-        }
-    }) {
-        Box(
-            modifier = Modifier
+    Box(
+        modifier =
+            Modifier
                 .size(48.dp)
                 .clip(CircleShape)
                 .clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.60f)),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(42.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.60f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                AnimatedContent(
-                    targetState = showStatus,
-                    transitionSpec = {
-                        (
-                            fadeIn(animationSpec = tween(220)) +
-                                scaleIn(
-                                    initialScale = 0.7f,
-                                    animationSpec =
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                )
-                            ).togetherWith(
-                            fadeOut(animationSpec = tween(150)) +
-                                scaleOut(targetScale = 0.7f, animationSpec = tween(150)),
-                        )
-                    },
-                    label = "headerTriggerMorph",
-                ) { status ->
-                    if (status) {
-                        ConnectionStatusRing(
-                            kind = connectionKind,
-                            updateAvailable = updateAvailable,
-                            hasError = headerError != null,
-                            size = 23.dp,
-                        )
-                    } else if (!accountImageUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = accountImageUrl,
-                            contentDescription = accountName.ifBlank { stringResource(R.string.account) },
-                            modifier = Modifier.size(32.dp).clip(CircleShape),
-                            contentScale = ContentScale.Crop,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(R.drawable.account),
-                            contentDescription = accountName.ifBlank { stringResource(R.string.account) },
-                            modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            AnimatedContent(
+                targetState = showStatus,
+                transitionSpec = {
+                    (
+                        fadeIn(animationSpec = tween(220)) +
+                            scaleIn(
+                                initialScale = 0.7f,
+                                animationSpec =
+                                    spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMediumLow,
+                                    ),
+                            )
+                        ).togetherWith(
+                        fadeOut(animationSpec = tween(150)) +
+                            scaleOut(targetScale = 0.7f, animationSpec = tween(150)),
+                    )
+                },
+                label = "headerTriggerMorph",
+            ) { status ->
+                if (status) {
+                    ConnectionStatusRing(
+                        kind = connectionKind,
+                        updateAvailable = updateAvailable,
+                        hasError = headerError != null,
+                        size = 36.dp,
+                    )
+                } else if (!accountImageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = accountImageUrl,
+                        contentDescription = accountName.ifBlank { stringResource(R.string.account) },
+                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.account),
+                        contentDescription = accountName.ifBlank { stringResource(R.string.account) },
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
