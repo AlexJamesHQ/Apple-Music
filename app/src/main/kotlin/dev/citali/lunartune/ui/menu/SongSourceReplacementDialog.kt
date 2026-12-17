@@ -141,7 +141,7 @@ fun SongSourceReplacementDialog(
                                 enabled = !isSaving,
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_close),
+                                    painter = painterResource(R.drawable.close),
                                     contentDescription = stringResource(android.R.string.cancel),
                                 )
                             }

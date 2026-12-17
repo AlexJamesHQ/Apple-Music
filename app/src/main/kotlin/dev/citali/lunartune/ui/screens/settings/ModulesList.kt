@@ -296,7 +296,7 @@ private fun MoveArrow(
     onClick: () -> Unit,
 ) {
     Icon(
-        painter = painterResource(if (up) R.drawable.ic_ios_expand_less else R.drawable.ic_ios_expand_more),
+        painter = painterResource(if (up) R.drawable.expand_less else R.drawable.expand_more),
         contentDescription =
             stringResource(if (up) R.string.modules_move_up else R.string.modules_move_down),
         tint =

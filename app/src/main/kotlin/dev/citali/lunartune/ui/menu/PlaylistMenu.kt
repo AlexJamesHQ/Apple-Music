@@ -490,9 +490,9 @@ public fun PlaylistMenu(
                                     if (dbPlaylist?.playlist?.bookmarkedAt !=
                                         null
                                     ) {
-                                        R.drawable.ic_ios_favorite
+                                        R.drawable.favorite
                                     } else {
-                                        R.drawable.ic_ios_favorite_border
+                                        R.drawable.favorite_border
                                     },
                                 ),
                             tint =
@@ -538,7 +538,7 @@ public fun PlaylistMenu(
                 NewAction(
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_play),
+                            painter = painterResource(R.drawable.play),
                             contentDescription = null,
                             modifier = Modifier.size(28.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -560,7 +560,7 @@ public fun PlaylistMenu(
                 NewAction(
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_shuffle),
+                            painter = painterResource(R.drawable.shuffle),
                             contentDescription = null,
                             modifier = Modifier.size(28.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -582,7 +582,7 @@ public fun PlaylistMenu(
                 NewAction(
                     icon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_share),
+                            painter = painterResource(R.drawable.share),
                             contentDescription = null,
                             modifier = Modifier.size(28.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -638,7 +638,7 @@ public fun PlaylistMenu(
                             headlineContent = { Text(text = startRadioText) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_radio),
+                                    painter = painterResource(R.drawable.radio),
                                     contentDescription = null,
                                 )
                             },
@@ -668,7 +668,7 @@ public fun PlaylistMenu(
                         headlineContent = { Text(text = playNextText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_playlist_play),
+                                painter = painterResource(R.drawable.playlist_play),
                                 contentDescription = null,
                             )
                         },
@@ -691,7 +691,7 @@ public fun PlaylistMenu(
                         headlineContent = { Text(text = addToQueueText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_queue_music),
+                                painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
                             )
                         },
@@ -723,7 +723,7 @@ public fun PlaylistMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark),
+                                painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
                                 contentDescription = null,
                             )
                         },
@@ -746,7 +746,7 @@ public fun PlaylistMenu(
                             headlineContent = { Text(text = stringResource(R.string.edit)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_edit),
+                                    painter = painterResource(R.drawable.edit),
                                     contentDescription = null,
                                 )
                             },
@@ -769,7 +769,7 @@ public fun PlaylistMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_image),
+                                        painter = painterResource(R.drawable.image),
                                         contentDescription = null,
                                     )
                                 },
@@ -790,7 +790,7 @@ public fun PlaylistMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_delete),
+                                        painter = painterResource(R.drawable.delete),
                                         contentDescription = null,
                                     )
                                 },
@@ -810,7 +810,7 @@ public fun PlaylistMenu(
                             headlineContent = { Text(text = stringResource(R.string.manage_tags)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_style),
+                                    painter = painterResource(R.drawable.style),
                                     contentDescription = null,
                                 )
                             },
@@ -843,7 +843,7 @@ public fun PlaylistMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_offline),
+                                        painter = painterResource(R.drawable.offline),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error,
                                     )
@@ -877,7 +877,7 @@ public fun PlaylistMenu(
                                 headlineContent = { Text(text = stringResource(R.string.action_download)) },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_download),
+                                        painter = painterResource(R.drawable.download),
                                         contentDescription = null,
                                     )
                                 },
@@ -914,7 +914,7 @@ public fun PlaylistMenu(
                         headlineContent = { Text(text = stringResource(R.string.sync_playlist)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_sync),
+                                painter = painterResource(R.drawable.sync),
                                 contentDescription = null,
                             )
                         },
@@ -947,7 +947,7 @@ public fun PlaylistMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_visibility_off),
+                                painter = painterResource(R.drawable.visibility_off),
                                 contentDescription = null,
                             )
                         },
@@ -979,7 +979,7 @@ public fun PlaylistMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_delete),
+                                painter = painterResource(R.drawable.delete),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
@@ -1005,7 +1005,7 @@ public fun PlaylistMenu(
                         headlineContent = { Text(text = shareText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_share),
+                                painter = painterResource(R.drawable.share),
                                 contentDescription = null,
                             )
                         },

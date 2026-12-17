@@ -319,7 +319,7 @@ fun StorageSettings(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_ios_arrow_back),
+                            painterResource(R.drawable.arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -471,7 +471,7 @@ fun StorageSettings(
                             },
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_image),
+                                painter = painterResource(R.drawable.image),
                                 contentDescription = null,
                             )
                         },
@@ -572,7 +572,7 @@ fun StorageSettings(
                             R.string.banner_storage_usage,
                             formatFileSize(bannerStorageBytes),
                         ),
-                        icon = { Icon(painterResource(R.drawable.ic_ios_image), null) },
+                        icon = { Icon(painterResource(R.drawable.image), null) },
                         selectedValue = maxBannerStorageSize,
                         values = listOf(25, 50, 100, 200),
                         valueText = { formatFileSize(cacheSizeMegabytesToBytes(it)) },
@@ -583,7 +583,7 @@ fun StorageSettings(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.clear_banner_storage)) },
                         description = stringResource(R.string.clear_banner_storage_desc),
-                        icon = { Icon(painterResource(R.drawable.ic_ios_delete), null) },
+                        icon = { Icon(painterResource(R.drawable.delete), null) },
                         onClick = { clearBannerStorageDialog = true },
                     )
                 }
@@ -682,7 +682,7 @@ private fun StorageFolderSection(
                         description = stringResource(R.string.please_wait),
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_snippet_folder),
+                                painter = painterResource(R.drawable.snippet_folder),
                                 contentDescription = null,
                             )
                         },
@@ -702,7 +702,7 @@ private fun StorageFolderSection(
                         description = stringResource(state.messageResId),
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_error),
+                                painter = painterResource(R.drawable.error),
                                 contentDescription = null,
                             )
                         },
@@ -743,7 +743,7 @@ private fun StorageFolderPreference(
         description = stringResource(R.string.storage_location_free, formatFileSize(folder.availableBytes)),
         icon = {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_snippet_folder),
+                painter = painterResource(R.drawable.snippet_folder),
                 contentDescription = null,
             )
         },
@@ -944,7 +944,7 @@ private fun StorageLocationOptionRow(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_storage),
+                painter = painterResource(R.drawable.storage),
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
             )
@@ -971,7 +971,7 @@ private fun StorageLocationOptionRow(
             if (selected) {
                 Spacer(Modifier.width(16.dp))
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_check),
+                    painter = painterResource(R.drawable.check),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                 )

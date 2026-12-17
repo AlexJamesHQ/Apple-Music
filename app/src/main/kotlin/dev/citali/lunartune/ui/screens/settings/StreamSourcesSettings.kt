@@ -122,7 +122,7 @@ fun StreamSourcesSettings(navController: NavController) {
                         onClick = navController::navigateUp,
                         onLongClick = navController::backToMain,
                     ) {
-                        Icon(painterResource(R.drawable.ic_ios_arrow_back), contentDescription = null)
+                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
                     }
                 },
             )
@@ -253,7 +253,7 @@ private fun StreamSourceRow(
                 modifier = Modifier.size(44.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_play),
+                    painter = painterResource(R.drawable.play),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier =

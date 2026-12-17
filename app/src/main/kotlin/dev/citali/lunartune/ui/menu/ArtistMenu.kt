@@ -113,7 +113,7 @@ fun ArtistMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.ic_ios_play),
+                                                painter = painterResource(R.drawable.play),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -145,7 +145,7 @@ fun ArtistMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.ic_ios_shuffle),
+                                                painter = painterResource(R.drawable.shuffle),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -180,7 +180,7 @@ fun ArtistMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.ic_ios_share),
+                                                painter = painterResource(R.drawable.share),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -236,9 +236,9 @@ fun ArtistMenu(
                                         if (artist.artist.bookmarkedAt !=
                                             null
                                         ) {
-                                            R.drawable.ic_ios_subscribed
+                                            R.drawable.subscribed
                                         } else {
-                                            R.drawable.ic_ios_subscribe
+                                            R.drawable.subscribe
                                         },
                                     ),
                                 contentDescription = null,
@@ -273,7 +273,7 @@ fun ArtistMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark),
+                                painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
                                 contentDescription = null,
                             )
                         },

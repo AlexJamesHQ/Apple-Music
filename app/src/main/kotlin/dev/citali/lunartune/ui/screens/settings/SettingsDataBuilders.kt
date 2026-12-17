@@ -98,7 +98,7 @@ fun buildSettingsGroups(
     val account =
         SettingsItem(
             key = "account",
-            icon = painterResource(R.drawable.ic_ios_account),
+            icon = painterResource(R.drawable.account),
             title = stringResource(R.string.account),
             subtitle = stringResource(R.string.settings_account_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
@@ -115,7 +115,7 @@ fun buildSettingsGroups(
     val appearance =
         SettingsItem(
             key = "appearance",
-            icon = painterResource(R.drawable.ic_ios_palette),
+            icon = painterResource(R.drawable.palette),
             title = stringResource(R.string.appearance),
             subtitle = stringResource(R.string.settings_appearance_subtitle),
             accentColor = MaterialTheme.colorScheme.secondary,
@@ -165,7 +165,7 @@ fun buildSettingsGroups(
     val playback =
         SettingsItem(
             key = "playback",
-            icon = painterResource(R.drawable.ic_ios_music_note),
+            icon = painterResource(R.drawable.music_note),
             title = stringResource(R.string.settings_playback_title),
             subtitle = stringResource(R.string.settings_playback_subtitle),
             accentColor = MaterialTheme.colorScheme.tertiary,
@@ -200,7 +200,7 @@ fun buildSettingsGroups(
     val lyrics =
         SettingsItem(
             key = "lyrics",
-            icon = painterResource(R.drawable.ic_ios_lyrics),
+            icon = painterResource(R.drawable.lyrics),
             title = stringResource(R.string.lyrics),
             subtitle = stringResource(R.string.settings_lyrics_subtitle),
             accentColor = MaterialTheme.colorScheme.secondary,
@@ -244,7 +244,7 @@ fun buildSettingsGroups(
     val content =
         SettingsItem(
             key = "content",
-            icon = painterResource(R.drawable.ic_ios_language),
+            icon = painterResource(R.drawable.language),
             title = stringResource(R.string.content),
             subtitle = stringResource(R.string.settings_content_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
@@ -263,7 +263,7 @@ fun buildSettingsGroups(
     val behavior =
         SettingsItem(
             key = "behavior",
-            icon = painterResource(R.drawable.ic_ios_swipe),
+            icon = painterResource(R.drawable.swipe),
             title = stringResource(R.string.settings_behavior_title),
             subtitle = stringResource(R.string.settings_behavior_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
@@ -283,7 +283,7 @@ fun buildSettingsGroups(
     val integration =
         SettingsItem(
             key = "integration",
-            icon = painterResource(R.drawable.ic_ios_auto_awesome),
+            icon = painterResource(R.drawable.auto_awesome),
             title = stringResource(R.string.integration),
             subtitle = stringResource(R.string.settings_integration_subtitle),
             accentColor = MaterialTheme.colorScheme.secondary,
@@ -322,7 +322,7 @@ fun buildSettingsGroups(
     val aiIntegration =
         SettingsItem(
             key = "ai_integration",
-            icon = painterResource(R.drawable.ic_ios_ai),
+            icon = painterResource(R.drawable.ai),
             title = stringResource(R.string.ai_integration),
             subtitle = stringResource(R.string.ai_integration_desc),
             accentColor = MaterialTheme.colorScheme.secondary,
@@ -340,7 +340,7 @@ fun buildSettingsGroups(
     val internet =
         SettingsItem(
             key = "internet",
-            icon = painterResource(R.drawable.ic_ios_wifi_proxy),
+            icon = painterResource(R.drawable.wifi_proxy),
             title = stringResource(R.string.internet),
             subtitle = stringResource(R.string.settings_internet_subtitle),
             accentColor = MaterialTheme.colorScheme.tertiary,
@@ -368,7 +368,7 @@ fun buildSettingsGroups(
     val storage =
         SettingsItem(
             key = "storage",
-            icon = painterResource(R.drawable.ic_ios_storage),
+            icon = painterResource(R.drawable.storage),
             title = stringResource(R.string.storage),
             subtitle = stringResource(R.string.settings_storage_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
@@ -395,7 +395,7 @@ fun buildSettingsGroups(
     val downloads =
         SettingsItem(
             key = "downloads",
-            icon = painterResource(R.drawable.ic_ios_download),
+            icon = painterResource(R.drawable.download),
             title = stringResource(R.string.downloads),
             subtitle = stringResource(R.string.settings_storage_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
@@ -411,7 +411,7 @@ fun buildSettingsGroups(
     val backupRestore =
         SettingsItem(
             key = "backup_restore",
-            icon = painterResource(R.drawable.ic_ios_backup),
+            icon = painterResource(R.drawable.backup),
             title = stringResource(R.string.backup_restore),
             subtitle = stringResource(R.string.settings_backup_restore_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
@@ -436,7 +436,7 @@ fun buildSettingsGroups(
     val developerOptions =
         SettingsItem(
             key = "developer_options",
-            icon = painterResource(R.drawable.ic_ios_experiment),
+            icon = painterResource(R.drawable.experiment),
             title = stringResource(R.string.settings_developer_options_title),
             subtitle = stringResource(R.string.settings_developer_options_subtitle),
             accentColor = MaterialTheme.colorScheme.tertiary,
@@ -456,7 +456,7 @@ fun buildSettingsGroups(
         if (isAndroid12OrLater) {
             SettingsItem(
                 key = "default_links",
-                icon = painterResource(R.drawable.ic_ios_link),
+                icon = painterResource(R.drawable.link),
                 title = stringResource(R.string.default_links),
                 subtitle = stringResource(R.string.open_supported_links),
                 accentColor = MaterialTheme.colorScheme.secondary,
@@ -502,7 +502,7 @@ fun buildSettingsGroups(
     val updates =
         SettingsItem(
             key = "updates",
-            icon = painterResource(R.drawable.ic_ios_update),
+            icon = painterResource(R.drawable.update),
             title = stringResource(R.string.updates),
             keywords = listOf("update", "upgrade", "version", "new version", "release", "canary", "stable"),
             subtitle =
@@ -524,7 +524,7 @@ fun buildSettingsGroups(
     val about =
         SettingsItem(
             key = "about",
-            icon = painterResource(R.drawable.ic_ios_info),
+            icon = painterResource(R.drawable.info),
             title = stringResource(R.string.about),
             subtitle = stringResource(R.string.settings_about_subtitle),
             accentColor = MaterialTheme.colorScheme.secondary,

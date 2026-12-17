@@ -129,7 +129,7 @@ fun MusicTransferScreen(
                 navigationIcon = {
                     IconButton(onClick = navController::navigateUp) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = stringResource(android.R.string.cancel),
                         )
                     }
@@ -180,7 +180,7 @@ fun MusicTransferScreen(
                     label = { Text(stringResource(R.string.music_transfer_apple_music)) },
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_music_note),
+                            painter = painterResource(R.drawable.music_note),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -306,7 +306,7 @@ private fun SpotifyTransferContent(
                     CircularWavyProgressIndicator(modifier = Modifier.size(22.dp))
                 } else {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_sync),
+                        painter = painterResource(R.drawable.sync),
                         contentDescription = stringResource(R.string.music_transfer_refresh_spotify),
                     )
                 }
@@ -379,7 +379,7 @@ private fun SpotifyTransferPlaylistRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_queue_music),
+                    painter = painterResource(R.drawable.queue_music),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

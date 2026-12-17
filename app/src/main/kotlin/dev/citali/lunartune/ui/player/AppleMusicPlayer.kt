@@ -1051,7 +1051,7 @@ private fun AppleMusicVolume(
 ) {
     val dimmed = foreground.copy(alpha = 0.55f)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_ios_volume_off), null, tint = dimmed, modifier = Modifier.size(16.dp))
+        Icon(painterResource(R.drawable.volume_off), null, tint = dimmed, modifier = Modifier.size(16.dp))
         V8FlatSlider(
             value = volume.coerceIn(0f, 1f),
             valueRange = 0f..1f,
@@ -1062,7 +1062,7 @@ private fun AppleMusicVolume(
             onValueChangeFinished = {},
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
         )
-        Icon(painterResource(R.drawable.ic_ios_volume_up), null, tint = dimmed, modifier = Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.volume_up), null, tint = dimmed, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -1374,7 +1374,7 @@ private fun AppleMusicQueuePane(
                                     Text(nowMeta.artists.joinToString { it.name }, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Icon(
-                                    painterResource(if (isPlayingNow) R.drawable.ic_ios_volume_up else R.drawable.pause),
+                                    painterResource(if (isPlayingNow) R.drawable.volume_up else R.drawable.pause),
                                     null,
                                     tint = Color.White.copy(alpha = 0.7f),
                                     modifier = Modifier.size(18.dp),

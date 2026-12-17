@@ -249,7 +249,7 @@ fun ModulesAddAction(
                 .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_ios_add),
+            painter = painterResource(R.drawable.add),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(20.dp),

@@ -2815,7 +2815,7 @@ private fun V8VolumeControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_ios_volume_off),
+            painter = painterResource(R.drawable.volume_off),
             contentDescription = stringResource(R.string.minimum_volume),
             tint = secondaryForeground,
             modifier = Modifier.size(22.dp),
@@ -2834,7 +2834,7 @@ private fun V8VolumeControls(
                     .padding(horizontal = 18.dp),
         )
         Icon(
-            painter = painterResource(R.drawable.ic_ios_volume_up),
+            painter = painterResource(R.drawable.volume_up),
             contentDescription = stringResource(R.string.maximum_volume),
             tint = secondaryForeground,
             modifier = Modifier.size(24.dp),

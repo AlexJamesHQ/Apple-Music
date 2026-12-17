@@ -179,7 +179,7 @@ fun ImportReviewScreen(
                         navigationIcon = {
                             IconButton(onClick = onCancel) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_close),
+                                    painter = painterResource(R.drawable.close),
                                     contentDescription = stringResource(android.R.string.cancel),
                                 )
                             }
@@ -519,7 +519,7 @@ internal fun ImportCandidateItem(
                         )
                     } else {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_music_note),
+                            painter = painterResource(R.drawable.music_note),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp),
@@ -546,7 +546,7 @@ internal fun ImportCandidateItem(
             }
             if (selected) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_check),
+                    painter = painterResource(R.drawable.check),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )

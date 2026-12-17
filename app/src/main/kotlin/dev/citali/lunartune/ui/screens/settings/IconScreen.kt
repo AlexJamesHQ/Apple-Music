@@ -214,7 +214,7 @@ private fun IconScreenContent(
                         colors = IconButtonDefaults.filledTonalIconButtonColors(),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
@@ -423,7 +423,7 @@ private fun AppIconSearchBar(
                 },
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_search),
+                        painter = painterResource(R.drawable.search),
                         contentDescription = null,
                     )
                 },
@@ -432,7 +432,7 @@ private fun AppIconSearchBar(
                         if (query.isNotEmpty()) {
                             MaterialIconButton(onClick = clearSearch) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_close),
+                                    painter = painterResource(R.drawable.close),
                                     contentDescription = stringResource(R.string.clear),
                                 )
                             }
@@ -440,7 +440,7 @@ private fun AppIconSearchBar(
                         Box {
                             MaterialIconButton(onClick = onShowSortMenu) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_filter_alt),
+                                    painter = painterResource(R.drawable.filter_alt),
                                     contentDescription = null,
                                 )
                             }
@@ -476,9 +476,9 @@ private fun AppIconSearchBar(
                                                 painter =
                                                     painterResource(
                                                         if (sortOrder == order) {
-                                                            R.drawable.ic_ios_radio_button_checked
+                                                            R.drawable.radio_button_checked
                                                         } else {
-                                                            R.drawable.ic_ios_radio_button_unchecked
+                                                            R.drawable.radio_button_unchecked
                                                         },
                                                     ),
                                                 contentDescription = null,
@@ -725,9 +725,9 @@ private fun IconTypeBadge(
                 painter =
                     painterResource(
                         if (isDefault) {
-                            R.drawable.ic_ios_auto_awesome
+                            R.drawable.auto_awesome
                         } else {
-                            R.drawable.ic_ios_person
+                            R.drawable.person
                         },
                     ),
                 contentDescription = null,
@@ -775,7 +775,7 @@ private fun AuthorAttribution(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_github),
+                painter = painterResource(R.drawable.github),
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.primary,
@@ -831,7 +831,7 @@ private fun CommunityIconNotice(modifier: Modifier = Modifier) {
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_auto_awesome),
+                        painter = painterResource(R.drawable.auto_awesome),
                         contentDescription = null,
                         modifier = Modifier.size(22.dp),
                     )

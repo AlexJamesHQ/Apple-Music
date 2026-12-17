@@ -1706,7 +1706,7 @@ private fun AppleMusicControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_volume_off),
+                painter = painterResource(R.drawable.volume_off),
                 contentDescription = stringResource(R.string.minimum_volume),
                 tint = foregroundColor.copy(alpha = 0.66f),
                 modifier = Modifier.size(17.dp),
@@ -1725,7 +1725,7 @@ private fun AppleMusicControls(
                         .padding(horizontal = 16.dp),
             )
             Icon(
-                painter = painterResource(R.drawable.ic_ios_volume_up),
+                painter = painterResource(R.drawable.volume_up),
                 contentDescription = stringResource(R.string.maximum_volume),
                 tint = foregroundColor.copy(alpha = 0.66f),
                 modifier = Modifier.size(19.dp),

@@ -427,7 +427,7 @@ fun LyricsSettings(
             item {
                 EnumListPreference(
                     title = { Text(stringResource(R.string.lyrics_mode)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     selectedValue = lyricsMode,
                     onValueSelected = onLyricsModeChange,
                     valueText = {
@@ -445,7 +445,7 @@ fun LyricsSettings(
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.lyrics_animation_style)) },
                     description = if (animationSettingsEnabled) null else stringResource(R.string.lyrics_animation_style_v2_only),
-                    icon = { Icon(painterResource(R.drawable.ic_ios_animation), null) },
+                    icon = { Icon(painterResource(R.drawable.animation), null) },
                     onClick = { navController.navigate("settings/appearance/lyrics_animations") },
                     isEnabled = animationSettingsEnabled,
                 )
@@ -454,7 +454,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_click_change)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsClick,
                     onCheckedChange = onLyricsClickChange,
                 )
@@ -463,7 +463,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_auto_scroll)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsScroll,
                     onCheckedChange = onLyricsScrollChange,
                 )
@@ -472,7 +472,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_line_blur)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsLineBlur,
                     onCheckedChange = onLyricsLineBlurChange,
                 )
@@ -482,7 +482,7 @@ fun LyricsSettings(
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_low_end_mode)) },
                     description = stringResource(R.string.lyrics_low_end_mode_desc),
-                    icon = { Icon(painterResource(R.drawable.ic_ios_bolt), null) },
+                    icon = { Icon(painterResource(R.drawable.bolt), null) },
                     checked = lyricsLowEndMode,
                     onCheckedChange = onLyricsLowEndModeChange,
                 )
@@ -492,7 +492,7 @@ fun LyricsSettings(
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.lyrics_text_size)) },
                     description = "${lyricsTextSize.roundToInt()} sp",
-                    icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                    icon = { Icon(painterResource(R.drawable.text_fields), null) },
                     onClick = { showLyricsTextSizeDialog = true },
                 )
             }
@@ -501,7 +501,7 @@ fun LyricsSettings(
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.lyrics_line_spacing)) },
                     description = "${String.format("%.1f", lyricsLineSpacing)}x",
-                    icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                    icon = { Icon(painterResource(R.drawable.text_fields), null) },
                     onClick = { showLyricsLineSpacingDialog = true },
                 )
             }
@@ -511,7 +511,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_betterlyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableBetterLyrics,
                     onCheckedChange = onEnableBetterLyricsChange,
                 )
@@ -531,7 +531,7 @@ fun LyricsSettings(
                             } else {
                                 "\u2022\u2022\u2022\u2022" + betterLyricsApiKey.takeLast(4)
                             },
-                        icon = { Icon(painterResource(R.drawable.ic_ios_password), null) },
+                        icon = { Icon(painterResource(R.drawable.password), null) },
                         onClick = { showBetterLyricsKeyDialog = true },
                     )
                 }
@@ -540,7 +540,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_betterlyrics_portato)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableBetterLyricsPortato,
                     onCheckedChange = onEnableBetterLyricsPortatoChange,
                 )
@@ -549,7 +549,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_youlyplus_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableYouLyPlusLyrics,
                     onCheckedChange = onEnableYouLyPlusLyricsChange,
                 )
@@ -558,7 +558,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_lrclib)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableLrclib,
                     onCheckedChange = onEnableLrclibChange,
                 )
@@ -567,7 +567,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_lrc_red_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableLrcRed,
                     onCheckedChange = onEnableLrcRedChange,
                 )
@@ -576,7 +576,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_kugou)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableKugou,
                     onCheckedChange = onEnableKugouChange,
                 )
@@ -585,7 +585,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_unison_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableUnisonLyrics,
                     onCheckedChange = onEnableUnisonLyricsChange,
                 )
@@ -594,7 +594,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_simpmusic_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableSimpMusicLyrics,
                     onCheckedChange = onEnableSimpMusicLyricsChange,
                 )
@@ -603,7 +603,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_musixmatch_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableMusixmatchLyrics,
                     onCheckedChange = onEnableMusixmatchLyricsChange,
                 )
@@ -612,7 +612,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.enable_megalobiz_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = enableMegalobizLyrics,
                     onCheckedChange = onEnableMegalobizLyricsChange,
                 )
@@ -627,7 +627,7 @@ fun LyricsSettings(
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.set_first_lyrics_provider)) },
                     description = providerOrder.firstOrNull()?.displayName(),
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     onClick = { showProviderOrderDialog = true },
                 )
             }
@@ -643,7 +643,7 @@ fun LyricsSettings(
                         } else {
                             stringResource(R.string.japanese_language_pack_required)
                         },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsRomanizeJapanese,
                     onCheckedChange = onLyricsRomanizeJapaneseChange,
                 )
@@ -653,7 +653,7 @@ fun LyricsSettings(
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.japanese_language_pack_title)) },
                     description = japaneseLanguagePackDescription,
-                    icon = { Icon(painterResource(R.drawable.ic_ios_download), null) },
+                    icon = { Icon(painterResource(R.drawable.download), null) },
                     trailingContent = {
                         when (japaneseLanguagePackState) {
                             JapaneseLanguagePackState.NotInstalled ->
@@ -685,7 +685,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_romanize_korean)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsRomanizeKorean,
                     onCheckedChange = onLyricsRomanizeKoreanChange,
                 )
@@ -694,7 +694,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_romanize_chinese)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsRomanizeChinese,
                     onCheckedChange = onLyricsRomanizeChineseChange,
                 )
@@ -703,7 +703,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_romanize_hindi)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsRomanizeHindi,
                     onCheckedChange = onLyricsRomanizeHindiChange,
                 )
@@ -712,7 +712,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.lyrics_romanize_other_languages)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = lyricsRomanizeOtherLanguages,
                     onCheckedChange = onLyricsRomanizeOtherLanguagesChange,
                 )
@@ -723,7 +723,7 @@ fun LyricsSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.preload_queue_lyrics)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     checked = preloadQueueLyricsEnabled,
                     onCheckedChange = onPreloadQueueLyricsEnabledChange,
                 )
@@ -732,7 +732,7 @@ fun LyricsSettings(
             item(visible = preloadQueueLyricsEnabled) {
                 NumberPickerPreference(
                     title = { Text(stringResource(R.string.queue_lyrics_preload_count)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
+                    icon = { Icon(painterResource(R.drawable.lyrics), null) },
                     value = queueLyricsPreloadCount,
                     onValueChange = onQueueLyricsPreloadCountChange,
                     minValue = 0,
@@ -746,7 +746,7 @@ fun LyricsSettings(
             item {
                 PreferenceEntry(
                     title = { Text(stringResource(R.string.clear_lyrics_cache)) },
-                    icon = { Icon(painterResource(R.drawable.ic_ios_delete), null) },
+                    icon = { Icon(painterResource(R.drawable.delete), null) },
                     onClick = { showClearLyricsDialog = true },
                 )
             }
@@ -761,7 +761,7 @@ fun LyricsSettings(
                 onLongClick = navController::backToMain,
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_ios_arrow_back),
+                    painterResource(R.drawable.arrow_back),
                     contentDescription = null,
                 )
             }
@@ -871,7 +871,7 @@ private fun LyricsProviderOrderDialog(
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_drag_handle),
+                                painter = painterResource(R.drawable.drag_handle),
                                 contentDescription = null,
                                 tint = contentColor.copy(alpha = 0.6f),
                                 modifier =
@@ -917,7 +917,7 @@ private fun PaxsenixStatsDialog(
     DefaultDialog(
         onDismiss = onDismiss,
         title = { Text(stringResource(R.string.paxsenix_stats)) },
-        icon = { Icon(painterResource(R.drawable.ic_ios_stats), contentDescription = null) },
+        icon = { Icon(painterResource(R.drawable.stats), contentDescription = null) },
         buttons = {
             if (state is PaxsenixStatsState.Error) {
                 TextButton(onClick = onRetry) {
@@ -957,7 +957,7 @@ private fun PaxsenixStatsDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_ios_error),
+                        painterResource(R.drawable.error),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(32.dp),

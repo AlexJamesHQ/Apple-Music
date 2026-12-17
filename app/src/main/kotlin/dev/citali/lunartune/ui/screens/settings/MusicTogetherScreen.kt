@@ -182,7 +182,7 @@ fun MusicTogetherScreen(
                             ),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -523,7 +523,7 @@ private fun StatusCard(
                         shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_leave),
+                            painter = painterResource(R.drawable.leave),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -588,7 +588,7 @@ private fun SessionShareCard(
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_copy),
+                        painter = painterResource(R.drawable.copy),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -600,7 +600,7 @@ private fun SessionShareCard(
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_share),
+                        painter = painterResource(R.drawable.share),
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -628,7 +628,7 @@ private fun PlaybackCard(playback: MusicTogetherPlaybackUiModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MusicTogetherSpacing.sm),
             ) {
-                AccentIcon(iconResId = R.drawable.ic_ios_music_note, accent = MaterialTheme.colorScheme.tertiary)
+                AccentIcon(iconResId = R.drawable.music_note, accent = MaterialTheme.colorScheme.tertiary)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.together_current_playback),
@@ -686,20 +686,20 @@ private fun HostControlsCard(
     viewModel: MusicTogetherViewModel,
 ) {
     SectionCard(
-        iconResId = R.drawable.ic_ios_fire,
+        iconResId = R.drawable.fire,
         titleResId = R.string.together_host_section,
         subtitleResId = R.string.together_display_name,
         accent = MaterialTheme.colorScheme.primary,
     ) {
         SettingsRow(
-            iconResId = R.drawable.ic_ios_person,
+            iconResId = R.drawable.person,
             titleResId = R.string.together_display_name,
             subtitle = host.displayName,
             onClick = viewModel::openDisplayNameDialog,
         )
         if (!host.onlineMode) {
             SettingsRow(
-                iconResId = R.drawable.ic_ios_link,
+                iconResId = R.drawable.link,
                 titleResId = R.string.together_port,
                 subtitle = host.port.toString(),
                 onClick = viewModel::openPortDialog,
@@ -712,13 +712,13 @@ private fun HostControlsCard(
             onCheckedChange = viewModel::setAllowGuestsToAddTracks,
         )
         ToggleRow(
-            iconResId = R.drawable.ic_ios_play,
+            iconResId = R.drawable.play,
             titleResId = R.string.together_allow_guests_control,
             checked = host.allowGuestsToControlPlayback,
             onCheckedChange = viewModel::setAllowGuestsToControlPlayback,
         )
         ToggleRow(
-            iconResId = R.drawable.ic_ios_lock,
+            iconResId = R.drawable.lock,
             titleResId = R.string.together_require_approval,
             checked = host.requireHostApprovalToJoin,
             onCheckedChange = viewModel::setRequireHostApprovalToJoin,
@@ -738,7 +738,7 @@ private fun HostControlsCard(
                 Text(text = stringResource(R.string.loading))
             } else {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_fire),
+                    painter = painterResource(R.drawable.fire),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -755,13 +755,13 @@ private fun JoinControlsCard(
     viewModel: MusicTogetherViewModel,
 ) {
     SectionCard(
-        iconResId = R.drawable.ic_ios_multi_user,
+        iconResId = R.drawable.multi_user,
         titleResId = R.string.together_join_section,
         subtitleResId = R.string.join_session,
         accent = MaterialTheme.colorScheme.tertiary,
     ) {
         SettingsRow(
-            iconResId = R.drawable.ic_ios_input,
+            iconResId = R.drawable.input,
             titleResId = R.string.join_session,
             subtitle = join.input.trim().ifBlank { stringResource(join.hintResId) },
             subtitleMaxLines = 2,
@@ -794,7 +794,7 @@ private fun JoinControlsCard(
 
                 join.joined -> {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_check),
+                        painter = painterResource(R.drawable.check),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -804,7 +804,7 @@ private fun JoinControlsCard(
 
                 else -> {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_join),
+                        painter = painterResource(R.drawable.join),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -824,7 +824,7 @@ private fun ParticipantsCard(
     fillAvailableHeight: Boolean = false,
 ) {
     SectionCard(
-        iconResId = R.drawable.ic_ios_multi_user,
+        iconResId = R.drawable.multi_user,
         titleResId = R.string.together_participants,
         subtitle = stringResource(R.string.together_connected_count, participants.size),
         accent = MaterialTheme.colorScheme.secondary,
@@ -832,7 +832,7 @@ private fun ParticipantsCard(
     ) {
         if (participants.isEmpty) {
             EmptyPanel(
-                iconResId = R.drawable.ic_ios_person,
+                iconResId = R.drawable.person,
                 titleResId = R.string.together_participants_empty,
                 bodyResId = R.string.together_participants_empty_body,
             )
@@ -894,7 +894,7 @@ private fun ParticipantRow(
         },
         leadingContent = {
             AccentIcon(
-                iconResId = if (participant.host) R.drawable.ic_ios_fire else R.drawable.ic_ios_person,
+                iconResId = if (participant.host) R.drawable.fire else R.drawable.person,
                 accent = if (participant.host) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
                 size = 40.dp,
             )
@@ -904,13 +904,13 @@ private fun ParticipantRow(
                 if (participant.showApproveActions) {
                     IconButton(onClick = { viewModel.approveParticipant(participant.id) }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_check),
+                            painter = painterResource(R.drawable.check),
                             contentDescription = stringResource(R.string.together_approve),
                         )
                     }
                     IconButton(onClick = { viewModel.rejectParticipant(participant.id) }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_close),
+                            painter = painterResource(R.drawable.close),
                             contentDescription = stringResource(R.string.together_reject),
                         )
                     }
@@ -918,7 +918,7 @@ private fun ParticipantRow(
                 if (participant.showTransferHostAction) {
                     IconButton(onClick = { viewModel.requestTransferHost(participant.id) }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_sync),
+                            painter = painterResource(R.drawable.sync),
                             contentDescription = stringResource(R.string.together_transfer_host),
                         )
                     }
@@ -932,7 +932,7 @@ private fun ParticipantRow(
                     }
                     IconButton(onClick = { viewModel.requestBanParticipant(participant.id) }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_block),
+                            painter = painterResource(R.drawable.block),
                             contentDescription = stringResource(R.string.together_ban),
                         )
                     }
@@ -952,7 +952,7 @@ private fun ActivityLogCard(
     fillAvailableHeight: Boolean = false,
 ) {
     SectionCard(
-        iconResId = R.drawable.ic_ios_history,
+        iconResId = R.drawable.history,
         titleResId = R.string.together_activity_log,
         subtitleResId = R.string.together_activity_log_subtitle,
         accent = MaterialTheme.colorScheme.tertiary,
@@ -960,7 +960,7 @@ private fun ActivityLogCard(
     ) {
         if (activityLog.isEmpty) {
             EmptyPanel(
-                iconResId = R.drawable.ic_ios_history,
+                iconResId = R.drawable.history,
                 titleResId = R.string.together_activity_log_empty,
                 bodyResId = R.string.together_activity_log_empty_body,
             )
@@ -1121,7 +1121,7 @@ private fun SettingsRow(
         trailingContent = {
             if (onClick != null) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_navigate_next),
+                    painter = painterResource(R.drawable.navigate_next),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1262,7 +1262,7 @@ private fun EmptyContent() {
         contentAlignment = Alignment.Center,
     ) {
         EmptyPanel(
-            iconResId = R.drawable.ic_ios_multi_user,
+            iconResId = R.drawable.multi_user,
             titleResId = R.string.together_idle,
             bodyResId = R.string.together_activity_log_empty_body,
         )
@@ -1278,7 +1278,7 @@ private fun ErrorContent(
         contentAlignment = Alignment.Center,
     ) {
         EmptyPanel(
-            iconResId = R.drawable.ic_ios_error,
+            iconResId = R.drawable.error,
             titleResId = R.string.together_error_state,
             bodyResId = messageResId,
         )
@@ -1301,7 +1301,7 @@ private fun WelcomeDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MusicTogetherSpacing.sm),
             ) {
-                AccentIcon(iconResId = R.drawable.ic_ios_fire, accent = MaterialTheme.colorScheme.primary, size = 40.dp)
+                AccentIcon(iconResId = R.drawable.fire, accent = MaterialTheme.colorScheme.primary, size = 40.dp)
                 Text(
                     text = stringResource(R.string.together_welcome_title),
                     style = MaterialTheme.typography.headlineSmall,
@@ -1326,19 +1326,19 @@ private fun WelcomeDialog(
                         verticalArrangement = Arrangement.spacedBy(MusicTogetherSpacing.sm),
                     ) {
                         InstructionRow(
-                            iconResId = R.drawable.ic_ios_fire,
+                            iconResId = R.drawable.fire,
                             titleResId = R.string.together_welcome_host_title,
                             bodyResId = R.string.together_welcome_host_body,
                             accent = MaterialTheme.colorScheme.primary,
                         )
                         InstructionRow(
-                            iconResId = R.drawable.ic_ios_link,
+                            iconResId = R.drawable.link,
                             titleResId = R.string.together_welcome_join_title,
                             bodyResId = R.string.together_welcome_join_body,
                             accent = MaterialTheme.colorScheme.tertiary,
                         )
                         InstructionRow(
-                            iconResId = R.drawable.ic_ios_lock,
+                            iconResId = R.drawable.lock,
                             titleResId = R.string.together_welcome_permissions_title,
                             bodyResId = R.string.together_welcome_permissions_body,
                             accent = MaterialTheme.colorScheme.secondary,
@@ -1375,7 +1375,7 @@ private fun WelcomeDialog(
                 shapes = ButtonDefaults.shapes(),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_check),
+                    painter = painterResource(R.drawable.check),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

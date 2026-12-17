@@ -397,7 +397,7 @@ fun DiscordSettings(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -407,7 +407,7 @@ fun DiscordSettings(navController: NavController) {
 
                     IconButton(onClick = { threeDotMenuExpanded = true }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_more_vert),
+                            painter = painterResource(R.drawable.more_vert),
                             contentDescription = null,
                         )
                     }
@@ -424,7 +424,7 @@ fun DiscordSettings(navController: NavController) {
                             },
                             leadingIcon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_experiment),
+                                    painter = painterResource(R.drawable.experiment),
                                     contentDescription = null,
                                 )
                             },
@@ -489,7 +489,7 @@ fun DiscordSettings(navController: NavController) {
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.refresh)) },
                             description = stringResource(R.string.description_refresh),
-                            icon = { Icon(painterResource(R.drawable.ic_ios_update), null) },
+                            icon = { Icon(painterResource(R.drawable.update), null) },
                             isEnabled = discordRPC && isLoggedIn,
                             trailingContent = {
                                 if (isRefreshing) {
@@ -531,7 +531,7 @@ fun DiscordSettings(navController: NavController) {
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.activity_status)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_status), null) },
+                            icon = { Icon(painterResource(R.drawable.status), null) },
                             selectedValue = activityStatusSelection,
                             values = DiscordActivityStatusOptions,
                             valueText = { discordPresenceStatusLabel(it) },
@@ -542,7 +542,7 @@ fun DiscordSettings(navController: NavController) {
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.platform_status)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_desktop_windows), null) },
+                            icon = { Icon(painterResource(R.drawable.desktop_windows), null) },
                             selectedValue = platformSelection,
                             values = DiscordPlatformOptions,
                             valueText = { discordPlatformLabel(it) },
@@ -560,7 +560,7 @@ fun DiscordSettings(navController: NavController) {
                             selectedValue = nameSource,
                             onValueSelected = onNameSourceChange,
                             valueText = { activitySourceLabel(it) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
                         )
                     }
                     item {
@@ -569,7 +569,7 @@ fun DiscordSettings(navController: NavController) {
                             selectedValue = detailsSource,
                             onValueSelected = onDetailsSourceChange,
                             valueText = { activitySourceLabel(it) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
                         )
                     }
                     item {
@@ -578,7 +578,7 @@ fun DiscordSettings(navController: NavController) {
                             selectedValue = stateSource,
                             onValueSelected = onStateSourceChange,
                             valueText = { activitySourceLabel(it) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
                         )
                     }
 
@@ -595,7 +595,7 @@ fun DiscordSettings(navController: NavController) {
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.discord_activity_type)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_discord), null) },
+                            icon = { Icon(painterResource(R.drawable.discord), null) },
                             selectedValue = activityType,
                             values = DiscordActivityTypeOptions,
                             valueText = { discordActivityTypeLabel(it) },
@@ -610,7 +610,7 @@ fun DiscordSettings(navController: NavController) {
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.large_image)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_image), null) },
+                            icon = { Icon(painterResource(R.drawable.image), null) },
                             selectedValue = largeImageType,
                             values = DiscordImageOptions,
                             valueText = { discordImageTypeLabel(it) },
@@ -621,7 +621,7 @@ fun DiscordSettings(navController: NavController) {
                     item(visible = largeImageType == "custom") {
                         EditTextPreference(
                             title = { Text(stringResource(R.string.large_image_custom_url)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
+                            icon = { Icon(painterResource(R.drawable.link), null) },
                             value = largeImageCustomUrl,
                             onValueChange = onLargeImageCustomUrlChange,
                             isInputValid = { true },
@@ -631,7 +631,7 @@ fun DiscordSettings(navController: NavController) {
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.large_text)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
                             selectedValue = largeTextSource,
                             values = DiscordLargeTextOptions,
                             valueText = { discordLargeTextSourceLabel(it) },
@@ -642,7 +642,7 @@ fun DiscordSettings(navController: NavController) {
                     item(visible = largeTextSource == "custom") {
                         EditTextPreference(
                             title = { Text(stringResource(R.string.custom_large_text)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
                             value = largeTextCustom,
                             onValueChange = onLargeTextCustomChange,
                             isInputValid = { true },
@@ -652,7 +652,7 @@ fun DiscordSettings(navController: NavController) {
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.small_image)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_image), null) },
+                            icon = { Icon(painterResource(R.drawable.image), null) },
                             selectedValue = smallImageType,
                             values = DiscordSmallImageOptions,
                             valueText = { discordImageTypeLabel(it) },
@@ -663,7 +663,7 @@ fun DiscordSettings(navController: NavController) {
                     item(visible = smallImageType == "custom") {
                         EditTextPreference(
                             title = { Text(stringResource(R.string.small_image_custom_url)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
+                            icon = { Icon(painterResource(R.drawable.link), null) },
                             value = smallImageCustomUrl,
                             onValueChange = onSmallImageCustomUrlChange,
                             isInputValid = { true },
@@ -873,7 +873,7 @@ private fun DiscordAccountGroupCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_discord),
+                                painter = painterResource(R.drawable.discord),
                                 contentDescription = null,
                                 modifier = Modifier.size(40.dp),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -939,10 +939,10 @@ private fun DiscordAccountGroupCard(
                                 painter =
                                     painterResource(
                                         when (authorizationUiMode) {
-                                            DiscordAuthorizationUiMode.Success -> R.drawable.ic_ios_check
-                                            DiscordAuthorizationUiMode.Failure -> R.drawable.ic_ios_close
-                                            DiscordAuthorizationUiMode.Idle -> R.drawable.ic_ios_discord
-                                            DiscordAuthorizationUiMode.Waiting -> R.drawable.ic_ios_discord
+                                            DiscordAuthorizationUiMode.Success -> R.drawable.check
+                                            DiscordAuthorizationUiMode.Failure -> R.drawable.close
+                                            DiscordAuthorizationUiMode.Idle -> R.drawable.discord
+                                            DiscordAuthorizationUiMode.Waiting -> R.drawable.discord
                                         },
                                     ),
                                 contentDescription = null,
@@ -986,7 +986,7 @@ private fun DiscordAccountGroupCard(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_status),
+                                painter = painterResource(R.drawable.status),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
@@ -1070,7 +1070,7 @@ private fun DiscordReauthorizeWarningRow(
             },
             leadingContent = {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_error),
+                    painter = painterResource(R.drawable.error),
                     contentDescription = null,
                 )
             },

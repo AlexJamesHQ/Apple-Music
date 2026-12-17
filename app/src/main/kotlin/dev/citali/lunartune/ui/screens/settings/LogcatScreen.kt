@@ -241,7 +241,7 @@ private fun LogcatScreenContent(
                     onClick = onResumeAutoScroll,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_arrow_downward),
+                        painter = painterResource(R.drawable.arrow_downward),
                         contentDescription = stringResource(R.string.jump_to_latest_log),
                     )
                 }
@@ -352,7 +352,7 @@ private fun LogcatTopBar(
                 onLongClick = onNavigateBackLongClick,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_arrow_back),
+                    painter = painterResource(R.drawable.arrow_back),
                     contentDescription = null,
                 )
             }
@@ -365,7 +365,7 @@ private fun LogcatTopBar(
                 Icon(
                     painter =
                         painterResource(
-                            if (model?.isPaused == true) R.drawable.ic_ios_play else R.drawable.ic_ios_pause,
+                            if (model?.isPaused == true) R.drawable.play else R.drawable.pause,
                         ),
                     contentDescription =
                         stringResource(
@@ -379,7 +379,7 @@ private fun LogcatTopBar(
                     enabled = model != null,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_more_vert),
+                        painter = painterResource(R.drawable.more_vert),
                         contentDescription = stringResource(R.string.options_label),
                     )
                 }
@@ -393,7 +393,7 @@ private fun LogcatTopBar(
                         enabled = model?.entries?.isNotEmpty() == true,
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_share),
+                                painter = painterResource(R.drawable.share),
                                 contentDescription = null,
                             )
                         },
@@ -407,7 +407,7 @@ private fun LogcatTopBar(
                             } == true,
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_download),
+                                painter = painterResource(R.drawable.download),
                                 contentDescription = null,
                             )
                         },
@@ -418,7 +418,7 @@ private fun LogcatTopBar(
                         enabled = model?.hasLogs == true,
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_clear_all),
+                                painter = painterResource(R.drawable.clear_all),
                                 contentDescription = null,
                             )
                         },
@@ -456,7 +456,7 @@ private fun LogcatLogContent(
             label = { Text(stringResource(R.string.search)) },
             leadingIcon = {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_search),
+                    painter = painterResource(R.drawable.search),
                     contentDescription = null,
                 )
             },
@@ -464,7 +464,7 @@ private fun LogcatLogContent(
                 if (model.query.isNotEmpty()) {
                     IconButton(onClick = { onQueryChange("") }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_close),
+                            painter = painterResource(R.drawable.close),
                             contentDescription = stringResource(R.string.clear),
                         )
                     }
@@ -611,7 +611,7 @@ private fun LogcatEmptyState(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_ios_manage_search),
+            painter = painterResource(R.drawable.manage_search),
             contentDescription = null,
             modifier = Modifier.size(48.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

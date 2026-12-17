@@ -172,7 +172,7 @@ fun LyricsMenu(
     if (showEditDialog) {
         TextFieldDialog(
             onDismiss = { showEditDialog = false },
-            icon = { Icon(painter = painterResource(R.drawable.ic_ios_edit), contentDescription = null) },
+            icon = { Icon(painter = painterResource(R.drawable.edit), contentDescription = null) },
             title = { Text(text = mediaMetadataProvider().title) },
             initialTextFieldValue = TextFieldValue(lyricsProvider()?.lyrics.orEmpty()),
             singleLine = false,
@@ -261,7 +261,7 @@ fun LyricsMenu(
     if (showRemoveTranslationDialog) {
         DefaultDialog(
             onDismiss = { showRemoveTranslationDialog = false },
-            icon = { Icon(painter = painterResource(R.drawable.ic_ios_delete), contentDescription = null) },
+            icon = { Icon(painter = painterResource(R.drawable.delete), contentDescription = null) },
             title = { Text(stringResource(R.string.remove_translation_confirm_title)) },
             buttons = {
                 TextButton(
@@ -405,7 +405,7 @@ fun LyricsMenu(
                 showLyricsSyncOffsetDialog = false
             },
             icon = {
-                Icon(painter = painterResource(R.drawable.ic_ios_speed), contentDescription = null)
+                Icon(painter = painterResource(R.drawable.speed), contentDescription = null)
             },
             title = { Text(stringResource(R.string.lyrics_sync_offset)) },
             buttons = {
@@ -536,7 +536,7 @@ fun LyricsMenu(
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_translate),
+                        painter = painterResource(R.drawable.translate),
                         contentDescription = null,
                         tint = AlertDialogDefaults.iconContentColor,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -790,7 +790,7 @@ fun LyricsMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_edit),
+                                        painter = painterResource(R.drawable.edit),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -802,7 +802,7 @@ fun LyricsMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_cached),
+                                        painter = painterResource(R.drawable.cached),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -816,7 +816,7 @@ fun LyricsMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_translate),
+                                        painter = painterResource(R.drawable.translate),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -829,7 +829,7 @@ fun LyricsMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_delete),
+                                        painter = painterResource(R.drawable.delete),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -842,7 +842,7 @@ fun LyricsMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_speed),
+                                        painter = painterResource(R.drawable.speed),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -854,7 +854,7 @@ fun LyricsMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_search),
+                                        painter = painterResource(R.drawable.search),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1081,7 +1081,7 @@ private fun LyricsSearchResultHeader(
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_manage_search),
+                        painter = painterResource(R.drawable.manage_search),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(30.dp),
@@ -1117,7 +1117,7 @@ private fun LyricsSearchResultHeader(
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_cached),
+                        painter = painterResource(R.drawable.cached),
                         contentDescription = stringResource(R.string.refetch),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -1128,7 +1128,7 @@ private fun LyricsSearchResultHeader(
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_close),
+                    painter = painterResource(R.drawable.close),
                     contentDescription = stringResource(R.string.close),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -1234,7 +1234,7 @@ private fun LyricsSearchResultItem(
                         Icon(
                             painter =
                                 painterResource(
-                                    if (isExpanded) R.drawable.ic_ios_expand_less else R.drawable.ic_ios_expand_more,
+                                    if (isExpanded) R.drawable.expand_less else R.drawable.expand_more,
                                 ),
                             contentDescription = stringResource(R.string.details),
                             tint = contentColor,
@@ -1254,7 +1254,7 @@ private fun LyricsSearchResultItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LyricsSearchMetadataPill(
-                    icon = R.drawable.ic_ios_text_fields,
+                    icon = R.drawable.text_fields,
                     text = stats,
                     isExpanded = isExpanded,
                     modifier = Modifier.weight(1f),
@@ -1280,7 +1280,7 @@ private fun LyricsSearchUsePill(onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_check),
+                painter = painterResource(R.drawable.check),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
@@ -1300,8 +1300,8 @@ private fun LyricsSearchTypeIcon(
 ) {
     val icon =
         when {
-            result.isWordSynced -> R.drawable.ic_ios_lyrics
-            result.isLineSynced -> R.drawable.ic_ios_sync
+            result.isWordSynced -> R.drawable.lyrics
+            result.isLineSynced -> R.drawable.sync
             else -> R.drawable.format_align_left
         }
     val containerColor =
@@ -1463,7 +1463,7 @@ private fun LyricsSearchEmptyContent() {
 @Composable
 private fun LyricsSearchErrorContent(messageResId: Int) {
     LyricsSearchMessageContent(
-        icon = R.drawable.ic_ios_error,
+        icon = R.drawable.error,
         text = stringResource(messageResId),
         containerColor = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -1652,7 +1652,7 @@ private fun LyricsSearchInputHeader(onDismiss: () -> Unit) {
             shape = MaterialTheme.shapes.medium,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_close),
+                painter = painterResource(R.drawable.close),
                 contentDescription = stringResource(R.string.close),
             )
         }
@@ -1677,7 +1677,7 @@ private fun LyricsSearchInputFields(
             value = titleField,
             onValueChange = onTitleFieldChange,
             label = stringResource(R.string.song_title),
-            iconResId = R.drawable.ic_ios_music_note,
+            iconResId = R.drawable.music_note,
             imeAction = ImeAction.Next,
             onSearch = onSearch,
         )
@@ -1685,7 +1685,7 @@ private fun LyricsSearchInputFields(
             value = artistField,
             onValueChange = onArtistFieldChange,
             label = stringResource(R.string.song_artists),
-            iconResId = R.drawable.ic_ios_artist,
+            iconResId = R.drawable.artist,
             imeAction = ImeAction.Search,
             onSearch = onSearch,
         )
@@ -1730,7 +1730,7 @@ private fun LyricsSearchTextField(
                 {
                     IconButton(onClick = { onValueChange(TextFieldValue()) }) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_close),
+                            painter = painterResource(R.drawable.close),
                             contentDescription = stringResource(R.string.clear),
                         )
                     }
@@ -1763,7 +1763,7 @@ private fun LyricsSearchInputActions(
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_language),
+                painter = painterResource(R.drawable.language),
                 contentDescription = null,
                 modifier = Modifier.size(ButtonDefaults.IconSize),
             )
@@ -1776,7 +1776,7 @@ private fun LyricsSearchInputActions(
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_search),
+                painter = painterResource(R.drawable.search),
                 contentDescription = null,
                 modifier = Modifier.size(ButtonDefaults.IconSize),
             )

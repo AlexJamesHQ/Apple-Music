@@ -131,7 +131,7 @@ fun SettingsProfileHeader(
                     Icon(
                         painter =
                             painterResource(
-                                if (state.isLoggedIn) R.drawable.ic_ios_account else R.drawable.ic_ios_login,
+                                if (state.isLoggedIn) R.drawable.account else R.drawable.login,
                             ),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -163,7 +163,7 @@ fun SettingsProfileHeader(
             }
 
             Icon(
-                painter = painterResource(R.drawable.ic_ios_navigate_next),
+                painter = painterResource(R.drawable.navigate_next),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
                 modifier = Modifier.size(SettingsDimensions.ChevronSize),
@@ -202,7 +202,7 @@ fun SettingsPermissionBanner(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_security),
+                    painter = painterResource(R.drawable.security),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(SettingsDimensions.BannerIconInnerSize),
@@ -303,7 +303,7 @@ fun SettingsUpdateBanner(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_update),
+                    painter = painterResource(R.drawable.update),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(SettingsDimensions.BannerIconInnerSize),
@@ -332,7 +332,7 @@ fun SettingsUpdateBanner(
 
             androidx.compose.material3.IconButton(onClick = onDismiss) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_close),
+                    painter = painterResource(R.drawable.close),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     modifier = Modifier.size(18.dp),
@@ -505,7 +505,7 @@ fun SettingsRow(
             Spacer(modifier = Modifier.width(4.dp))
 
             Icon(
-                painter = painterResource(R.drawable.ic_ios_navigate_next),
+                painter = painterResource(R.drawable.navigate_next),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                 modifier = Modifier.size(SettingsDimensions.ChevronSize),

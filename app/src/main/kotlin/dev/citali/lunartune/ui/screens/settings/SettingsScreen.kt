@@ -530,7 +530,7 @@ fun SettingsScreen(
                             onLongClick = navController::backToMain,
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_arrow_back),
+                                painter = painterResource(R.drawable.arrow_back),
                                 contentDescription = stringResource(R.string.back_button_desc),
                             )
                         }
@@ -593,7 +593,7 @@ fun SettingsScreen(
                             modifier = Modifier.align(Alignment.TopStart).padding(start = 28.dp, top = 46.dp),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_arrow_back),
+                                painter = painterResource(R.drawable.arrow_back),
                                 contentDescription = stringResource(R.string.back_button_desc),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
@@ -664,7 +664,7 @@ fun SettingsScreen(
                                 .padding(horizontal = 20.dp, vertical = 16.dp),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_search),
+                            painter = painterResource(R.drawable.search),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -767,7 +767,7 @@ fun SettingsScreen(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }

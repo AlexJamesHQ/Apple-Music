@@ -146,7 +146,7 @@ private fun ChiperSettingsContent(
                         onLongClick = onNavigateToMain,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
@@ -306,14 +306,14 @@ private fun CipherSettingsSuccess(
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.mori_cipher_player_id)) },
                             description = data.playerId,
-                            icon = { Icon(painterResource(R.drawable.ic_ios_integration), null) },
+                            icon = { Icon(painterResource(R.drawable.integration), null) },
                         )
                     }
                     item {
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.mori_cipher_last_updated)) },
                             description = lastUpdatedText,
-                            icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
+                            icon = { Icon(painterResource(R.drawable.timer), null) },
                         )
                     }
                 }
@@ -336,7 +336,7 @@ private fun CipherSettingsSuccess(
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.mori_cipher_refresh)) },
                             description = manualRefreshDescription,
-                            icon = { Icon(painterResource(R.drawable.ic_ios_sync), null) },
+                            icon = { Icon(painterResource(R.drawable.sync), null) },
                             trailingContent = {
                                 if (data.isRefreshing) {
                                     LoadingIndicator(modifier = Modifier.size(32.dp))
@@ -350,7 +350,7 @@ private fun CipherSettingsSuccess(
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.mori_cipher_automatic_updates)) },
                             description = stringResource(R.string.mori_cipher_automatic_updates_description),
-                            icon = { Icon(painterResource(R.drawable.ic_ios_info), null) },
+                            icon = { Icon(painterResource(R.drawable.info), null) },
                         )
                     }
                 }
@@ -408,7 +408,7 @@ private fun CipherRuntimeOverview(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_security),
+                            painter = painterResource(R.drawable.security),
                             contentDescription = null,
                             modifier = Modifier.size(30.dp),
                         )
@@ -583,7 +583,7 @@ private fun CipherMessageState(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_security),
+                            painter = painterResource(R.drawable.security),
                             contentDescription = null,
                             modifier = Modifier.size(40.dp),
                         )

@@ -106,7 +106,7 @@ fun InternetWarningBox(modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_error),
+                    painter = painterResource(R.drawable.error),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(SettingsDimensions.BannerIconInnerSize),
@@ -184,7 +184,7 @@ fun InternetSettings(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_ios_arrow_back),
+                            painterResource(R.drawable.arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -208,7 +208,7 @@ fun InternetSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.dns_over_https)) },
                         description = stringResource(R.string.dns_over_https_desc),
-                        icon = { Icon(painterResource(R.drawable.ic_ios_security), null) },
+                        icon = { Icon(painterResource(R.drawable.security), null) },
                         checked = dnsOverHttpsEnabled,
                         onCheckedChange = onDnsOverHttpsEnabledChange,
                     )
@@ -217,7 +217,7 @@ fun InternetSettings(navController: NavController) {
                 item(visible = dnsOverHttpsEnabled) {
                     ListPreference(
                         title = { Text(stringResource(R.string.dns_provider)) },
-                        icon = { Icon(painterResource(R.drawable.ic_ios_website), null) },
+                        icon = { Icon(painterResource(R.drawable.website), null) },
                         selectedValue = dnsProvider,
                         values = dnsProviders,
                         valueText = { it },
@@ -239,7 +239,7 @@ fun InternetSettings(navController: NavController) {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.network_ip_version)) },
                         description = stringResource(R.string.network_ip_version_desc),
-                        icon = { Icon(painterResource(R.drawable.ic_ios_language), null) },
+                        icon = { Icon(painterResource(R.drawable.language), null) },
                         selectedValue = ipVersion,
                         onValueSelected = onIpVersionChange,
                         valueText = {
@@ -257,7 +257,7 @@ fun InternetSettings(navController: NavController) {
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.enable_proxy)) },
-                        icon = { Icon(painterResource(R.drawable.ic_ios_wifi_proxy), null) },
+                        icon = { Icon(painterResource(R.drawable.wifi_proxy), null) },
                         checked = proxyEnabled,
                         onCheckedChange = {
                             onProxyEnabledChange(it)
@@ -331,7 +331,7 @@ fun InternetSettings(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.stream_bypass_proxy)) },
                             description = stringResource(R.string.stream_bypass_proxy_desc),
-                            icon = { Icon(painterResource(R.drawable.ic_ios_wifi_proxy), null) },
+                            icon = { Icon(painterResource(R.drawable.wifi_proxy), null) },
                             checked = streamBypassProxy,
                             onCheckedChange = {
                                 onStreamBypassProxyChange(it)
@@ -343,7 +343,7 @@ fun InternetSettings(navController: NavController) {
                     item {
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.test_proxy_connection)) },
-                            icon = { Icon(painterResource(R.drawable.ic_ios_check), null) },
+                            icon = { Icon(painterResource(R.drawable.check), null) },
                             onClick = {
                                 if (testingProxy) return@PreferenceEntry
                                 scope.launch(Dispatchers.IO) {
@@ -410,7 +410,7 @@ fun InternetSettings(navController: NavController) {
                     IpRotationPreference(
                         title = { Text(stringResource(R.string.ip_rotation)) },
                         description = ipRotationDescription,
-                        icon = { Icon(painterResource(R.drawable.ic_ios_wifi_proxy), null) },
+                        icon = { Icon(painterResource(R.drawable.wifi_proxy), null) },
                         checked = ipRotationEnabled,
                         isBusy = loadingIpRotation || refreshingIpRotation,
                         onCheckedChange = { enabled ->
@@ -500,7 +500,7 @@ private fun IpRotationPreference(
                     } else {
                         FilledTonalIconButton(onClick = onRefresh) {
                             Icon(
-                                painterResource(R.drawable.ic_ios_sync),
+                                painterResource(R.drawable.sync),
                                 contentDescription = stringResource(R.string.ip_rotation_refresh),
                             )
                         }
@@ -521,7 +521,7 @@ private fun IpRotationPreference(
                             Icon(
                                 painter =
                                     painterResource(
-                                        id = if (isChecked) R.drawable.ic_ios_check else R.drawable.ic_ios_close,
+                                        id = if (isChecked) R.drawable.check else R.drawable.close,
                                     ),
                                 contentDescription = null,
                                 modifier = Modifier.size(SwitchDefaults.IconSize),

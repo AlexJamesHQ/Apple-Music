@@ -336,7 +336,7 @@ private fun QuickPickCard(
                         .background(Color.Black.copy(alpha = 0.35f)),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_volume_up),
+                    painter = painterResource(R.drawable.volume_up),
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(16.dp),

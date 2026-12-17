@@ -1067,7 +1067,7 @@ fun PalettePickerScreen(navController: NavController) {
                         onClick = navController::navigateUp,
                         onLongClick = navController::backToMain,
                     ) {
-                        Icon(painterResource(R.drawable.ic_ios_arrow_back), contentDescription = null)
+                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -1084,14 +1084,14 @@ fun PalettePickerScreen(navController: NavController) {
             ) {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.custom_theme)) },
-                    icon = { Icon(painter = painterResource(R.drawable.ic_ios_palette), contentDescription = null) },
+                    icon = { Icon(painter = painterResource(R.drawable.palette), contentDescription = null) },
                     onClick = { navController.navigate("settings/appearance/theme_creator") },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.import_theme)) },
-                    icon = { Icon(painter = painterResource(R.drawable.ic_ios_restore), contentDescription = null) },
+                    icon = { Icon(painter = painterResource(R.drawable.restore), contentDescription = null) },
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1252,7 +1252,7 @@ fun ThemeCreatorScreen(navController: NavController) {
                         onClick = navController::navigateUp,
                         onLongClick = navController::backToMain,
                     ) {
-                        Icon(painter = painterResource(R.drawable.ic_ios_arrow_back), contentDescription = null)
+                        Icon(painter = painterResource(R.drawable.arrow_back), contentDescription = null)
                     }
                 },
                 actions = {
@@ -1286,7 +1286,7 @@ fun ThemeCreatorScreen(navController: NavController) {
             ) {
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.import_theme)) },
-                    icon = { Icon(painter = painterResource(R.drawable.ic_ios_restore), contentDescription = null) },
+                    icon = { Icon(painter = painterResource(R.drawable.restore), contentDescription = null) },
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -1302,7 +1302,7 @@ fun ThemeCreatorScreen(navController: NavController) {
                         exportLauncher.launch("$safeName.json")
                     },
                     text = { Text(stringResource(R.string.export_theme)) },
-                    icon = { Icon(painter = painterResource(R.drawable.ic_ios_share), contentDescription = null) },
+                    icon = { Icon(painter = painterResource(R.drawable.share), contentDescription = null) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
@@ -1540,7 +1540,7 @@ private fun SelectableMiniPalette(
                     exit = shrinkOut(shrinkTowards = Alignment.Center) + fadeOut(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_ios_check),
+                        painter = painterResource(R.drawable.check),
                         contentDescription = null,
                         modifier =
                             Modifier
@@ -1747,7 +1747,7 @@ private fun SeedColorEditor(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(painter = painterResource(R.drawable.ic_ios_link), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painter = painterResource(R.drawable.link), contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(text = stringResource(R.string.copy), style = MaterialTheme.typography.labelLarge)
                     }
                 }

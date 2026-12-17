@@ -246,7 +246,7 @@ fun SelectionSongMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_play),
+                                        painter = painterResource(R.drawable.play),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -267,7 +267,7 @@ fun SelectionSongMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_shuffle),
+                                        painter = painterResource(R.drawable.shuffle),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -316,7 +316,7 @@ fun SelectionSongMenu(
                         headlineContent = { Text(text = stringResource(R.string.add_to_queue)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_queue_music),
+                                painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
                             )
                         },
@@ -347,7 +347,7 @@ fun SelectionSongMenu(
                             Icon(
                                 painter =
                                     painterResource(
-                                        if (allInLibrary) R.drawable.ic_ios_library_add_check else R.drawable.ic_ios_library_add,
+                                        if (allInLibrary) R.drawable.library_add_check else R.drawable.library_add,
                                     ),
                                 contentDescription = null,
                             )
@@ -411,7 +411,7 @@ fun SelectionSongMenu(
                             Icon(
                                 painter =
                                     painterResource(
-                                        if (allLiked) R.drawable.ic_ios_favorite else R.drawable.ic_ios_favorite_border,
+                                        if (allLiked) R.drawable.favorite else R.drawable.favorite_border,
                                     ),
                                 contentDescription = null,
                             )
@@ -461,7 +461,7 @@ fun SelectionSongMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_offline),
+                                    painter = painterResource(R.drawable.offline),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -495,7 +495,7 @@ fun SelectionSongMenu(
                             headlineContent = { Text(text = stringResource(R.string.action_download)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_download),
+                                    painter = painterResource(R.drawable.download),
                                     contentDescription = null,
                                 )
                             },
@@ -536,7 +536,7 @@ fun SelectionSongMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_delete),
+                                painter = painterResource(R.drawable.delete),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
@@ -622,7 +622,7 @@ fun SelectionSongMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_delete),
+                                painter = painterResource(R.drawable.delete),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )
@@ -799,7 +799,7 @@ fun SelectionMediaMetadataMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_play),
+                                        painter = painterResource(R.drawable.play),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -820,7 +820,7 @@ fun SelectionMediaMetadataMenu(
                             NewAction(
                                 icon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.ic_ios_shuffle),
+                                        painter = painterResource(R.drawable.shuffle),
                                         contentDescription = null,
                                         modifier = Modifier.size(28.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -875,7 +875,7 @@ fun SelectionMediaMetadataMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_delete),
+                                    painter = painterResource(R.drawable.delete),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -905,7 +905,7 @@ fun SelectionMediaMetadataMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_delete),
+                                    painter = painterResource(R.drawable.delete),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -938,7 +938,7 @@ fun SelectionMediaMetadataMenu(
                         headlineContent = { Text(text = stringResource(R.string.add_to_queue)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_queue_music),
+                                painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
                             )
                         },
@@ -969,7 +969,7 @@ fun SelectionMediaMetadataMenu(
                             Icon(
                                 painter =
                                     painterResource(
-                                        if (allLiked) R.drawable.ic_ios_favorite else R.drawable.ic_ios_favorite_border,
+                                        if (allLiked) R.drawable.favorite else R.drawable.favorite_border,
                                     ),
                                 contentDescription = null,
                             )
@@ -1017,7 +1017,7 @@ fun SelectionMediaMetadataMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_offline),
+                                    painter = painterResource(R.drawable.offline),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -1051,7 +1051,7 @@ fun SelectionMediaMetadataMenu(
                             headlineContent = { Text(text = stringResource(R.string.action_download)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_ios_download),
+                                    painter = painterResource(R.drawable.download),
                                     contentDescription = null,
                                 )
                             },

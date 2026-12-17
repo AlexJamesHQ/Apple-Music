@@ -169,7 +169,7 @@ private fun AboutScreenContent(
                         onLongClick = onNavigateHome,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_ios_arrow_back),
+                            painter = painterResource(R.drawable.arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
@@ -335,7 +335,7 @@ private fun AboutFullScreenDialog(
                     navigationIcon = {
                         androidx.compose.material3.IconButton(onClick = onDismiss) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_ios_close),
+                                painter = painterResource(R.drawable.close),
                                 contentDescription = stringResource(R.string.close_dialog),
                             )
                         }
@@ -491,7 +491,7 @@ private fun DependencyLicenseListItem(
                 .heightIn(min = 76.dp),
         colors = AboutListItemDefaults.colors(),
         leadingContent = {
-            AboutLeadingIcon(iconResId = R.drawable.ic_ios_info)
+            AboutLeadingIcon(iconResId = R.drawable.info)
         },
         overlineContent =
             version?.let { versionName ->
@@ -802,7 +802,7 @@ private fun AboutProjectInformationSection(
 ) {
     AboutActionListItem(
         title = stringResource(R.string.about_license),
-        iconResId = R.drawable.ic_ios_info,
+        iconResId = R.drawable.info,
         index = 0,
         itemCount = 1,
         onClick = onOpenDependencyLicenses,
@@ -832,7 +832,7 @@ private fun AboutActionListItem(
         },
         trailingContent = {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_arrow_forward),
+                painter = painterResource(R.drawable.arrow_forward),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -901,7 +901,7 @@ private fun LegalNoticeCard(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ios_info),
+                    painter = painterResource(R.drawable.info),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1247,11 +1247,11 @@ private fun ContributorReadMoreListItem(
                 .heightIn(min = 72.dp),
         colors = AboutListItemDefaults.colors(),
         leadingContent = {
-            AboutLeadingIcon(iconResId = R.drawable.ic_ios_add_circle)
+            AboutLeadingIcon(iconResId = R.drawable.add_circle)
         },
         trailingContent = {
             Icon(
-                painter = painterResource(R.drawable.ic_ios_arrow_forward),
+                painter = painterResource(R.drawable.arrow_forward),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
