@@ -212,12 +212,50 @@ object Updater {
     private fun parseReleaseSemVerOrNull(release: ReleaseInfo): SemVer? =
         parseSemVerOrNull(release.tagName) ?: parseSemVerOrNull(release.name)
 
+    /**
+     * This build's own version is written short (`2.1`), while a GitHub tag comes back padded
+     * (`v2.1` -> `2.1.0`). Compared as plain strings those never match, which is why an app
+     * that had already installed the newest release still kept asking for an update. Every
+     * comparison now goes through this lenient reader, where a missing minor or patch part
+     * simply counts as zero.
+     */
+    private fun parseVersionOrNull(text: String): SemVer? {
+        parseSemVerOrNull(text)?.let { return it }
+        val cleaned = text.trim().removePrefix("v").removePrefix("V")
+        if (cleaned.isEmpty()) return null
+        val dash = cleaned.indexOf('-')
+        val core = (if (dash >= 0) cleaned.substring(0, dash) else cleaned).trim()
+        val preReleaseText = if (dash >= 0) cleaned.substring(dash + 1) else ""
+        val parts = core.split('.')
+        if (parts.isEmpty() || parts.size > 3) return null
+        if (parts.any { part -> part.isEmpty() || part.any { !it.isDigit() } }) return null
+        val numbers = parts.mapNotNull { it.toIntOrNull() }
+        if (numbers.size != parts.size) return null
+        val preRelease =
+            preReleaseText
+                .split('.')
+                .filter { it.isNotBlank() }
+                .map { identifier ->
+                    if (identifier.all { it.isDigit() }) {
+                        NumericIdentifier(raw = identifier, value = identifier.toLongOrNull() ?: 0L)
+                    } else {
+                        AlphaIdentifier(raw = identifier)
+                    }
+                }
+        return SemVer(
+            major = numbers.getOrElse(0) { 0 },
+            minor = numbers.getOrElse(1) { 0 },
+            patch = numbers.getOrElse(2) { 0 },
+            preRelease = preRelease,
+        )
+    }
+
     internal fun isSameVersion(
         a: String,
         b: String,
     ): Boolean {
-        val aSemVer = parseSemVerOrNull(a)
-        val bSemVer = parseSemVerOrNull(b)
+        val aSemVer = parseVersionOrNull(a)
+        val bSemVer = parseVersionOrNull(b)
         return if (aSemVer != null && bSemVer != null) {
             aSemVer.major == bSemVer.major &&
                 aSemVer.minor == bSemVer.minor &&
@@ -236,8 +274,8 @@ object Updater {
         latestVersion: String,
         currentVersion: String,
     ): Boolean {
-        val latestSemVer = parseSemVerOrNull(latestVersion)
-        val currentSemVer = parseSemVerOrNull(currentVersion)
+        val latestSemVer = parseVersionOrNull(latestVersion)
+        val currentSemVer = parseVersionOrNull(currentVersion)
         return if (latestSemVer != null && currentSemVer != null) {
             latestSemVer > currentSemVer
         } else {

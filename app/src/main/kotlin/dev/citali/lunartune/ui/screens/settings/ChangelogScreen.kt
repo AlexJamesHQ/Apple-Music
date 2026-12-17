@@ -34,6 +34,7 @@ import dev.citali.lunartune.constants.UpdateChannel
 import dev.citali.lunartune.ui.component.IconButton
 import dev.citali.lunartune.ui.component.MarkdownText
 import dev.citali.lunartune.ui.utils.backToMain
+import dev.citali.lunartune.utils.GitCommit
 import dev.citali.lunartune.utils.ReleaseInfo
 import dev.citali.lunartune.utils.Updater
 import java.text.SimpleDateFormat
@@ -47,6 +48,7 @@ fun ChangelogScreen(
 ) {
     val coroutineScope = rememberCoroutineScope()
     var releases by remember { mutableStateOf<List<ReleaseInfo>>(emptyList()) }
+    var commits by remember { mutableStateOf<List<GitCommit>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -60,6 +62,14 @@ fun ChangelogScreen(
             .onSuccess { r ->
                 releases = r
                 error = null
+                // GitHub's generated notes are often nothing but a compare link. When that is
+                // the case the screen falls back to the commit history, so there is always
+                // something that actually says what changed.
+                if (r.firstOrNull()?.let { notesArePlaceholder(it.body) } != false) {
+                    commits = Updater.getCommitHistory(count = 20).getOrDefault(emptyList())
+                } else {
+                    commits = emptyList()
+                }
             }.onFailure { e ->
                 if (releases.isEmpty()) {
                     error = e.message
@@ -182,6 +192,9 @@ fun ChangelogScreen(
                         itemsIndexed(releases) { index, release ->
                             if (index == 0) {
                                 LatestReleaseCard(release = release)
+                                if (notesArePlaceholder(release.body) && commits.isNotEmpty()) {
+                                    RecentCommitsCard(commits = commits)
+                                }
                             } else {
                                 ReleaseRow(release = release)
                             }
@@ -341,6 +354,80 @@ private fun ReleaseRow(release: ReleaseInfo) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** True when the notes carry no real text - blank, or only a "Full Changelog" compare link. */
+private fun notesArePlaceholder(body: String?): Boolean {
+    val text = body?.trim().orEmpty()
+    if (text.isEmpty()) return true
+    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    if (lines.isEmpty()) return true
+    return lines.size <= 3 &&
+        lines.all { line ->
+            line.startsWith("**Full Changelog**") ||
+                line.startsWith("Full Changelog") ||
+                line.startsWith("<!--") ||
+                line.startsWith("-->") ||
+                line.startsWith("## What's Changed") ||
+                line.startsWith("### What changed")
+        }
+}
+
+/** The fallback changelog: the newest commits, in the same iOS card style. */
+@Composable
+private fun RecentCommitsCard(commits: List<GitCommit>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.recent_commits),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            commits.forEach { commit ->
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(top = 6.dp)
+                                .size(6.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = commit.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "${commit.sha} · ${rememberReleaseDate(commit.date)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }

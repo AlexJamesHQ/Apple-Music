@@ -125,6 +125,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v8
         with:
@@ -182,10 +184,31 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$MODE" = "stable" ]; then
+            # Write the notes ourselves: GitHub's generated ones are often a bare compare
+            # link, and the in-app changelog has nothing to show when that happens.
+            previous_tag=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+            if [ -n "$previous_tag" ]; then
+              range="$previous_tag..$TAG"
+              compare="Full changelog: https://github.com/${GITHUB_REPOSITORY}/compare/${previous_tag}...${TAG}"
+            else
+              range="$TAG"
+              compare=""
+            fi
+            {
+              echo "### What changed in ${TAG}"
+              echo ""
+              git log --no-merges --reverse --pretty=format:'- %s' "$range"
+              echo ""
+              if [ -n "$compare" ]; then
+                echo ""
+                echo "$compare"
+              fi
+            } > notes.md
             gh release view "$TAG" >/dev/null 2>&1 || \
-              gh release create "$TAG" --title "$TAG" --generate-notes --latest
+              gh release create "$TAG" --title "$TAG" --notes-file notes.md --latest
             gh release upload "$TAG" dist/*.apk --clobber
             gh release edit "$TAG" --latest
+            gh release edit "$TAG" --notes-file notes.md
           else
             gh release view nightly >/dev/null 2>&1 || \
               gh release create nightly --title "Nightly build" \
