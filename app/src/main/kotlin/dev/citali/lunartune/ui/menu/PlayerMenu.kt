@@ -275,7 +275,7 @@ fun PlayerMenu(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.music_note),
+                                    painter = painterResource(R.drawable.ic_ios_music_note),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp),
@@ -354,7 +354,7 @@ fun PlayerMenu(
                     },
                     leadingContent = {
                         Icon(
-                            painter = painterResource(R.drawable.link),
+                            painter = painterResource(R.drawable.ic_ios_link),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -387,7 +387,7 @@ fun PlayerMenu(
                     },
                     leadingContent = {
                         Icon(
-                            painter = painterResource(R.drawable.share),
+                            painter = painterResource(R.drawable.ic_ios_share),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -463,7 +463,7 @@ fun PlayerMenu(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.music_note),
+                        painter = painterResource(R.drawable.ic_ios_music_note),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp),
@@ -543,7 +543,7 @@ fun PlayerMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.radio),
+                                                painter = painterResource(R.drawable.ic_ios_radio),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -571,7 +571,7 @@ fun PlayerMenu(
                                                 CircularWavyProgressIndicator(modifier = Modifier.size(28.dp))
                                             } else {
                                                 Icon(
-                                                    painter = painterResource(R.drawable.sync),
+                                                    painter = painterResource(R.drawable.ic_ios_sync),
                                                     contentDescription = null,
                                                     modifier = Modifier.size(28.dp),
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -626,7 +626,7 @@ fun PlayerMenu(
                                         Icon(
                                             painter =
                                                 painterResource(
-                                                    if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark,
+                                                    if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark,
                                                 ),
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
@@ -653,7 +653,7 @@ fun PlayerMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.share),
+                                                painter = painterResource(R.drawable.ic_ios_share),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -669,7 +669,7 @@ fun PlayerMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.share),
+                                                painter = painterResource(R.drawable.ic_ios_share),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -685,7 +685,7 @@ fun PlayerMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.fire),
+                                                painter = painterResource(R.drawable.ic_ios_fire),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -705,7 +705,7 @@ fun PlayerMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.bedtime),
+                                                painter = painterResource(R.drawable.ic_ios_bedtime),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -723,7 +723,7 @@ fun PlayerMenu(
                                 NewAction(
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.tune),
+                                            painter = painterResource(R.drawable.ic_ios_tune),
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -750,7 +750,7 @@ fun PlayerMenu(
                                 headlineContent = { Text(text = stringResource(R.string.view_artist)) },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.artist),
+                                        painter = painterResource(R.drawable.ic_ios_artist),
                                         contentDescription = null,
                                     )
                                 },
@@ -780,7 +780,7 @@ fun PlayerMenu(
                                 headlineContent = { Text(text = stringResource(R.string.view_album)) },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.album),
+                                        painter = painterResource(R.drawable.ic_ios_album),
                                         contentDescription = null,
                                     )
                                 },
@@ -814,7 +814,7 @@ fun PlayerMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.offline),
+                                        painter = painterResource(R.drawable.ic_ios_offline),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error,
                                     )
@@ -858,7 +858,7 @@ fun PlayerMenu(
                                 headlineContent = { Text(text = stringResource(R.string.action_download)) },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.download),
+                                        painter = painterResource(R.drawable.ic_ios_download),
                                         contentDescription = null,
                                     )
                                 },
@@ -893,7 +893,7 @@ fun PlayerMenu(
                             headlineContent = { Text(text = stringResource(R.string.open_with_downloader)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.download),
+                                    painter = painterResource(R.drawable.ic_ios_download),
                                     contentDescription = null,
                                 )
                             },
@@ -937,7 +937,7 @@ fun PlayerMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.playlist_play),
+                                    painter = painterResource(R.drawable.ic_ios_playlist_play),
                                     contentDescription = null,
                                 )
                             },
@@ -965,7 +965,7 @@ fun PlayerMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.delete),
+                                    painter = painterResource(R.drawable.ic_ios_delete),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -988,7 +988,7 @@ fun PlayerMenu(
                         headlineContent = { Text(text = stringResource(R.string.details)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.info),
+                                painter = painterResource(R.drawable.ic_ios_info),
                                 contentDescription = null,
                             )
                         },
@@ -1010,7 +1010,7 @@ fun PlayerMenu(
                             headlineContent = { Text(text = stringResource(R.string.equalizer)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.equalizer),
+                                    painter = painterResource(R.drawable.ic_ios_equalizer),
                                     contentDescription = null,
                                 )
                             },
@@ -1027,7 +1027,7 @@ fun PlayerMenu(
                             headlineContent = { Text(text = stringResource(R.string.tempo_and_pitch)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.speed),
+                                    painter = painterResource(R.drawable.ic_ios_speed),
                                     contentDescription = null,
                                 )
                             },
@@ -1099,7 +1099,7 @@ private fun PlayerVolumeCard(
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.volume_off),
+                        painter = painterResource(R.drawable.ic_ios_volume_off),
                         contentDescription = stringResource(R.string.minimum_volume),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -1112,7 +1112,7 @@ private fun PlayerVolumeCard(
                     )
 
                     Icon(
-                        painter = painterResource(R.drawable.volume_up),
+                        painter = painterResource(R.drawable.ic_ios_volume_up),
                         contentDescription = stringResource(R.string.maximum_volume),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -1241,7 +1241,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.speed),
+                        painter = painterResource(R.drawable.ic_ios_speed),
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                     )
@@ -1272,7 +1272,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                         },
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.remove),
+                            painter = painterResource(R.drawable.ic_ios_remove),
                             contentDescription = null,
                         )
                     }
@@ -1299,7 +1299,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                         },
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.add),
+                            painter = painterResource(R.drawable.ic_ios_add),
                             contentDescription = null,
                         )
                     }
@@ -1335,7 +1335,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.discover_tune),
+                        painter = painterResource(R.drawable.ic_ios_discover_tune),
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
                     )
@@ -1439,7 +1439,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                                 },
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.remove),
+                                    painter = painterResource(R.drawable.ic_ios_remove),
                                     contentDescription = null,
                                 )
                             }
@@ -1466,7 +1466,7 @@ fun TempoPitchDialog(onDismiss: () -> Unit) {
                                 },
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.add),
+                                    painter = painterResource(R.drawable.ic_ios_add),
                                     contentDescription = null,
                                 )
                             }

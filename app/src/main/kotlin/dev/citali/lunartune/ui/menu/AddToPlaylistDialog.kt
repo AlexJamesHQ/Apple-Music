@@ -380,7 +380,7 @@ fun AddToPlaylistDialog(
                                     Icon(
                                         painter =
                                             painterResource(
-                                                if (showSearchField) R.drawable.close else R.drawable.search,
+                                                if (showSearchField) R.drawable.ic_ios_close else R.drawable.ic_ios_search,
                                             ),
                                         contentDescription =
                                             stringResource(
@@ -398,7 +398,7 @@ fun AddToPlaylistDialog(
                                     placeholder = { Text(stringResource(R.string.search)) },
                                     leadingIcon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.search),
+                                            painter = painterResource(R.drawable.ic_ios_search),
                                             contentDescription = null,
                                         )
                                     },
@@ -406,7 +406,7 @@ fun AddToPlaylistDialog(
                                         if (searchQuery.isNotBlank()) {
                                             IconButton(onClick = { searchQuery = "" }) {
                                                 Icon(
-                                                    painter = painterResource(R.drawable.close),
+                                                    painter = painterResource(R.drawable.ic_ios_close),
                                                     contentDescription = stringResource(R.string.close),
                                                 )
                                             }
@@ -491,7 +491,7 @@ fun AddToPlaylistDialog(
                                                     .background(MaterialTheme.colorScheme.primaryContainer),
                                         ) {
                                             Icon(
-                                                painter = painterResource(R.drawable.add),
+                                                painter = painterResource(R.drawable.ic_ios_add),
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 modifier = Modifier.size(20.dp),
@@ -677,7 +677,7 @@ fun AddToPlaylistDialog(
                                     )
                                 } else {
                                     Icon(
-                                        painter = painterResource(R.drawable.done),
+                                        painter = painterResource(R.drawable.ic_ios_done),
                                         contentDescription = null,
                                         modifier = Modifier.size(ButtonDefaults.IconSize),
                                     )
@@ -807,7 +807,7 @@ private fun AddToPlaylistSortChip(
         leadingIcon = {
             if (selected) {
                 Icon(
-                    painter = painterResource(R.drawable.done),
+                    painter = painterResource(R.drawable.ic_ios_done),
                     contentDescription = null,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )

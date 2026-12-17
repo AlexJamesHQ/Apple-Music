@@ -161,7 +161,7 @@ fun CustomizeBackground(navController: NavController) {
                         colors = IconButtonDefaults.filledTonalIconButtonColors(),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
@@ -415,7 +415,7 @@ private fun BackgroundPreviewPane(
         ) {
             if (imageUri == null) {
                 Icon(
-                    painter = painterResource(R.drawable.image),
+                    painter = painterResource(R.drawable.ic_ios_image),
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -466,7 +466,7 @@ private fun BackgroundImageActions(
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
         ) {
             Icon(
-                painter = painterResource(if (hasImage) R.drawable.edit else R.drawable.image),
+                painter = painterResource(if (hasImage) R.drawable.ic_ios_edit else R.drawable.ic_ios_image),
                 contentDescription = null,
             )
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -485,7 +485,7 @@ private fun BackgroundImageActions(
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.delete),
+                    painter = painterResource(R.drawable.ic_ios_delete),
                     contentDescription = null,
                 )
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))

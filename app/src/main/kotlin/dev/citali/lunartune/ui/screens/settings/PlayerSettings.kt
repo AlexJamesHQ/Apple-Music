@@ -256,7 +256,7 @@ fun PlayerSettings(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -277,7 +277,7 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.audio_quality)) },
-                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_graphic_eq), null) },
                         selectedValue = audioQuality,
                         onValueSelected = onAudioQualityChange,
                         valueText = {
@@ -295,7 +295,7 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.settings_player_sources)) },
                         description = stringResource(R.string.settings_player_sources_desc),
-                        icon = { Icon(painterResource(R.drawable.link), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
                         onClick = { navController.navigate("settings/player/sources") },
                     )
                 }
@@ -304,7 +304,7 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.player_stream_client)) },
                         description = stringResource(R.string.player_stream_client_desc),
-                        icon = { Icon(painterResource(R.drawable.integration), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_integration), null) },
                         onClick = { navController.navigate("settings/player/stream_sources") },
                     )
                 }
@@ -313,7 +313,7 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.mori_cipher_settings_title)) },
                         description = stringResource(R.string.mori_cipher_settings_description),
-                        icon = { Icon(painterResource(R.drawable.security), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_security), null) },
                         onClick = { navController.navigate("settings/player/chiper") },
                     )
                 }
@@ -322,7 +322,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.low_data_mode_title)) },
                         description = stringResource(R.string.low_data_mode_description),
-                        icon = { Icon(painterResource(R.drawable.android_cell), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_android_cell), null) },
                         checked = lowDataMode,
                         onCheckedChange = {
                             onLowDataModeChange(it)
@@ -335,7 +335,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.preload_next_song_title)) },
                         description = stringResource(R.string.preload_next_song_warning),
-                        icon = { Icon(painterResource(R.drawable.error), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_error), null) },
                         checked = preloadNextSong,
                         onCheckedChange = onPreloadNextSongChange,
                         isEnabled = !lowDataMode,
@@ -345,7 +345,7 @@ fun PlayerSettings(navController: NavController) {
                 item(visible = preloadNextSong) {
                     NumberPickerPreference(
                         title = { Text(stringResource(R.string.queue_songs_preload_count)) },
-                        icon = { Icon(painterResource(R.drawable.queue_music), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_queue_music), null) },
                         value = preloadQueueSongsCount,
                         onValueChange = onPreloadQueueSongsCountChange,
                         minValue = 1,
@@ -357,7 +357,7 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     SliderPreference(
                         title = { Text(stringResource(R.string.history_duration)) },
-                        icon = { Icon(painterResource(R.drawable.history), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_history), null) },
                         value = historyDuration,
                         onValueChange = onHistoryDurationChange,
                     )
@@ -369,7 +369,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.audio_crossfade_title)) },
                         description = stringResource(R.string.audio_crossfade_description),
-                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_animation), null) },
                         checked = crossfadeEnabled,
                         onCheckedChange = { enabled ->
                             if (enabled) {
@@ -392,7 +392,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.crossfade_gapless_title)) },
                         description = stringResource(R.string.crossfade_gapless_description),
-                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_fast_forward), null) },
                         checked = crossfadeGapless,
                         onCheckedChange = onCrossfadeGaplessChange,
                         isEnabled = crossfadeEnabled,
@@ -402,7 +402,7 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.crossfade_curve_title)) },
-                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_animation), null) },
                         selectedValue = crossfadeCurve,
                         onValueSelected = onCrossfadeCurveChange,
                         valueText = {
@@ -432,7 +432,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.crossfade_manual_skip_title)) },
                         description = stringResource(R.string.crossfade_manual_skip_description),
-                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_fast_forward), null) },
                         checked = crossfadeManualSkip,
                         onCheckedChange = onCrossfadeManualSkipChange,
                         isEnabled = crossfadeEnabled,
@@ -444,7 +444,7 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.skip_silence)) },
-                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_fast_forward), null) },
                         checked = skipSilence,
                         onCheckedChange = onSkipSilenceChange,
                         isEnabled = !audioOffload,
@@ -454,7 +454,7 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.audio_normalization)) },
-                        icon = { Icon(painterResource(R.drawable.volume_up), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_volume_up), null) },
                         checked = audioNormalization,
                         onCheckedChange = onAudioNormalizationChange,
                     )
@@ -464,7 +464,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.audio_offload)) },
                         description = stringResource(R.string.audio_offload_desc),
-                        icon = { Icon(painterResource(R.drawable.speed), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_speed), null) },
                         checked = audioOffload,
                         onCheckedChange = { enabled ->
                             onAudioOffloadChange(enabled)
@@ -480,7 +480,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.seek_seconds_addup)) },
                         description = stringResource(R.string.seek_seconds_addup_description),
-                        icon = { Icon(painterResource(R.drawable.arrow_forward), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_arrow_forward), null) },
                         checked = seekExtraSeconds,
                         onCheckedChange = onSeekExtraSeconds,
                     )
@@ -490,7 +490,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.pause_on_device_mute)) },
                         description = stringResource(R.string.pause_on_device_mute_desc),
-                        icon = { Icon(painterResource(R.drawable.volume_off), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_volume_off), null) },
                         checked = pauseOnDeviceMute,
                         onCheckedChange = onPauseOnDeviceMuteChange,
                     )
@@ -511,7 +511,7 @@ fun PlayerSettings(navController: NavController) {
                         }
                     NumberPickerPreference(
                         title = { Text(stringResource(R.string.device_mute_recovery_volume)) },
-                        icon = { Icon(painterResource(R.drawable.volume_up), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_volume_up), null) },
                         value = deviceMutePlaybackRecoveryVolume,
                         onValueChange = onDeviceMutePlaybackRecoveryVolumeChange,
                         minValue = 0,
@@ -525,7 +525,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.auto_start_on_bluetooth)) },
                         description = stringResource(R.string.auto_start_on_bluetooth_desc),
-                        icon = { Icon(painterResource(R.drawable.bluetooth), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_bluetooth), null) },
                         checked = autoStartOnBluetooth,
                         onCheckedChange = onAutoStartOnBluetoothChange,
                     )
@@ -537,7 +537,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.persistent_queue)) },
                         description = stringResource(R.string.persistent_queue_desc),
-                        icon = { Icon(painterResource(R.drawable.queue_music), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_queue_music), null) },
                         checked = persistentQueue,
                         onCheckedChange = onPersistentQueueChange,
                     )
@@ -547,7 +547,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.permanent_shuffle)) },
                         description = stringResource(R.string.permanent_shuffle_desc),
-                        icon = { Icon(painterResource(R.drawable.shuffle), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_shuffle), null) },
                         checked = permanentShuffle,
                         onCheckedChange = onPermanentShuffleChange,
                     )
@@ -557,7 +557,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.auto_download_on_like)) },
                         description = stringResource(R.string.auto_download_on_like_desc),
-                        icon = { Icon(painterResource(R.drawable.download), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_download), null) },
                         checked = autoDownloadOnLike,
                         onCheckedChange = onAutoDownloadOnLikeChange,
                     )
@@ -567,7 +567,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.auto_skip_next_on_error)) },
                         description = stringResource(R.string.auto_skip_next_on_error_desc),
-                        icon = { Icon(painterResource(R.drawable.skip_next), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_skip_next), null) },
                         checked = autoSkipNextOnError,
                         onCheckedChange = onAutoSkipNextOnErrorChange,
                     )
@@ -578,7 +578,7 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.stop_music_on_task_clear)) },
-                        icon = { Icon(painterResource(R.drawable.clear_all), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_clear_all), null) },
                         checked = stopMusicOnTaskClear,
                         onCheckedChange = onStopMusicOnTaskClearChange,
                     )
@@ -588,7 +588,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.wakelock)) },
                         description = stringResource(R.string.wakelock_desc),
-                        icon = { Icon(painterResource(R.drawable.bolt), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_bolt), null) },
                         checked = wakelockEnabled,
                         onCheckedChange = onWakelockChange,
                     )
@@ -598,7 +598,7 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.artist_separators)) },
                         description = artistSeparators.map { "\"$it\"" }.joinToString("  "),
-                        icon = { Icon(painterResource(R.drawable.artist), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_artist), null) },
                         onClick = { showArtistSeparatorsDialog = true },
                     )
                 }
@@ -607,7 +607,7 @@ fun PlayerSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.external_downloader)) },
                         description = stringResource(R.string.external_downloader_desc),
-                        icon = { Icon(painterResource(R.drawable.download), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_download), null) },
                         checked = externalDownloaderEnabled,
                         onCheckedChange = onExternalDownloaderEnabledChange,
                     )
@@ -617,7 +617,7 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.external_downloader_package)) },
                         description = externalDownloaderPackage.ifEmpty { stringResource(R.string.external_downloader_package_desc) },
-                        icon = { Icon(painterResource(R.drawable.integration), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_integration), null) },
                         onClick = { showExternalDownloaderPackageDialog = true },
                         isEnabled = externalDownloaderEnabled,
                     )

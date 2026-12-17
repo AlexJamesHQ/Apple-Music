@@ -241,7 +241,7 @@ fun BackupAndRestore(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -335,7 +335,7 @@ fun BackupAndRestore(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.action_backup)) },
                         description = stringResource(R.string.backup_create_backup_desc),
-                        icon = { Icon(painterResource(R.drawable.backup), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_backup), null) },
                         onClick = { showBackupOptionsDialog = true },
                     )
                 }
@@ -344,7 +344,7 @@ fun BackupAndRestore(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.action_restore)) },
                         description = stringResource(R.string.restore_select_backup),
-                        icon = { Icon(painterResource(R.drawable.restore), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_restore), null) },
                         onClick = { restoreLauncher.launch(arrayOf("application/octet-stream", "application/zip")) },
                     )
                 }
@@ -353,7 +353,7 @@ fun BackupAndRestore(
                     ListPreference(
                         title = { Text(stringResource(R.string.import_priority_setting_title)) },
                         description = stringResource(R.string.import_priority_setting_desc),
-                        icon = { Icon(painterResource(R.drawable.playlist_import), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_playlist_import), null) },
                         selectedValue = importLocalFirst,
                         values = listOf(true, false),
                         valueText = { localFirst ->
@@ -382,7 +382,7 @@ fun BackupAndRestore(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.music_transfer_title)) },
                         description = stringResource(R.string.music_transfer_entry_description),
-                        icon = { Icon(painterResource(R.drawable.playlist_import), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_playlist_import), null) },
                         onClick = { navController.navigate("settings/music_transfer") },
                     )
                 }
@@ -391,7 +391,7 @@ fun BackupAndRestore(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.import_online)) },
                         description = stringResource(R.string.import_m3u_format),
-                        icon = { Icon(painterResource(R.drawable.playlist_import), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_playlist_import), null) },
                         onClick = { importM3uLauncherOnline.launch(arrayOf("audio/*")) },
                     )
                 }
@@ -524,7 +524,7 @@ private fun ScheduledBackupSection(
                             R.string.scheduled_backup_disabled_description
                         },
                     ),
-                icon = { Icon(painterResource(R.drawable.repeat_on), contentDescription = null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_repeat_on), contentDescription = null) },
                 checked = data.enabled,
                 onCheckedChange = onEnabledChanged,
                 isEnabled = enabled,
@@ -540,7 +540,7 @@ private fun ScheduledBackupSection(
                     } else {
                         stringResource(R.string.scheduled_backup_frequency_description)
                     },
-                icon = { Icon(painterResource(R.drawable.calendar_today), contentDescription = null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_calendar_today), contentDescription = null) },
                 selectedValue = data.frequency,
                 valueText = { frequency -> stringResource(frequency.labelRes) },
                 onValueSelected = onFrequencySelected,
@@ -554,7 +554,7 @@ private fun ScheduledBackupSection(
                 description =
                     data.directoryName
                         ?: stringResource(R.string.scheduled_backup_directory_description),
-                icon = { Icon(painterResource(R.drawable.snippet_folder), contentDescription = null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_snippet_folder), contentDescription = null) },
                 onClick = onDirectoryClick,
                 isEnabled = enabled,
             )
@@ -564,7 +564,7 @@ private fun ScheduledBackupSection(
             SwitchPreference(
                 title = { Text(stringResource(R.string.scheduled_backup_overwrite)) },
                 description = stringResource(R.string.scheduled_backup_overwrite_description),
-                icon = { Icon(painterResource(R.drawable.backup), contentDescription = null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_backup), contentDescription = null) },
                 checked = data.overwriteExisting,
                 onCheckedChange = onOverwriteChanged,
                 isEnabled = enabled && data.directoryName != null,
@@ -589,7 +589,7 @@ private fun GoogleDriveSyncSection(
             SwitchPreference(
                 title = { Text(stringResource(R.string.google_drive_sync_enabled)) },
                 description = stringResource(if (data.enabled) R.string.google_drive_sync_enabled_description_on else R.string.google_drive_sync_enabled_description_off),
-                icon = { Icon(painterResource(R.drawable.backup), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_backup), null) },
                 checked = data.enabled,
                 onCheckedChange = onEnabledChanged,
                 isEnabled = enabled && data.remoteFolderUri != null,
@@ -599,7 +599,7 @@ private fun GoogleDriveSyncSection(
             PreferenceEntry(
                 title = { Text(stringResource(R.string.google_drive_sync_remote_folder)) },
                 description = data.remoteFolderName ?: stringResource(R.string.google_drive_sync_remote_folder_not_set),
-                icon = { Icon(painterResource(R.drawable.snippet_folder), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_snippet_folder), null) },
                 onClick = onFolderClick,
                 isEnabled = enabled,
             )
@@ -608,7 +608,7 @@ private fun GoogleDriveSyncSection(
             PreferenceEntry(
                 title = { Text(stringResource(R.string.google_drive_sync_clear_folder)) },
                 description = stringResource(R.string.google_drive_sync_clear_folder_description),
-                icon = { Icon(painterResource(R.drawable.delete), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_delete), null) },
                 onClick = onClearFolderClick,
                 isEnabled = enabled && !data.isSyncing,
             )
@@ -617,7 +617,7 @@ private fun GoogleDriveSyncSection(
             EnumListPreference(
                 title = { Text(stringResource(R.string.scheduled_backup_frequency)) },
                 description = data.customDateLabel ?: stringResource(R.string.scheduled_backup_frequency_description),
-                icon = { Icon(painterResource(R.drawable.calendar_today), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_calendar_today), null) },
                 selectedValue = data.frequency,
                 valueText = { stringResource(it.labelRes) },
                 onValueSelected = onFrequencySelected,
@@ -628,7 +628,7 @@ private fun GoogleDriveSyncSection(
             SwitchPreference(
                 title = { Text(stringResource(R.string.google_drive_sync_overwrite)) },
                 description = stringResource(R.string.google_drive_sync_overwrite_description),
-                icon = { Icon(painterResource(R.drawable.backup), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_backup), null) },
                 checked = data.overwriteExisting,
                 onCheckedChange = onOverwriteChanged,
                 isEnabled = enabled && data.remoteFolderUri != null,
@@ -642,7 +642,7 @@ private fun GoogleDriveSyncSection(
                     data.lastSyncLabel != null -> stringResource(R.string.google_drive_sync_last_synced, data.lastSyncLabel)
                     else -> stringResource(R.string.google_drive_sync_never_synced)
                 },
-                icon = { Icon(painterResource(R.drawable.sync), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_sync), null) },
                 onClick = onSyncNowClick,
                 isEnabled = enabled && data.remoteFolderUri != null && !data.isSyncing,
             )
@@ -802,10 +802,10 @@ private fun BackupOptionsDialog(
                 }
             val iconRes =
                 when (category) {
-                    BackupCategory.LIBRARY -> R.drawable.library_music
-                    BackupCategory.ACCOUNT -> R.drawable.account
-                    BackupCategory.SETTINGS -> R.drawable.settings
-                    BackupCategory.DOWNLOADS -> R.drawable.download
+                    BackupCategory.LIBRARY -> R.drawable.ic_ios_library_music
+                    BackupCategory.ACCOUNT -> R.drawable.ic_ios_account
+                    BackupCategory.SETTINGS -> R.drawable.ic_ios_settings
+                    BackupCategory.DOWNLOADS -> R.drawable.ic_ios_download
                 }
             Surface(
                 modifier = Modifier.fillMaxWidth(),

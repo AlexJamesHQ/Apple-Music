@@ -176,7 +176,7 @@ fun AiIntegrationSettings(
                 ListPreference(
                     title = { Text(stringResource(R.string.ai_provider)) },
                     description = stringResource(R.string.ai_provider_desc),
-                    icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                     selectedValue = provider,
                     values =
                         listOf(
@@ -200,7 +200,7 @@ fun AiIntegrationSettings(
             item(visible = provider == AiProvider.CUSTOM) {
                 EditTextPreference(
                     title = { Text(stringResource(R.string.ai_custom_endpoint)) },
-                    icon = { Icon(painterResource(R.drawable.website), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_website), null) },
                     value = customEndpoint,
                     onValueChange = {
                         setCustomEndpoint(it.trim())
@@ -220,7 +220,7 @@ fun AiIntegrationSettings(
                         } else {
                             stringResource(R.string.ai_api_key_configured)
                         },
-                    icon = { Icon(painterResource(R.drawable.token), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                     onClick = { showApiKeyDialog = true },
                     isEnabled = provider != AiProvider.NONE,
                 )
@@ -245,7 +245,7 @@ fun AiIntegrationSettings(
             item(visible = provider == AiProvider.CUSTOM) {
                 EditTextPreference(
                     title = { Text(stringResource(R.string.ai_model)) },
-                    icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                     value = customModel,
                     onValueChange = {
                         setCustomModel(it)
@@ -279,15 +279,15 @@ fun AiIntegrationSettings(
                         ) { state ->
                             when (state) {
                                 TestApiVisualState.Success -> {
-                                    Icon(painterResource(R.drawable.done), null)
+                                    Icon(painterResource(R.drawable.ic_ios_done), null)
                                 }
 
                                 TestApiVisualState.Failed -> {
-                                    Icon(painterResource(R.drawable.error), null, tint = MaterialTheme.colorScheme.error)
+                                    Icon(painterResource(R.drawable.ic_ios_error), null, tint = MaterialTheme.colorScheme.error)
                                 }
 
                                 else -> {
-                                    Icon(painterResource(R.drawable.sync), null)
+                                    Icon(painterResource(R.drawable.ic_ios_sync), null)
                                 }
                             }
                         }
@@ -351,7 +351,7 @@ fun AiIntegrationSettings(
                 onLongClick = navController::backToMain,
             ) {
                 Icon(
-                    painterResource(R.drawable.arrow_back),
+                    painterResource(R.drawable.ic_ios_arrow_back),
                     contentDescription = stringResource(R.string.back_button_desc),
                 )
             }
@@ -369,7 +369,7 @@ private fun ApiKeyDialog(
 
     DefaultDialog(
         onDismiss = onDismiss,
-        icon = { Icon(painterResource(R.drawable.token), contentDescription = null) },
+        icon = { Icon(painterResource(R.drawable.ic_ios_token), contentDescription = null) },
         title = { Text(stringResource(R.string.ai_api_key)) },
         buttons = {
             ApiKeyDialogButtons(
@@ -441,7 +441,7 @@ private fun AiErrorHintRow(message: String) {
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            painter = painterResource(R.drawable.error),
+            painter = painterResource(R.drawable.ic_ios_error),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(20.dp),
@@ -533,7 +533,7 @@ private fun ModelPickerPreference(
                         placeholder = { Text(stringResource(R.string.ai_model_search)) },
                         leadingIcon = {
                             Icon(
-                                painter = painterResource(R.drawable.search),
+                                painter = painterResource(R.drawable.ic_ios_search),
                                 contentDescription = null,
                             )
                         },
@@ -544,7 +544,7 @@ private fun ModelPickerPreference(
                                         onClick = { searchQuery = "" },
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.close),
+                                            painter = painterResource(R.drawable.ic_ios_close),
                                             contentDescription = stringResource(R.string.clear),
                                         )
                                     }
@@ -659,7 +659,7 @@ private fun ModelPickerPreference(
     PreferenceEntry(
         title = { Text(stringResource(R.string.ai_model)) },
         description = description,
-        icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+        icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
         trailingContent = {
             if (isFetching) {
                 CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
@@ -669,7 +669,7 @@ private fun ModelPickerPreference(
                     enabled = canFetch,
                 ) {
                     Icon(
-                        painterResource(R.drawable.sync),
+                        painterResource(R.drawable.ic_ios_sync),
                         contentDescription = stringResource(R.string.ai_fetch_models),
                     )
                 }

@@ -125,7 +125,7 @@ fun IntegrationScreen(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -146,7 +146,7 @@ fun IntegrationScreen(
                 item {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.discord_integration)) },
-                        icon = { Icon(painterResource(R.drawable.discord), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_discord), null) },
                         onClick = {
                             navController.navigate("settings/discord")
                         },
@@ -158,7 +158,7 @@ fun IntegrationScreen(
                 item {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.lastfm_integration)) },
-                        icon = { Icon(painterResource(R.drawable.token), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                         onClick = {
                             navController.navigate("settings/lastfm")
                         },
@@ -169,7 +169,7 @@ fun IntegrationScreen(
                     SwitchPreference(
                         title = { Text(stringResource(R.string.listenbrainz_scrobbling)) },
                         description = stringResource(R.string.listenbrainz_scrobbling_description),
-                        icon = { Icon(painterResource(R.drawable.token), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                         checked = listenBrainzEnabled,
                         onCheckedChange = onListenBrainzEnabledChange,
                     )
@@ -188,7 +188,7 @@ fun IntegrationScreen(
                                 },
                             )
                         },
-                        icon = { Icon(painterResource(R.drawable.token), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                         onClick = { showListenBrainzTokenEditor.value = true },
                     )
                 }
@@ -328,7 +328,7 @@ private fun PreferenceGroupScope.spotifyAccountPreferences(
         PreferenceEntry(
             title = { Text(stringResource(R.string.spotify_reload_playlist)) },
             description = stringResource(R.string.spotify_reload_playlist_desc),
-            icon = { Icon(painterResource(R.drawable.sync), null) },
+            icon = { Icon(painterResource(R.drawable.ic_ios_sync), null) },
             onClick = onReloadClick,
             isEnabled = !state.isLoading,
         )
@@ -337,7 +337,7 @@ private fun PreferenceGroupScope.spotifyAccountPreferences(
     item {
         PreferenceEntry(
             title = { Text(stringResource(R.string.action_logout)) },
-            icon = { Icon(painterResource(R.drawable.logout), null) },
+            icon = { Icon(painterResource(R.drawable.ic_ios_logout), null) },
             onClick = onLogoutClick,
             isEnabled = !state.isLoading,
         )

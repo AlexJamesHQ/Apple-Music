@@ -111,7 +111,7 @@ fun YouTubeArtistMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.radio),
+                                                painter = painterResource(R.drawable.ic_ios_radio),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -131,7 +131,7 @@ fun YouTubeArtistMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.shuffle),
+                                                painter = painterResource(R.drawable.ic_ios_shuffle),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -150,7 +150,7 @@ fun YouTubeArtistMenu(
                                 NewAction(
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.share),
+                                            painter = painterResource(R.drawable.ic_ios_share),
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -200,9 +200,9 @@ fun YouTubeArtistMenu(
                                 painter =
                                     painterResource(
                                         if (libraryArtist?.artist?.bookmarkedAt != null) {
-                                            R.drawable.subscribed
+                                            R.drawable.ic_ios_subscribed
                                         } else {
-                                            R.drawable.subscribe
+                                            R.drawable.ic_ios_subscribe
                                         },
                                     ),
                                 contentDescription = null,
@@ -249,7 +249,7 @@ fun YouTubeArtistMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
+                                painter = painterResource(if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark),
                                 contentDescription = null,
                             )
                         },

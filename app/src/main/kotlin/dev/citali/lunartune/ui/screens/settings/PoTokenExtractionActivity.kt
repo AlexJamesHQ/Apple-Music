@@ -397,7 +397,7 @@ class PoTokenExtractionActivity : ComponentActivity() {
                         onLongClick = { closeCanceled() },
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }

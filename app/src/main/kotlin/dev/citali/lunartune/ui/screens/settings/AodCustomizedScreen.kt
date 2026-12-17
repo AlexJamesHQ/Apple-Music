@@ -306,7 +306,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -349,7 +349,7 @@ fun AodCustomizedScreen(navController: NavController) {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.aod_customize_mode_enabled)) },
                     description = stringResource(R.string.aod_customize_mode_enabled_desc),
-                    icon = { Icon(painterResource(R.drawable.bedtime), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_bedtime), null) },
                     checked = aodModeEnabled,
                     onCheckedChange = onAodModeEnabledChange,
                 )
@@ -363,7 +363,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_thumbnail)) },
-                            icon = { Icon(painterResource(R.drawable.image), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_image), null) },
                             checked = showThumbnail,
                             onCheckedChange = onShowThumbnailChange,
                         )
@@ -371,7 +371,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_artist)) },
-                            icon = { Icon(painterResource(R.drawable.artist), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_artist), null) },
                             checked = showArtist,
                             onCheckedChange = onShowArtistChange,
                         )
@@ -379,7 +379,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_album)) },
-                            icon = { Icon(painterResource(R.drawable.album), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_album), null) },
                             checked = showAlbum,
                             onCheckedChange = onShowAlbumChange,
                         )
@@ -387,7 +387,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_progress)) },
-                            icon = { Icon(painterResource(R.drawable.sliders), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_sliders), null) },
                             checked = showProgress,
                             onCheckedChange = onShowProgressChange,
                         )
@@ -395,7 +395,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item(visible = showProgress) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_time_labels)) },
-                            icon = { Icon(painterResource(R.drawable.timer), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
                             checked = showTimeLabels,
                             onCheckedChange = onShowTimeLabelsChange,
                         )
@@ -403,7 +403,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_controls)) },
-                            icon = { Icon(painterResource(R.drawable.buttons), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                             checked = showControls,
                             onCheckedChange = onShowControlsChange,
                         )
@@ -411,7 +411,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_exit_button)) },
-                            icon = { Icon(painterResource(R.drawable.close), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_close), null) },
                             checked = showExitButton,
                             onCheckedChange = onShowExitButtonChange,
                         )
@@ -419,7 +419,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_lyric_ticker)) },
-                            icon = { Icon(painterResource(R.drawable.music_note), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_music_note), null) },
                             checked = showLyricTicker,
                             onCheckedChange = onShowLyricTickerChange,
                         )
@@ -448,7 +448,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         EnumListPreference(
                             title = { Text(stringResource(R.string.aod_customize_clock_style)) },
-                            icon = { Icon(painterResource(R.drawable.timer), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
                             selectedValue = clockStyle,
                             valueText = { it.label() },
                             onValueSelected = onClockStyleChange,
@@ -457,7 +457,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         EnumListPreference(
                             title = { Text(stringResource(R.string.aod_customize_background_style)) },
-                            icon = { Icon(painterResource(R.drawable.gradient), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_gradient), null) },
                             selectedValue = backgroundStyle,
                             valueText = { it.label() },
                             onValueSelected = onBackgroundStyleChange,
@@ -466,7 +466,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         EnumListPreference(
                             title = { Text(stringResource(R.string.aod_customize_accent_style)) },
-                            icon = { Icon(painterResource(R.drawable.palette), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_palette), null) },
                             selectedValue = accentStyle,
                             valueText = { it.label() },
                             onValueSelected = onAccentStyleChange,
@@ -484,7 +484,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         EnumListPreference(
                             title = { Text(stringResource(R.string.aod_customize_text_alignment)) },
-                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
                             selectedValue = textAlignment,
                             valueText = { it.label() },
                             onValueSelected = onTextAlignmentChange,
@@ -493,7 +493,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         AodIntSliderPreference(
                             title = stringResource(R.string.aod_customize_title_max_lines),
-                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_text_fields), null) },
                             value = titleMaxLines,
                             valueRange = 1..3,
                             onValueChange = onTitleMaxLinesChange,
@@ -510,7 +510,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         AodSliderPreference(
                             title = stringResource(R.string.aod_customize_thumbnail_size),
-                            icon = { Icon(painterResource(R.drawable.image), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_image), null) },
                             value = thumbnailSize,
                             valueRange = 160f..340f,
                             steps = 35,
@@ -521,7 +521,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         AodIntSliderPreference(
                             title = stringResource(R.string.aod_customize_shape_rotation),
-                            icon = { Icon(painterResource(R.drawable.replay), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_replay), null) },
                             value = thumbnailShapeRotation,
                             valueRange = 0..315,
                             steps = 7,
@@ -543,7 +543,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         AodSliderPreference(
                             title = stringResource(R.string.aod_customize_vertical_spacing),
-                            icon = { Icon(painterResource(R.drawable.drag_handle), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_drag_handle), null) },
                             value = verticalSpacing,
                             valueRange = 8f..36f,
                             steps = 13,
@@ -554,7 +554,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         AodSliderPreference(
                             title = stringResource(R.string.aod_customize_ambient_intensity),
-                            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_blur_on), null) },
                             value = ambientIntensity,
                             valueRange = 0f..1f,
                             steps = 20,
@@ -565,7 +565,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_artwork_glow)) },
-                            icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                             checked = artworkGlow,
                             onCheckedChange = onArtworkGlowChange,
                         )
@@ -581,7 +581,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         EnumListPreference(
                             title = { Text(stringResource(R.string.aod_customize_control_style)) },
-                            icon = { Icon(painterResource(R.drawable.buttons), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                             selectedValue = controlStyle,
                             valueText = { it.label() },
                             onValueSelected = onControlStyleChange,
@@ -591,7 +591,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         AodSliderPreference(
                             title = stringResource(R.string.aod_customize_control_size),
-                            icon = { Icon(painterResource(R.drawable.buttons), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                             value = controlSize,
                             valueRange = 52f..84f,
                             steps = 15,
@@ -612,7 +612,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_true_ambient_mode)) },
                             description = stringResource(R.string.aod_customize_true_ambient_mode_desc),
-                            icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                             checked = trueAmbientMode,
                             onCheckedChange = onTrueAmbientModeChange,
                         )
@@ -621,7 +621,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_auto_start_screen_off)) },
                             description = stringResource(R.string.aod_customize_auto_start_screen_off_desc),
-                            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_blur_on), null) },
                             checked = autoStartScreenOff,
                             onCheckedChange = onAutoStartScreenOffChange,
                         )
@@ -630,7 +630,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_proximity_blackout)) },
                             description = stringResource(R.string.aod_customize_proximity_blackout_desc),
-                            icon = { Icon(painterResource(R.drawable.timer), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
                             checked = proximityBlackout,
                             onCheckedChange = onProximityBlackoutChange,
                         )
@@ -639,13 +639,13 @@ fun AodCustomizedScreen(navController: NavController) {
                         PreferenceEntry(
                             title = { Text(stringResource(R.string.aod_customize_screensaver_info_title)) },
                             description = stringResource(R.string.aod_customize_screensaver_info_desc),
-                            icon = { Icon(painterResource(R.drawable.info), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_info), null) },
                         )
                     }
                     item {
                         AodSliderPreference(
                             title = stringResource(R.string.aod_customize_ambient_brightness),
-                            icon = { Icon(painterResource(R.drawable.sliders), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_sliders), null) },
                             value = (aodBrightness * 100f).coerceIn(1f, 30f),
                             valueRange = 1f..30f,
                             steps = 28,
@@ -657,7 +657,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_touch_lock)) },
                             description = stringResource(R.string.aod_customize_touch_lock_desc),
-                            icon = { Icon(painterResource(R.drawable.buttons), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                             checked = touchLockEnabled,
                             onCheckedChange = onTouchLockEnabledChange,
                         )
@@ -665,7 +665,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_clock)) },
-                            icon = { Icon(painterResource(R.drawable.timer), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
                             checked = showClock,
                             onCheckedChange = onShowClockChange,
                         )
@@ -673,7 +673,7 @@ fun AodCustomizedScreen(navController: NavController) {
                     item {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_show_battery)) },
-                            icon = { Icon(painterResource(R.drawable.sliders), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_sliders), null) },
                             checked = showBattery,
                             onCheckedChange = onShowBatteryChange,
                         )
@@ -682,7 +682,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_pixel_shift)) },
                             description = stringResource(R.string.aod_customize_pixel_shift_desc),
-                            icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                             checked = pixelShiftEnabled,
                             onCheckedChange = onPixelShiftEnabledChange,
                         )
@@ -691,7 +691,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_auto_dimming)) },
                             description = stringResource(R.string.aod_customize_auto_dimming_desc),
-                            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_blur_on), null) },
                             checked = autoDimming,
                             onCheckedChange = onAutoDimmingChange,
                         )
@@ -700,7 +700,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_gestures)) },
                             description = stringResource(R.string.aod_customize_gestures_desc),
-                            icon = { Icon(painterResource(R.drawable.drag_handle), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_drag_handle), null) },
                             checked = gesturesEnabled,
                             onCheckedChange = onGesturesEnabledChange,
                         )
@@ -717,7 +717,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_shake_to_unlock)) },
                             description = stringResource(R.string.aod_customize_shake_to_unlock_desc),
-                            icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                             checked = shakeToUnlock,
                             onCheckedChange = onShakeToUnlockChange,
                             isEnabled = touchLockEnabled,
@@ -727,7 +727,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_auto_lock)) },
                             description = stringResource(R.string.aod_customize_auto_lock_desc),
-                            icon = { Icon(painterResource(R.drawable.timer), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
                             checked = autoLockEnabled,
                             onCheckedChange = onAutoLockEnabledChange,
                             isEnabled = touchLockEnabled,
@@ -737,7 +737,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         item {
                             AodSliderPreference(
                                 title = stringResource(R.string.aod_customize_auto_lock_delay),
-                                icon = { Icon(painterResource(R.drawable.timer), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_timer), null) },
                                 value = autoLockTimeout.toFloat(),
                                 valueRange = 3f..120f,
                                 steps = 23,
@@ -750,7 +750,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_marquee_titles)) },
                             description = stringResource(R.string.aod_customize_marquee_titles_desc),
-                            icon = { Icon(painterResource(R.drawable.drag_handle), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_drag_handle), null) },
                             checked = marqueeTitles,
                             onCheckedChange = onMarqueeTitlesChange,
                         )
@@ -759,7 +759,7 @@ fun AodCustomizedScreen(navController: NavController) {
                         SwitchPreference(
                             title = { Text(stringResource(R.string.aod_customize_minimal_locked_view)) },
                             description = stringResource(R.string.aod_customize_minimal_locked_view_desc),
-                            icon = { Icon(painterResource(R.drawable.blur_on), null) },
+                            icon = { Icon(painterResource(R.drawable.ic_ios_blur_on), null) },
                             checked = minimalLockedState,
                             onCheckedChange = onMinimalLockedStateChange,
                             isEnabled = touchLockEnabled,
@@ -838,7 +838,7 @@ private fun AodPreviewCard(
             ) {
                 if (settings.showExitButton) {
                     Icon(
-                        painter = painterResource(R.drawable.close),
+                        painter = painterResource(R.drawable.ic_ios_close),
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.72f),
                         modifier =
@@ -957,7 +957,7 @@ private fun PreviewArtwork(
                 ),
     ) {
         Icon(
-            painter = painterResource(R.drawable.music_note),
+            painter = painterResource(R.drawable.ic_ios_music_note),
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.78f),
             modifier =
@@ -1041,20 +1041,20 @@ private fun PreviewControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PreviewControlIcon(
-            iconRes = R.drawable.skip_previous,
+            iconRes = R.drawable.ic_ios_skip_previous,
             size = controlSize * 0.78f,
             containerColor = Color.Transparent,
             contentColor = Color.White.copy(alpha = 0.82f),
         )
         PreviewControlIcon(
-            iconRes = R.drawable.pause,
+            iconRes = R.drawable.ic_ios_pause,
             size = controlSize,
             containerColor = centerContainer,
             contentColor = centerContent,
             borderColor = if (controlStyle == AodControlStyle.MINIMAL) Color.White.copy(alpha = 0.32f) else Color.Transparent,
         )
         PreviewControlIcon(
-            iconRes = R.drawable.skip_next,
+            iconRes = R.drawable.ic_ios_skip_next,
             size = controlSize * 0.78f,
             containerColor = Color.Transparent,
             contentColor = Color.White.copy(alpha = 0.82f),
@@ -1194,7 +1194,7 @@ private fun AodShapeOption(
                 Box(contentAlignment = Alignment.Center) {
                     if (selected) {
                         Icon(
-                            painter = painterResource(R.drawable.check),
+                            painter = painterResource(R.drawable.ic_ios_check),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )

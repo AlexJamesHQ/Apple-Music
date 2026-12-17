@@ -136,7 +136,7 @@ fun DebugSettings(navController: NavController) {
                         onClick = navController::navigateUp,
                         onLongClick = navController::backToMain,
                     ) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+                        Icon(painterResource(R.drawable.ic_ios_arrow_back), contentDescription = null)
                     }
                 },
             )
@@ -159,7 +159,7 @@ fun DebugSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.show_discord_debug_ui)) },
                         description = stringResource(R.string.enable_discord_debug_lines),
-                        icon = { Icon(painterResource(R.drawable.discord), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_discord), null) },
                         checked = showDevDebug,
                         onCheckedChange = onShowDevDebugChange,
                     )
@@ -169,7 +169,7 @@ fun DebugSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.show_nerd_stats)) },
                         description = stringResource(R.string.description_show_nerd_stats),
-                        icon = { Icon(painterResource(R.drawable.stats), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_stats), null) },
                         checked = showNerdStats,
                         onCheckedChange = onShowNerdStatsChange,
                     )
@@ -179,7 +179,7 @@ fun DebugSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.display_codec_on_player)) },
                         description = stringResource(R.string.description_display_codec_on_player),
-                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_graphic_eq), null) },
                         checked = showCodecOnPlayer,
                         onCheckedChange = onShowCodecOnPlayerChange,
                     )
@@ -189,7 +189,7 @@ fun DebugSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.log_slow_frames)) },
                         description = stringResource(R.string.description_log_slow_frames),
-                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_graphic_eq), null) },
                         checked = logSlowFrames,
                         onCheckedChange = onLogSlowFramesChange,
                     )
@@ -199,7 +199,7 @@ fun DebugSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.fast_playback_start)) },
                         description = stringResource(R.string.description_fast_playback_start),
-                        icon = { Icon(painterResource(R.drawable.bolt), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_bolt), null) },
                         checked = fastPlaybackStart,
                         onCheckedChange = onFastPlaybackStartChange,
                     )
@@ -211,13 +211,13 @@ fun DebugSettings(navController: NavController) {
                         description = stringResource(R.string.view_debug_logs_description),
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.manage_search),
+                                painter = painterResource(R.drawable.ic_ios_manage_search),
                                 contentDescription = null,
                             )
                         },
                         trailingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.navigate_next),
+                                painter = painterResource(R.drawable.ic_ios_navigate_next),
                                 contentDescription = null,
                             )
                         },
@@ -304,7 +304,7 @@ private fun DiscordDebugSection() {
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                painter = painterResource(R.drawable.discord),
+                                painter = painterResource(R.drawable.ic_ios_discord),
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp),
                                 tint =
@@ -382,12 +382,12 @@ private fun DiscordDebugSection() {
                 DebugTimestampItem(
                     label = stringResource(R.string.last_start),
                     value = lastStart,
-                    icon = R.drawable.play,
+                    icon = R.drawable.ic_ios_play,
                 )
                 DebugTimestampItem(
                     label = stringResource(R.string.last_end),
                     value = lastEnd,
-                    icon = R.drawable.pause,
+                    icon = R.drawable.ic_ios_pause,
                 )
             }
         }
@@ -482,7 +482,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.graphic_eq),
+                            painter = painterResource(R.drawable.ic_ios_graphic_eq),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -507,7 +507,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
 
             if (mediaMetadata != null) {
                 NerdStatCard(
-                    icon = R.drawable.music_note,
+                    icon = R.drawable.ic_ios_music_note,
                     label = stringResource(R.string.track_label),
                     value = mediaMetadata?.title ?: stringResource(R.string.no_track_playing),
                     accentColor = MaterialTheme.colorScheme.primary,
@@ -519,7 +519,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         NerdStatChip(
-                            icon = R.drawable.graphic_eq,
+                            icon = R.drawable.ic_ios_graphic_eq,
                             label = stringResource(R.string.codec_label),
                             value =
                                 currentFormat?.mimeType?.substringAfter("/")?.uppercase()
@@ -529,7 +529,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
 
                         val bitrateKbps = currentFormat?.bitrate?.let { it / 1000 } ?: 0
                         NerdStatChip(
-                            icon = R.drawable.speed,
+                            icon = R.drawable.ic_ios_speed,
                             label = stringResource(R.string.bitrate_label),
                             value = if (bitrateKbps > 0) "$bitrateKbps kbps" else stringResource(R.string.unknown_bitrate),
                             modifier = Modifier.weight(1f),
@@ -542,14 +542,14 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                     ) {
                         val sampleRateKhz = currentFormat?.sampleRate?.let { (it / 1000.0).roundToInt() } ?: 0
                         NerdStatChip(
-                            icon = R.drawable.waves,
+                            icon = R.drawable.ic_ios_waves,
                             label = stringResource(R.string.sample_rate_label),
                             value = if (sampleRateKhz > 0) "$sampleRateKhz kHz" else stringResource(R.string.unknown_sample_rate),
                             modifier = Modifier.weight(1f),
                         )
 
                         NerdStatChip(
-                            icon = R.drawable.storage,
+                            icon = R.drawable.ic_ios_storage,
                             label = stringResource(R.string.content_length_label),
                             value =
                                 currentFormat?.contentLength?.let {
@@ -652,7 +652,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                         }
 
                     NerdStatChip(
-                        icon = R.drawable.status,
+                        icon = R.drawable.ic_ios_status,
                         label = stringResource(R.string.state_label),
                         value = playbackStateText,
                         modifier = Modifier.weight(1f),
@@ -660,7 +660,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                     )
 
                     NerdStatChip(
-                        icon = R.drawable.slow_motion_video,
+                        icon = R.drawable.ic_ios_slow_motion_video,
                         label = stringResource(R.string.playback_speed_label),
                         value = "${playbackSpeed}x",
                         modifier = Modifier.weight(1f),
@@ -684,7 +684,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.token),
+                                painter = painterResource(R.drawable.ic_ios_token),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -718,7 +718,7 @@ private fun NerdStatsSection(playerConnection: dev.citali.lunartune.playback.Pla
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.music_note),
+                            painter = painterResource(R.drawable.ic_ios_music_note),
                             contentDescription = null,
                             modifier =
                                 Modifier

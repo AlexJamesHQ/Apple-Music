@@ -86,7 +86,7 @@ fun ChangelogScreen(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }

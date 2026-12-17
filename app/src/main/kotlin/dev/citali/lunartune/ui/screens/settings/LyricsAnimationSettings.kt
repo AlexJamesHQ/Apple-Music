@@ -57,7 +57,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -83,7 +83,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text("Line Bounce Effect") },
                         description = "Enable bounce animation for line-synced (LRC) lyrics",
-                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_animation), null) },
                         trailingContent = {
                             Switch(
                                 checked = lrcBounceEnabled,
@@ -97,7 +97,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text("Bounce Amplitude") },
                         description = "Adjust the bounce effect when a word is sung (${(bounceFactor * 100).toInt()}%)",
-                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_animation), null) },
                         content = {
                             Slider(
                                 value = bounceFactor,
@@ -112,7 +112,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text("Glow Intensity") },
                         description = "Adjust the glow brightness of the sung word (${(glowFactor * 100).toInt()}%)",
-                        icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
                         content = {
                             Slider(
                                 value = glowFactor,
@@ -127,7 +127,7 @@ fun LyricsAnimationSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text("Fill Transition Smoothness") },
                         description = "Adjust the gradient edge width of the liquid fill effect (${fillTransitionWidth.toInt()} dp)",
-                        icon = { Icon(painterResource(R.drawable.lyrics), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_lyrics), null) },
                         content = {
                             Slider(
                                 value = fillTransitionWidth,

@@ -128,3 +128,24 @@ cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://gith
 - Onboarding-এর "Stay connected" কার্ডেও Telegram-এর জায়গায় Website (`OnboardingUseCases.kt`, নতুন string: `onboarding_community_website_title/desc`)
 - README হেডারে Website ব্যাজ, "Need Help" সেকশনে ওয়েবসাইট লিংক
 - GitHub আইকনটা প্রোফাইলে (`github.com/AlexJamesHQ`) নিতে চাইলে এক লাইনের কাজ — বলুন।
+
+## ৯. Settings/About/menu-র আইকন iOS স্টাইলে (commit `icon swap`)
+
+**কীভাবে:** Apple-এর SF Symbols লাইসেন্সড, কপি করা যাবে না — তাই **Ionicons (MIT লাইসেন্স)**
+ব্যবহার করেছি, যেগুলো iOS-স্টাইল লাইন আইকন। স্ট্রোক ওয়েট ৩২/৫১২ = ২৪dp-তে **১.৫dp**, অর্থাৎ
+আগের আইকনের সমান ওজন, কিন্তু iOS-এর গোলাকার ক্যাপ/জয়েন।
+
+| আইটেম | হিসাব |
+|---|---|
+| নতুন drawable | `app/src/main/res/drawable/ic_ios_*.xml` — **১২৯টা** |
+| বদলানো কোড ফাইল | **৫৮টা** (Settings, About, overflow/song/artist/playlist menu) |
+| revert | `./tools/ios_icons.py revert` |
+| আবার apply | `./tools/ios_icons.py apply` |
+| প্রিভিউ শিট | `tools/ios-icons/preview.html` (পুরনো → নতুন পাশাপাশি) |
+
+**কোনগুলো বদলায়নি (ইচ্ছাকৃত):** ব্র্যান্ড/সোর্স আইকন (`discord`, `spotify_icon`, `github`,
+`ic_source_*`, `lunartune_mark_tintable`) আর player screen-এর play/pause/skip (V2–V10-এর নিজস্ব আর্ট),
+কারণ ওগুলোতে বদলালে মুভমেন্ট/স্টাইল নষ্ট হতে পারে। বললে ওইগুলোও করা যাবে।
+
+**নতুন আইকন যোগ করতে:** `tools/ios_icons.py`-তে `MAPPING`-এ `"আপনার_নাম": "ionicon-name-outline"`
+যোগ করে `generate` → `apply`।

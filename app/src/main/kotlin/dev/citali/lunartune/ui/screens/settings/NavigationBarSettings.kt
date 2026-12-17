@@ -152,7 +152,7 @@ fun NavigationBarSettings(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -181,7 +181,7 @@ fun NavigationBarSettings(navController: NavController) {
                 item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.navigation_bar_style)) },
-                        icon = { Icon(painterResource(R.drawable.nav_bar), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_nav_bar), null) },
                         selectedValue = navigationBarStyle,
                         onValueSelected = onNavigationBarStyleChange,
                         valueText = {
@@ -203,7 +203,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.hide_navigation_bar_labels)) },
                         description = stringResource(R.string.hide_navigation_bar_labels_desc),
-                        icon = { Icon(painterResource(R.drawable.nav_bar), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_nav_bar), null) },
                         checked = hideNavigationBarLabels,
                         onCheckedChange = onHideNavigationBarLabelsChange,
                     )
@@ -213,7 +213,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.nav_bar_hide_on_scroll)) },
                         description = stringResource(R.string.nav_bar_hide_on_scroll_desc),
-                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_animation), null) },
                         checked = navBarHideOnScroll,
                         onCheckedChange = onNavBarHideOnScrollChange,
                     )
@@ -226,7 +226,7 @@ fun NavigationBarSettings(navController: NavController) {
                         SliderPreferenceRow(
                             title = stringResource(R.string.frosted_dim),
                             description = stringResource(R.string.frosted_dim_desc),
-                            iconRes = R.drawable.tune,
+                            iconRes = R.drawable.ic_ios_tune,
                             value = frostedDim,
                             onValueChange = onFrostedDimChange,
                             range = 0f..0.9f,
@@ -251,7 +251,7 @@ fun NavigationBarSettings(navController: NavController) {
                         SliderPreferenceRow(
                             title = stringResource(R.string.frosted_blur),
                             description = stringResource(R.string.frosted_blur_desc),
-                            iconRes = R.drawable.tune,
+                            iconRes = R.drawable.ic_ios_tune,
                             value = frostedBlur,
                             onValueChange = onFrostedBlurChange,
                             range = 0f..FrostedBlurMax,
@@ -276,7 +276,7 @@ fun NavigationBarSettings(navController: NavController) {
                         SliderPreferenceRow(
                             title = stringResource(R.string.frosted_bg_glow),
                             description = stringResource(R.string.frosted_bg_glow_desc),
-                            iconRes = R.drawable.tune,
+                            iconRes = R.drawable.ic_ios_tune,
                             value = frostedBgGlow,
                             onValueChange = onFrostedBgGlowChange,
                             range = 0f..1f,
@@ -304,7 +304,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SliderPreferenceRow(
                         title = stringResource(R.string.navigation_bar_width),
                         description = stringResource(R.string.navigation_bar_width_desc),
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         value = navigationBarWidth,
                         onValueChange = onNavigationBarWidthChange,
                         range = 0.5f..1.0f,
@@ -328,7 +328,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SliderPreferenceRow(
                         title = stringResource(R.string.navigation_bar_height),
                         description = stringResource(R.string.navigation_bar_height_desc),
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         value = navigationBarHeight,
                         onValueChange = onNavigationBarHeightChange,
                         range = 0.8f..1.4f,
@@ -352,7 +352,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SliderPreferenceRow(
                         title = stringResource(R.string.navigation_bar_opacity),
                         description = stringResource(R.string.navigation_bar_opacity_desc),
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         value = navigationBarOpacity,
                         onValueChange = onNavigationBarOpacityChange,
                         range = 0.2f..1.0f,
@@ -376,7 +376,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SliderPreferenceRow(
                         title = stringResource(R.string.navigation_bar_transparency),
                         description = stringResource(R.string.navigation_bar_transparency_desc),
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         value = navigationBarTransparency,
                         onValueChange = onNavigationBarTransparencyChange,
                         range = 0.0f..0.95f,
@@ -400,7 +400,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SliderPreferenceRow(
                         title = stringResource(R.string.navigation_bar_label_spacing),
                         description = stringResource(R.string.navigation_bar_label_spacing_desc),
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         value = navigationBarLabelSpacing,
                         onValueChange = onNavigationBarLabelSpacingChange,
                         range = 0f..16f,
@@ -424,7 +424,7 @@ fun NavigationBarSettings(navController: NavController) {
                     SliderPreferenceRow(
                         title = stringResource(R.string.navigation_bar_corner_radius),
                         description = stringResource(R.string.navigation_bar_corner_radius_desc),
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         value = navigationBarCornerRadius,
                         onValueChange = onNavigationBarCornerRadiusChange,
                         range = 0f..48f,
@@ -470,7 +470,7 @@ fun NavigationBarSettings(navController: NavController) {
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         Icon(
-                            painterResource(R.drawable.restore),
+                            painterResource(R.drawable.ic_ios_restore),
                             contentDescription = null,
                             modifier = Modifier.padding(end = 8.dp),
                         )

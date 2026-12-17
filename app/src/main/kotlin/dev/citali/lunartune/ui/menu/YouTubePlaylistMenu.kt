@@ -289,9 +289,9 @@ fun YouTubePlaylistMenu(
                                     if (dbPlaylist?.playlist?.bookmarkedAt !=
                                         null
                                     ) {
-                                        R.drawable.favorite
+                                        R.drawable.ic_ios_favorite
                                     } else {
-                                        R.drawable.favorite_border
+                                        R.drawable.ic_ios_favorite_border
                                     },
                                 ),
                             tint =
@@ -418,7 +418,7 @@ fun YouTubePlaylistMenu(
                     headlineContent = { Text(text = stringResource(R.string.already_in_playlist)) },
                     leadingContent = {
                         Image(
-                            painter = painterResource(R.drawable.close),
+                            painter = painterResource(R.drawable.ic_ios_close),
                             contentDescription = null,
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
                             modifier = Modifier.size(ListThumbnailSize),
@@ -489,7 +489,7 @@ fun YouTubePlaylistMenu(
                         NewAction(
                             icon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.play),
+                                    painter = painterResource(R.drawable.ic_ios_play),
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -508,7 +508,7 @@ fun YouTubePlaylistMenu(
                         NewAction(
                             icon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.shuffle),
+                                    painter = painterResource(R.drawable.ic_ios_shuffle),
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -527,7 +527,7 @@ fun YouTubePlaylistMenu(
                         NewAction(
                             icon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.radio),
+                                    painter = painterResource(R.drawable.ic_ios_radio),
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -578,7 +578,7 @@ fun YouTubePlaylistMenu(
                         headlineContent = { Text(text = playNextText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.playlist_play),
+                                painter = painterResource(R.drawable.ic_ios_playlist_play),
                                 contentDescription = null,
                             )
                         },
@@ -613,7 +613,7 @@ fun YouTubePlaylistMenu(
                         headlineContent = { Text(text = addToQueueText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.queue_music),
+                                painter = painterResource(R.drawable.ic_ios_queue_music),
                                 contentDescription = null,
                             )
                         },
@@ -679,7 +679,7 @@ fun YouTubePlaylistMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
+                                painter = painterResource(if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark),
                                 contentDescription = null,
                             )
                         },
@@ -740,7 +740,7 @@ fun YouTubePlaylistMenu(
                         headlineContent = { Text(text = importPlaylistText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.add),
+                                painter = painterResource(R.drawable.ic_ios_add),
                                 contentDescription = null,
                             )
                         },
@@ -760,7 +760,7 @@ fun YouTubePlaylistMenu(
                         headlineContent = { Text(text = ytSyncText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.sync),
+                                painter = painterResource(R.drawable.ic_ios_sync),
                                 contentDescription = null,
                             )
                         },
@@ -901,7 +901,7 @@ fun YouTubePlaylistMenu(
                             },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.offline),
+                                    painter = painterResource(R.drawable.ic_ios_offline),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error,
                                 )
@@ -935,7 +935,7 @@ fun YouTubePlaylistMenu(
                             headlineContent = { Text(text = stringResource(R.string.action_download)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.download),
+                                    painter = painterResource(R.drawable.ic_ios_download),
                                     contentDescription = null,
                                 )
                             },
@@ -985,7 +985,7 @@ fun YouTubePlaylistMenu(
                         headlineContent = { Text(text = shareText) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.share),
+                                painter = painterResource(R.drawable.ic_ios_share),
                                 contentDescription = null,
                             )
                         },
@@ -1013,7 +1013,7 @@ fun YouTubePlaylistMenu(
                             headlineContent = { Text(text = selectText) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.select_all),
+                                    painter = painterResource(R.drawable.ic_ios_select_all),
                                     contentDescription = null,
                                 )
                             },

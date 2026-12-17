@@ -495,7 +495,7 @@ fun UpdateScreen(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
@@ -704,7 +704,7 @@ fun UpdateScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.check),
+                            painter = painterResource(R.drawable.ic_ios_check),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -742,7 +742,7 @@ fun UpdateScreen(
             onDismissRequest = { showUpdateErrorDialog = false },
             icon = {
                 Icon(
-                    painter = painterResource(R.drawable.error),
+                    painter = painterResource(R.drawable.ic_ios_error),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.error,
@@ -905,7 +905,7 @@ private fun UpdateStatusPanel(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(R.drawable.update),
+                            painter = painterResource(R.drawable.ic_ios_update),
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                         )
@@ -965,7 +965,7 @@ private fun UpdateStatusPanel(
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.sync),
+                        painter = painterResource(R.drawable.ic_ios_sync),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -982,7 +982,7 @@ private fun UpdateStatusPanel(
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.update),
+                        painter = painterResource(R.drawable.ic_ios_update),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -1020,7 +1020,7 @@ private fun UpdatePreferencesPanel(
                 ),
             leadingContent = {
                 FeatureIcon(
-                    iconRes = R.drawable.new_release,
+                    iconRes = R.drawable.ic_ios_new_release,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
@@ -1057,7 +1057,7 @@ private fun UpdatePreferencesPanel(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     FeatureIcon(
-                        iconRes = R.drawable.tune,
+                        iconRes = R.drawable.ic_ios_tune,
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
@@ -1128,14 +1128,14 @@ private fun CommitHistorySection(
                 ),
             leadingContent = {
                 FeatureIcon(
-                    iconRes = R.drawable.history,
+                    iconRes = R.drawable.ic_ios_history,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             },
             trailingContent = {
                 Icon(
-                    painter = painterResource(R.drawable.expand_more),
+                    painter = painterResource(R.drawable.ic_ios_expand_more),
                     contentDescription = null,
                     modifier = Modifier.rotate(rotationAngle),
                 )
@@ -1287,7 +1287,7 @@ private fun CommitItem(
         },
         trailingContent = {
             Icon(
-                painter = painterResource(R.drawable.arrow_forward),
+                painter = painterResource(R.drawable.ic_ios_arrow_forward),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1342,7 +1342,7 @@ private fun CommitAvatar(avatarUrl: String?) {
                 )
             } else {
                 Icon(
-                    painter = painterResource(R.drawable.github),
+                    painter = painterResource(R.drawable.ic_ios_github),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp),

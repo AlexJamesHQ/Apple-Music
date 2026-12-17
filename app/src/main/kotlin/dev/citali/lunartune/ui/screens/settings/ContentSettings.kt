@@ -105,7 +105,7 @@ fun ContentSettings(
             item {
                 ListPreference(
                     title = { Text(stringResource(R.string.content_language)) },
-                    icon = { Icon(painterResource(R.drawable.language), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_language), null) },
                     selectedValue = contentLanguage,
                     values = listOf(SYSTEM_DEFAULT) + LanguageCodeToName.keys.toList(),
                     valueText = {
@@ -132,7 +132,7 @@ fun ContentSettings(
             item {
                 ListPreference(
                     title = { Text(stringResource(R.string.content_country)) },
-                    icon = { Icon(painterResource(R.drawable.location_on), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_location_on), null) },
                     selectedValue = contentCountry,
                     values = listOf(SYSTEM_DEFAULT) + CountryCodeToName.keys.toList(),
                     valueText = {
@@ -157,7 +157,7 @@ fun ContentSettings(
             item {
                 ListPreference(
                     title = { Text(stringResource(R.string.you_might_like_source)) },
-                    icon = { Icon(painterResource(R.drawable.playlist_play), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_playlist_play), null) },
                     selectedValue = playlistSuggestionSource,
                     values =
                         listOf(
@@ -188,7 +188,7 @@ fun ContentSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.hide_video)) },
-                    icon = { Icon(painterResource(R.drawable.slow_motion_video), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_slow_motion_video), null) },
                     checked = hideVideo,
                     onCheckedChange = onHideVideoChange,
                 )
@@ -207,7 +207,7 @@ fun ContentSettings(
             item {
                 SwitchPreference(
                     title = { Text(stringResource(R.string.use_system_language)) },
-                    icon = { Icon(painterResource(R.drawable.language), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_language), null) },
                     checked = useSystemLanguage,
                     onCheckedChange = { checked ->
                         onUseSystemLanguageChange(checked)
@@ -223,7 +223,7 @@ fun ContentSettings(
             item {
                 EditTextPreference(
                     title = { Text(stringResource(R.string.top_length)) },
-                    icon = { Icon(painterResource(R.drawable.trending_up), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_trending_up), null) },
                     value = lengthTop,
                     isInputValid = { it.toIntOrNull()?.let { num -> num > 0 } == true },
                     onValueChange = onLengthTopChange,
@@ -233,7 +233,7 @@ fun ContentSettings(
             item {
                 ListPreference(
                     title = { Text(stringResource(R.string.set_quick_picks)) },
-                    icon = { Icon(painterResource(R.drawable.home_outlined), null) },
+                    icon = { Icon(painterResource(R.drawable.ic_ios_home_outlined), null) },
                     selectedValue = quickPicks,
                     values = listOf(QuickPicks.QUICK_PICKS, QuickPicks.LAST_LISTEN, QuickPicks.DONT_SHOW),
                     valueText = {
@@ -257,7 +257,7 @@ fun ContentSettings(
                 onLongClick = navController::backToMain,
             ) {
                 Icon(
-                    painterResource(R.drawable.arrow_back),
+                    painterResource(R.drawable.ic_ios_arrow_back),
                     contentDescription = null,
                 )
             }
@@ -287,7 +287,7 @@ private fun AiContentFilterPreferences(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.ai_content_filter)) },
                         description = stringResource(R.string.loading),
-                        icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                         isEnabled = false,
                     )
                 }
@@ -302,7 +302,7 @@ private fun AiContentFilterPreferences(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.ai_content_filter)) },
                         description = stringResource(state.messageResId),
-                        icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                         onClick = onRefresh,
                     )
                 }
@@ -314,7 +314,7 @@ private fun AiContentFilterPreferences(
                     SwitchPreference(
                         title = { Text(stringResource(R.string.ai_content_filter_hide)) },
                         description = stringResource(R.string.ai_content_filter_hide_summary),
-                        icon = { Icon(painterResource(R.drawable.auto_awesome), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_auto_awesome), null) },
                         checked = model.enabled,
                         onCheckedChange = onEnabledChange,
                     )
@@ -323,7 +323,7 @@ private fun AiContentFilterPreferences(
                     SwitchPreference(
                         title = { Text(stringResource(R.string.ai_content_filter_moderate)) },
                         description = stringResource(R.string.ai_content_filter_moderate_summary),
-                        icon = { Icon(painterResource(R.drawable.filter_alt), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_filter_alt), null) },
                         checked = model.includeModerateConfidence,
                         onCheckedChange = onIncludeModerateChange,
                         isEnabled = model.enabled,
@@ -342,7 +342,7 @@ private fun AiContentFilterPreferences(
                                     model.warnlistCount,
                                 )
                             },
-                        icon = { Icon(painterResource(R.drawable.sync), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_sync), null) },
                         onClick = onRefresh,
                         isEnabled = !model.refreshing,
                     )
@@ -351,7 +351,7 @@ private fun AiContentFilterPreferences(
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.ai_content_filter_source)) },
                         description = stringResource(R.string.ai_content_filter_source_summary),
-                        icon = { Icon(painterResource(R.drawable.info), null) },
+                        icon = { Icon(painterResource(R.drawable.ic_ios_info), null) },
                         onClick = onOpenSource,
                     )
                 }

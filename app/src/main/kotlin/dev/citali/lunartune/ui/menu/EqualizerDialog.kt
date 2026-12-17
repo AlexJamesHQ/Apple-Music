@@ -225,7 +225,7 @@ private fun EqualizerScreen(
                 subtitle = { Text(text = stringResource(R.string.eq_screen_subtitle)) },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
-                        Icon(painter = painterResource(R.drawable.close), contentDescription = null)
+                        Icon(painter = painterResource(R.drawable.ic_ios_close), contentDescription = null)
                     }
                 },
                 colors =
@@ -432,7 +432,7 @@ private fun EqualizerHero(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)) {
                     Icon(
-                        painter = painterResource(R.drawable.graphic_eq),
+                        painter = painterResource(R.drawable.ic_ios_graphic_eq),
                         contentDescription = null,
                         modifier = Modifier.padding(12.dp).size(28.dp),
                     )
@@ -452,7 +452,7 @@ private fun EqualizerHero(
                 Switch(checked = enabled, onCheckedChange = onEnabledChange)
             }
             FilledTonalButton(onClick = onOpenSystemEqualizer, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-                Icon(painter = painterResource(R.drawable.tune), contentDescription = null)
+                Icon(painter = painterResource(R.drawable.ic_ios_tune), contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(text = stringResource(R.string.eq_open_system_equalizer))
             }
@@ -631,7 +631,7 @@ private fun AdvancedControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(onClick = onShowSaveProfile, enabled = model.enabled, shapes = ButtonDefaults.shapes()) {
-                    Icon(painter = painterResource(R.drawable.add), contentDescription = null)
+                    Icon(painter = painterResource(R.drawable.ic_ios_add), contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(text = stringResource(R.string.eq_save_profile))
                 }
@@ -897,17 +897,17 @@ private fun ProfileRow(
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         leadingContent = {
             Icon(
-                painter = painterResource(if (profile.isSelected) R.drawable.check else R.drawable.equalizer),
+                painter = painterResource(if (profile.isSelected) R.drawable.ic_ios_check else R.drawable.ic_ios_equalizer),
                 contentDescription = null,
             )
         },
         trailingContent = {
             Row {
                 IconButton(onClick = { onExport(profile.id) }) {
-                    Icon(painter = painterResource(R.drawable.share), contentDescription = stringResource(R.string.export))
+                    Icon(painter = painterResource(R.drawable.ic_ios_share), contentDescription = stringResource(R.string.export))
                 }
                 IconButton(onClick = { onDelete(profile.id) }) {
-                    Icon(painter = painterResource(R.drawable.delete), contentDescription = stringResource(R.string.delete))
+                    Icon(painter = painterResource(R.drawable.ic_ios_delete), contentDescription = stringResource(R.string.delete))
                 }
             }
         },
@@ -958,7 +958,7 @@ private fun EqualizerMessage(
 ) {
     Box(modifier = Modifier.fillMaxSize().padding(contentPadding).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Icon(painter = painterResource(R.drawable.graphic_eq), contentDescription = null, modifier = Modifier.size(48.dp))
+            Icon(painter = painterResource(R.drawable.ic_ios_graphic_eq), contentDescription = null, modifier = Modifier.size(48.dp))
             Text(text = message, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             FilledTonalButton(onClick = onOpenSystemEqualizer, shapes = ButtonDefaults.shapes()) {
                 Text(text = stringResource(R.string.eq_open_system_equalizer))

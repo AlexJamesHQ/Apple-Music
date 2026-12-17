@@ -414,7 +414,7 @@ fun AccountSettings(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -506,7 +506,7 @@ fun AccountSettings(
                     ) {
                         ExpressiveSectionCard(title = generalLabel) {
                             ExpressiveSwitchRow(
-                                icon = painterResource(R.drawable.add_circle),
+                                icon = painterResource(R.drawable.ic_ios_add_circle),
                                 title = stringResource(R.string.more_content),
                                 subtitle = stringResource(R.string.use_login_for_browse_desc),
                                 checked = useLoginForBrowse,
@@ -516,7 +516,7 @@ fun AccountSettings(
                             )
 
                             ExpressiveSwitchRow(
-                                icon = painterResource(R.drawable.cached),
+                                icon = painterResource(R.drawable.ic_ios_cached),
                                 title = stringResource(R.string.yt_sync),
                                 checked = ytmSync,
                                 onCheckedChange = onYtmSyncChange,
@@ -525,7 +525,7 @@ fun AccountSettings(
                             )
 
                             ExpressiveSwitchRow(
-                                icon = painterResource(R.drawable.sync),
+                                icon = painterResource(R.drawable.ic_ios_sync),
                                 title = stringResource(R.string.force_sync_on_switch_account),
                                 subtitle = stringResource(R.string.force_sync_on_switch_account_desc),
                                 checked = forceSyncOnAccountSwitch,
@@ -540,7 +540,7 @@ fun AccountSettings(
                 item {
                     ExpressiveSectionCard(title = integrationLabel) {
                         ExpressiveActionRow(
-                            icon = painterResource(R.drawable.integration),
+                            icon = painterResource(R.drawable.ic_ios_integration),
                             title = integrationLabel,
                             subtitle = stringResource(R.string.account_integrations_summary),
                             onClick = { navController.navigate("settings/integration") },
@@ -549,7 +549,7 @@ fun AccountSettings(
                         )
 
                         ExpressiveActionRow(
-                            icon = painterResource(R.drawable.fire),
+                            icon = painterResource(R.drawable.ic_ios_fire),
                             title = stringResource(R.string.music_together),
                             onClick = { navController.navigate("settings/music_together") },
                             index = 1,
@@ -561,7 +561,7 @@ fun AccountSettings(
                 item {
                     ExpressiveSectionCard(title = miscLabel) {
                         ExpressiveSwitchRow(
-                            icon = painterResource(R.drawable.account),
+                            icon = painterResource(R.drawable.ic_ios_account),
                             title = stringResource(R.string.account_row_identity_title),
                             subtitle = stringResource(R.string.account_row_identity_description),
                             checked = accountRowIdentityEnabled,
@@ -571,7 +571,7 @@ fun AccountSettings(
                         )
 
                         ExpressiveActionRow(
-                            icon = painterResource(R.drawable.visibility_off),
+                            icon = painterResource(R.drawable.ic_ios_visibility_off),
                             title = stringResource(R.string.hidden_playlists),
                             subtitle = stringResource(R.string.hidden_playlists_description),
                             onClick = { navController.navigate("settings/hidden_playlists") },
@@ -580,7 +580,7 @@ fun AccountSettings(
                         )
 
                         ExpressiveActionRow(
-                            icon = painterResource(R.drawable.token),
+                            icon = painterResource(R.drawable.ic_ios_token),
                             title = tokenActionTitle,
                             subtitle = tokenDescription,
                             accent = if (isLoggedIn && showToken) MaterialTheme.colorScheme.tertiary else null,
@@ -598,7 +598,7 @@ fun AccountSettings(
                         )
 
                         ExpressiveActionRow(
-                            icon = painterResource(R.drawable.security),
+                            icon = painterResource(R.drawable.ic_ios_security),
                             title =
                                 if (isPoTokenLoggedIn) {
                                     stringResource(R.string.web_client_po_token)
@@ -679,7 +679,7 @@ fun AccountSettings(
             onDismissRequest = { showUnsavedAccountDialog = false },
             icon = {
                 Icon(
-                    painter = painterResource(R.drawable.bookmark),
+                    painter = painterResource(R.drawable.ic_ios_bookmark),
                     contentDescription = null,
                 )
             },
@@ -852,7 +852,7 @@ internal fun AccountSummaryCard(
                                     Icon(
                                         painter =
                                             painterResource(
-                                                if (isLoggedIn) R.drawable.account else R.drawable.login,
+                                                if (isLoggedIn) R.drawable.ic_ios_account else R.drawable.ic_ios_login,
                                             ),
                                         contentDescription = null,
                                         modifier = Modifier.size(36.dp),
@@ -871,7 +871,7 @@ internal fun AccountSummaryCard(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        painter = painterResource(R.drawable.check),
+                                        painter = painterResource(R.drawable.ic_ios_check),
                                         contentDescription = null,
                                         modifier = Modifier.size(14.dp),
                                         tint = MaterialTheme.colorScheme.onPrimary,
@@ -889,7 +889,7 @@ internal fun AccountSummaryCard(
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.edit),
+                                painter = painterResource(R.drawable.ic_ios_edit),
                                 contentDescription = stringResource(R.string.account_banner_edit),
                                 modifier = Modifier.size(20.dp),
                             )
@@ -900,7 +900,7 @@ internal fun AccountSummaryCard(
                         ) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.account_banner_choose)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.image), null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_ios_image), null) },
                                 onClick = {
                                     showBannerMenu = false
                                     pickAndCropBanner()
@@ -908,10 +908,10 @@ internal fun AccountSummaryCard(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.account_banner_youtube)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.account), null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_ios_account), null) },
                                 trailingIcon =
                                     if (bannerSource == AccountBanner.SOURCE_YOUTUBE) {
-                                        { Icon(painterResource(R.drawable.check), null) }
+                                        { Icon(painterResource(R.drawable.ic_ios_check), null) }
                                     } else {
                                         null
                                     },
@@ -926,7 +926,7 @@ internal fun AccountSummaryCard(
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.account_banner_remove)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.hide_image), null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_ios_hide_image), null) },
                                 enabled = hasBanner,
                                 onClick = {
                                     showBannerMenu = false
@@ -984,7 +984,7 @@ internal fun AccountSummaryCard(
                                 Icon(
                                     painter =
                                         painterResource(
-                                            if (isLoggedIn) R.drawable.account else R.drawable.login,
+                                            if (isLoggedIn) R.drawable.ic_ios_account else R.drawable.ic_ios_login,
                                         ),
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
@@ -1007,7 +1007,7 @@ internal fun AccountSummaryCard(
                                     ),
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.expand_more),
+                                    painter = painterResource(R.drawable.ic_ios_expand_more),
                                     contentDescription = stringResource(R.string.saved_accounts),
                                     modifier = Modifier.size(SplitButtonDefaults.TrailingIconSize),
                                 )
@@ -1194,13 +1194,13 @@ private fun AccountSwitcherSheet(
                         leadingContent = {
                             AccountSheetAvatar(
                                 imageUrl = channel.thumbnailUrl,
-                                fallbackIcon = painterResource(R.drawable.account),
+                                fallbackIcon = painterResource(R.drawable.ic_ios_account),
                             )
                         },
                         trailingContent = {
                             if (isActive) {
                                 Icon(
-                                    painter = painterResource(R.drawable.check),
+                                    painter = painterResource(R.drawable.ic_ios_check),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
@@ -1245,7 +1245,7 @@ private fun AccountSwitcherSheet(
                         leadingContent = {
                             AccountSheetAvatar(
                                 imageUrl = null,
-                                fallbackIcon = painterResource(R.drawable.account),
+                                fallbackIcon = painterResource(R.drawable.ic_ios_account),
                             )
                         },
                     ) {
@@ -1278,14 +1278,14 @@ private fun AccountSwitcherSheet(
                         leadingContent = {
                             AccountSheetAvatar(
                                 imageUrl = null,
-                                fallbackIcon = painterResource(R.drawable.account),
+                                fallbackIcon = painterResource(R.drawable.ic_ios_account),
                             )
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (isActive) {
                                     Icon(
-                                        painter = painterResource(R.drawable.check),
+                                        painter = painterResource(R.drawable.ic_ios_check),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
@@ -1300,7 +1300,7 @@ private fun AccountSwitcherSheet(
                                         ),
                                 ) {
                                     Icon(
-                                        painter = painterResource(R.drawable.delete),
+                                        painter = painterResource(R.drawable.ic_ios_delete),
                                         contentDescription = stringResource(R.string.remove_account),
                                     )
                                 }
@@ -1343,7 +1343,7 @@ private fun AccountSwitcherSheet(
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.bookmark),
+                                painter = painterResource(R.drawable.ic_ios_bookmark),
                                 contentDescription = null,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -1354,7 +1354,7 @@ private fun AccountSwitcherSheet(
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.add_circle),
+                                painter = painterResource(R.drawable.ic_ios_add_circle),
                                 contentDescription = null,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -1439,7 +1439,7 @@ private fun UpdateBannerStrip(
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
-                            painter = painterResource(R.drawable.update),
+                            painter = painterResource(R.drawable.ic_ios_update),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(22.dp),
@@ -1535,7 +1535,7 @@ private fun ExpressiveActionRow(
         },
         trailingContent = {
             Icon(
-                painter = painterResource(R.drawable.arrow_forward),
+                painter = painterResource(R.drawable.ic_ios_arrow_forward),
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint =

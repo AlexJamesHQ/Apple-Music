@@ -92,7 +92,7 @@ fun SettingsSearchPage(
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = stringResource(R.string.back_button_desc),
                         )
                     }
@@ -101,7 +101,7 @@ fun SettingsSearchPage(
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
-                                painter = painterResource(R.drawable.close),
+                                painter = painterResource(R.drawable.ic_ios_close),
                                 contentDescription = null,
                             )
                         }

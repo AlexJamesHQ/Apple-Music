@@ -76,7 +76,7 @@ fun HiddenPlaylistsScreen(navController: NavController) {
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.arrow_back),
+                            painter = painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -95,7 +95,7 @@ fun HiddenPlaylistsScreen(navController: NavController) {
                 verticalArrangement = Arrangement.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.visibility_off),
+                    painter = painterResource(R.drawable.ic_ios_visibility_off),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
@@ -193,7 +193,7 @@ private fun HiddenPlaylistCard(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         ) {
             Icon(
-                painter = painterResource(R.drawable.visibility_off),
+                painter = painterResource(R.drawable.ic_ios_visibility_off),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )

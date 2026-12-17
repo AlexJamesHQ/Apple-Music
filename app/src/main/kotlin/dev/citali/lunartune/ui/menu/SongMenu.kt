@@ -229,7 +229,7 @@ fun SongMenu(
         TextFieldDialog(
             icon = {
                 Icon(
-                    painter = painterResource(R.drawable.edit),
+                    painter = painterResource(R.drawable.ic_ios_edit),
                     contentDescription = null,
                 )
             },
@@ -307,7 +307,7 @@ fun SongMenu(
                     headlineContent = { Text(text = stringResource(R.string.already_in_playlist)) },
                     leadingContent = {
                         Image(
-                            painter = painterResource(R.drawable.close),
+                            painter = painterResource(R.drawable.ic_ios_close),
                             contentDescription = null,
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
                             modifier = Modifier.size(ListThumbnailSize),
@@ -395,7 +395,7 @@ fun SongMenu(
                     },
                 ) {
                     Icon(
-                        painter = painterResource(if (song.song.liked) R.drawable.favorite else R.drawable.favorite_border),
+                        painter = painterResource(if (song.song.liked) R.drawable.ic_ios_favorite else R.drawable.ic_ios_favorite_border),
                         tint = if (song.song.liked) MaterialTheme.colorScheme.error else LocalContentColor.current,
                         contentDescription = null,
                     )
@@ -435,7 +435,7 @@ fun SongMenu(
                         NewAction(
                             icon = {
                                 Icon(
-                                    painter = painterResource(R.drawable.radio),
+                                    painter = painterResource(R.drawable.ic_ios_radio),
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -453,7 +453,7 @@ fun SongMenu(
                     NewAction(
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.playlist_play),
+                                painter = painterResource(R.drawable.ic_ios_playlist_play),
                                 contentDescription = null,
                                 modifier = Modifier.size(28.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -470,7 +470,7 @@ fun SongMenu(
                     NewAction(
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.queue_music),
+                                painter = painterResource(R.drawable.ic_ios_queue_music),
                                 contentDescription = null,
                                 modifier = Modifier.size(28.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -501,7 +501,7 @@ fun SongMenu(
                     NewAction(
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.share),
+                                painter = painterResource(R.drawable.ic_ios_share),
                                 contentDescription = null,
                                 modifier = Modifier.size(28.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -528,7 +528,7 @@ fun SongMenu(
                     NewAction(
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.edit),
+                                painter = painterResource(R.drawable.ic_ios_edit),
                                 contentDescription = null,
                                 modifier = Modifier.size(28.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -596,9 +596,9 @@ fun SongMenu(
                                 painter =
                                     painterResource(
                                         if (song.song.inLibrary == null) {
-                                            R.drawable.library_add
+                                            R.drawable.ic_ios_library_add
                                         } else {
-                                            R.drawable.library_add_check
+                                            R.drawable.ic_ios_library_add_check
                                         },
                                     ),
                                 contentDescription = null,
@@ -636,7 +636,7 @@ fun SongMenu(
                     },
                     leadingContent = {
                         Icon(
-                            painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
+                            painter = painterResource(if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark),
                             contentDescription = null,
                         )
                     },
@@ -668,7 +668,7 @@ fun SongMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.delete),
+                                        painter = painterResource(R.drawable.ic_ios_delete),
                                         tint = MaterialTheme.colorScheme.error,
                                         contentDescription = null,
                                     )
@@ -701,7 +701,7 @@ fun SongMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.sync),
+                                        painter = painterResource(R.drawable.ic_ios_sync),
                                         contentDescription = null,
                                     )
                                 },
@@ -729,7 +729,7 @@ fun SongMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.delete),
+                                        painter = painterResource(R.drawable.ic_ios_delete),
                                         tint = MaterialTheme.colorScheme.error,
                                         contentDescription = null,
                                     )
@@ -785,7 +785,7 @@ fun SongMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.delete),
+                                        painter = painterResource(R.drawable.ic_ios_delete),
                                         tint = MaterialTheme.colorScheme.error,
                                         contentDescription = null,
                                     )
@@ -816,7 +816,7 @@ fun SongMenu(
                                         },
                                         leadingContent = {
                                             Icon(
-                                                painter = painterResource(R.drawable.offline),
+                                                painter = painterResource(R.drawable.ic_ios_offline),
                                                 tint = MaterialTheme.colorScheme.error,
                                                 contentDescription = null,
                                             )
@@ -860,7 +860,7 @@ fun SongMenu(
                                         headlineContent = { Text(text = stringResource(R.string.action_download)) },
                                         leadingContent = {
                                             Icon(
-                                                painter = painterResource(R.drawable.download),
+                                                painter = painterResource(R.drawable.ic_ios_download),
                                                 contentDescription = null,
                                             )
                                         },
@@ -892,7 +892,7 @@ fun SongMenu(
                                     headlineContent = { Text(text = stringResource(R.string.open_with_downloader)) },
                                     leadingContent = {
                                         Icon(
-                                            painter = painterResource(R.drawable.download),
+                                            painter = painterResource(R.drawable.ic_ios_download),
                                             contentDescription = null,
                                         )
                                     },
@@ -938,7 +938,7 @@ fun SongMenu(
                         headlineContent = { Text(text = stringResource(R.string.view_artist)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.artist),
+                                painter = painterResource(R.drawable.ic_ios_artist),
                                 contentDescription = null,
                             )
                         },
@@ -964,7 +964,7 @@ fun SongMenu(
                             headlineContent = { Text(text = stringResource(R.string.view_album)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.album),
+                                    painter = painterResource(R.drawable.ic_ios_album),
                                     contentDescription = null,
                                 )
                             },
@@ -990,7 +990,7 @@ fun SongMenu(
                             headlineContent = { Text(text = stringResource(R.string.refetch)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.sync),
+                                    painter = painterResource(R.drawable.ic_ios_sync),
                                     contentDescription = null,
                                     modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
                                 )
@@ -1022,7 +1022,7 @@ fun SongMenu(
                         headlineContent = { Text(text = stringResource(R.string.details)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.info),
+                                painter = painterResource(R.drawable.ic_ios_info),
                                 contentDescription = null,
                             )
                         },

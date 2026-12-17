@@ -159,7 +159,7 @@ fun PerSongSettingsDialog(
                     },
                     leadingContent = {
                         Icon(
-                            painter = painterResource(if (songStyle == null) R.drawable.done else R.drawable.settings),
+                            painter = painterResource(if (songStyle == null) R.drawable.ic_ios_done else R.drawable.ic_ios_settings),
                             contentDescription = null,
                         )
                     },
@@ -181,7 +181,7 @@ fun PerSongSettingsDialog(
                     headlineContent = { Text(text = playerDesignStyleLabel(style)) },
                     leadingContent = {
                         Icon(
-                            painter = painterResource(if (selected) R.drawable.done else R.drawable.style),
+                            painter = painterResource(if (selected) R.drawable.ic_ios_done else R.drawable.ic_ios_style),
                             contentDescription = null,
                         )
                     },
@@ -278,7 +278,7 @@ fun PerSongSettingsDialog(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         PerSongOptionCard(
-                            icon = R.drawable.style,
+                            icon = R.drawable.ic_ios_style,
                             title = stringResource(R.string.player_style_for_song),
                             state =
                                 songStyle?.let { playerDesignStyleLabel(it) }
@@ -296,7 +296,7 @@ fun PerSongSettingsDialog(
                         )
 
                         PerSongOptionCard(
-                            icon = R.drawable.image,
+                            icon = R.drawable.ic_ios_image,
                             title = stringResource(R.string.per_song_album_art),
                             state =
                                 stringResource(
@@ -325,7 +325,7 @@ fun PerSongSettingsDialog(
                                             },
                                         ) {
                                             Icon(
-                                                painter = painterResource(R.drawable.close),
+                                                painter = painterResource(R.drawable.ic_ios_close),
                                                 contentDescription = stringResource(R.string.reset),
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -333,7 +333,7 @@ fun PerSongSettingsDialog(
                                     }
                                 } else {
                                     Icon(
-                                        painter = painterResource(R.drawable.arrow_forward),
+                                        painter = painterResource(R.drawable.ic_ios_arrow_forward),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(22.dp),
@@ -343,7 +343,7 @@ fun PerSongSettingsDialog(
                         )
 
                         PerSongOptionCard(
-                            icon = R.drawable.block,
+                            icon = R.drawable.ic_ios_block,
                             title = stringResource(R.string.per_song_never_recommend),
                             state =
                                 stringResource(
@@ -364,7 +364,7 @@ fun PerSongSettingsDialog(
                         )
 
                         PerSongOptionCard(
-                            icon = R.drawable.edit,
+                            icon = R.drawable.ic_ios_edit,
                             title = stringResource(R.string.per_song_custom_tags),
                             state =
                                 if (currentTags.isEmpty()) {
@@ -379,7 +379,7 @@ fun PerSongSettingsDialog(
                             },
                             trailing = {
                                 Icon(
-                                    painter = painterResource(R.drawable.arrow_forward),
+                                    painter = painterResource(R.drawable.ic_ios_arrow_forward),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(22.dp),
@@ -435,7 +435,7 @@ private fun PerSongHeader(
                 if (thumbnailUrl.isNullOrBlank()) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         Icon(
-                            painter = painterResource(R.drawable.tune),
+                            painter = painterResource(R.drawable.ic_ios_tune),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(30.dp),
@@ -485,7 +485,7 @@ private fun PerSongHeader(
                 modifier = Modifier.size(48.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.close),
+                    painter = painterResource(R.drawable.ic_ios_close),
                     contentDescription = stringResource(R.string.close),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )

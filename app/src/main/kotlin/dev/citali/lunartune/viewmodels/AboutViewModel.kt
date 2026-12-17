@@ -333,13 +333,13 @@ class AboutViewModel
                     AboutLinkCollection.of(
                         AboutLinkUiModel(
                             id = "github",
-                            iconResId = R.drawable.github,
+                            iconResId = R.drawable.ic_ios_github,
                             labelResId = R.string.about_content_desc_github,
                             url = "https://github.com/AlexJamesHQ/LunarTune",
                         ),
                         AboutLinkUiModel(
                             id = "website",
-                            iconResId = R.drawable.website,
+                            iconResId = R.drawable.ic_ios_website,
                             labelResId = R.string.about_content_desc_website,
                             url = "https://alex-james.vercel.app",
                         ),
@@ -364,7 +364,7 @@ class AboutViewModel
                                 AboutLinkCollection.of(
                                     AboutLinkUiModel(
                                         id = "github",
-                                        iconResId = R.drawable.github,
+                                        iconResId = R.drawable.ic_ios_github,
                                         labelResId = R.string.about_content_desc_github,
                                         url = "https://github.com/cognitiveshadows03",
                                     ),

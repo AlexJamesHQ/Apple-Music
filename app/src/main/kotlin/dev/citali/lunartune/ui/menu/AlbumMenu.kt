@@ -268,7 +268,7 @@ fun AlbumMenu(
                     title = stringResource(R.string.already_in_playlist),
                     thumbnailContent = {
                         Image(
-                            painter = painterResource(R.drawable.close),
+                            painter = painterResource(R.drawable.ic_ios_close),
                             contentDescription = null,
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
                             modifier = Modifier.size(ListThumbnailSize),
@@ -355,7 +355,7 @@ fun AlbumMenu(
                 },
             ) {
                 Icon(
-                    painter = painterResource(if (album.album.bookmarkedAt != null) R.drawable.favorite else R.drawable.favorite_border),
+                    painter = painterResource(if (album.album.bookmarkedAt != null) R.drawable.ic_ios_favorite else R.drawable.ic_ios_favorite_border),
                     tint = if (album.album.bookmarkedAt != null) MaterialTheme.colorScheme.error else LocalContentColor.current,
                     contentDescription = null,
                 )
@@ -390,7 +390,7 @@ fun AlbumMenu(
                                 NewAction(
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.play),
+                                            painter = painterResource(R.drawable.ic_ios_play),
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -414,7 +414,7 @@ fun AlbumMenu(
                                 NewAction(
                                     icon = {
                                         Icon(
-                                            painter = painterResource(R.drawable.shuffle),
+                                            painter = painterResource(R.drawable.ic_ios_shuffle),
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -439,7 +439,7 @@ fun AlbumMenu(
                                     NewAction(
                                         icon = {
                                             Icon(
-                                                painter = painterResource(R.drawable.share),
+                                                painter = painterResource(R.drawable.ic_ios_share),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(28.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -479,7 +479,7 @@ fun AlbumMenu(
                         headlineContent = { Text(text = stringResource(R.string.play_next)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.playlist_play),
+                                painter = painterResource(R.drawable.ic_ios_playlist_play),
                                 contentDescription = null,
                             )
                         },
@@ -500,7 +500,7 @@ fun AlbumMenu(
                         headlineContent = { Text(text = stringResource(R.string.add_to_queue)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.queue_music),
+                                painter = painterResource(R.drawable.ic_ios_queue_music),
                                 contentDescription = null,
                             )
                         },
@@ -552,7 +552,7 @@ fun AlbumMenu(
                         },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
+                                painter = painterResource(if (isInSpeedDial) R.drawable.ic_ios_bookmark_filled else R.drawable.ic_ios_bookmark),
                                 contentDescription = null,
                             )
                         },
@@ -586,7 +586,7 @@ fun AlbumMenu(
                                 },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.offline),
+                                        painter = painterResource(R.drawable.ic_ios_offline),
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error,
                                     )
@@ -634,7 +634,7 @@ fun AlbumMenu(
                                 headlineContent = { Text(text = stringResource(R.string.action_download)) },
                                 leadingContent = {
                                     Icon(
-                                        painter = painterResource(R.drawable.download),
+                                        painter = painterResource(R.drawable.ic_ios_download),
                                         contentDescription = null,
                                     )
                                 },
@@ -671,7 +671,7 @@ fun AlbumMenu(
                         headlineContent = { Text(text = stringResource(R.string.view_artist)) },
                         leadingContent = {
                             Icon(
-                                painter = painterResource(R.drawable.artist),
+                                painter = painterResource(R.drawable.ic_ios_artist),
                                 contentDescription = null,
                             )
                         },
@@ -697,7 +697,7 @@ fun AlbumMenu(
                             headlineContent = { Text(text = stringResource(R.string.refetch)) },
                             leadingContent = {
                                 Icon(
-                                    painter = painterResource(R.drawable.sync),
+                                    painter = painterResource(R.drawable.ic_ios_sync),
                                     contentDescription = null,
                                     modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
                                 )

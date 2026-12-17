@@ -97,7 +97,7 @@ fun DiscordExperimental(navController: NavController) {
                 title = { Text(stringResource(R.string.experiment_settings)) },
                 navigationIcon = {
                     IconButton(onClick = navController::navigateUp) {
-                        Icon(painterResource(R.drawable.arrow_back), contentDescription = null)
+                        Icon(painterResource(R.drawable.ic_ios_arrow_back), contentDescription = null)
                     }
                 },
             )
@@ -116,7 +116,7 @@ fun DiscordExperimental(navController: NavController) {
                             SwitchPreference(
                                 title = { Text(stringResource(R.string.enable_translator)) },
                                 description = stringResource(R.string.enable_translator_desc),
-                                icon = { Icon(painterResource(R.drawable.translate), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_translate), null) },
                                 checked = translatorEnabled,
                                 onCheckedChange = onTranslatorEnabledChange,
                             )
@@ -125,7 +125,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = translatorEnabled) {
                             EditTextPreference(
                                 title = { Text(stringResource(R.string.context_info)) },
-                                icon = { Icon(painterResource(R.drawable.translate), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_translate), null) },
                                 value = translatorContexts,
                                 onValueChange = onTranslatorContextsChange,
                                 isInputValid = { true },
@@ -135,7 +135,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = translatorEnabled) {
                             ListPreference(
                                 title = { Text(stringResource(R.string.target_language)) },
-                                icon = { Icon(painterResource(R.drawable.translate), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_translate), null) },
                                 selectedValue = translatorTargetLang,
                                 values = languageCodes,
                                 valueText = { code -> languageNamesByCode[code] ?: code },
@@ -151,7 +151,7 @@ fun DiscordExperimental(navController: NavController) {
                             SwitchPreference(
                                 title = { Text(stringResource(R.string.show_button)) },
                                 description = stringResource(R.string.show_button1_description),
-                                icon = { Icon(painterResource(R.drawable.buttons), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                                 checked = button1Enabled,
                                 onCheckedChange = onButton1EnabledChange,
                             )
@@ -160,7 +160,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = button1Enabled) {
                             ListPreference(
                                 title = { Text(stringResource(R.string.discord_activity_button_1_url)) },
-                                icon = { Icon(painterResource(R.drawable.link), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
                                 selectedValue = button1UrlSource,
                                 values = DiscordExperimentalButtonUrlOptions,
                                 valueText = { discordExperimentalButtonUrlSourceLabel(it) },
@@ -171,7 +171,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = button1Enabled) {
                             EditTextPreference(
                                 title = { Text(stringResource(R.string.discord_activity_button1_label)) },
-                                icon = { Icon(painterResource(R.drawable.buttons), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                                 value = button1Label,
                                 onValueChange = onButton1LabelChange,
                                 isInputValid = { true },
@@ -181,7 +181,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = button1Enabled && button1UrlSource == "custom") {
                             EditTextPreference(
                                 title = { Text(stringResource(R.string.discord_activity_button1_url)) },
-                                icon = { Icon(painterResource(R.drawable.link), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
                                 value = button1CustomUrl,
                                 onValueChange = onButton1CustomUrlChange,
                                 isInputValid = { true },
@@ -192,7 +192,7 @@ fun DiscordExperimental(navController: NavController) {
                             SwitchPreference(
                                 title = { Text(stringResource(R.string.show_button)) },
                                 description = stringResource(R.string.show_button2_description),
-                                icon = { Icon(painterResource(R.drawable.buttons), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                                 checked = button2Enabled,
                                 onCheckedChange = onButton2EnabledChange,
                             )
@@ -201,7 +201,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = button2Enabled) {
                             ListPreference(
                                 title = { Text(stringResource(R.string.discord_activity_button_2_url)) },
-                                icon = { Icon(painterResource(R.drawable.link), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
                                 selectedValue = button2UrlSource,
                                 values = DiscordExperimentalButtonUrlOptions,
                                 valueText = { discordExperimentalButtonUrlSourceLabel(it) },
@@ -212,7 +212,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = button2Enabled) {
                             EditTextPreference(
                                 title = { Text(stringResource(R.string.discord_activity_button2_label)) },
-                                icon = { Icon(painterResource(R.drawable.buttons), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_buttons), null) },
                                 value = button2Label,
                                 onValueChange = onButton2LabelChange,
                                 isInputValid = { true },
@@ -222,7 +222,7 @@ fun DiscordExperimental(navController: NavController) {
                         item(visible = button2Enabled && button2UrlSource == "custom") {
                             EditTextPreference(
                                 title = { Text(stringResource(R.string.discord_activity_button2_url)) },
-                                icon = { Icon(painterResource(R.drawable.link), null) },
+                                icon = { Icon(painterResource(R.drawable.ic_ios_link), null) },
                                 value = button2CustomUrl,
                                 onValueChange = onButton2CustomUrlChange,
                                 isInputValid = { true },

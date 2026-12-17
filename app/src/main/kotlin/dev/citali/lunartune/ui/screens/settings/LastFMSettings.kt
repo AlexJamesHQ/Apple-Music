@@ -97,7 +97,7 @@ fun LastFMSettings(
                         onLongClick = navController::backToMain,
                     ) {
                         Icon(
-                            painterResource(R.drawable.arrow_back),
+                            painterResource(R.drawable.ic_ios_arrow_back),
                             contentDescription = null,
                         )
                     }
@@ -288,7 +288,7 @@ private fun LastFmSettingsSuccess(
             PreferenceEntry(
                 title = { Text(stringResource(R.string.lastfm_service_provider)) },
                 description = "$providerName\n$endpointDescription",
-                icon = { Icon(painterResource(R.drawable.token), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                 onClick = onOpenServiceEditor,
             )
         }
@@ -302,7 +302,7 @@ private fun LastFmSettingsSuccess(
                     } else {
                         stringResource(R.string.lastfm_api_credentials_custom)
                     },
-                icon = { Icon(painterResource(R.drawable.token), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                 onClick = onOpenServiceEditor,
             )
         }
@@ -318,7 +318,7 @@ private fun LastFmSettingsSuccess(
                     )
                 },
                 description = null,
-                icon = { Icon(painterResource(R.drawable.token), null) },
+                icon = { Icon(painterResource(R.drawable.ic_ios_token), null) },
                 trailingContent = {
                     if (model.isLoggedIn) {
                         OutlinedButton(onClick = onLogout, shapes = ButtonDefaults.shapes()) {
