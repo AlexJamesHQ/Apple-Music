@@ -111,12 +111,13 @@ private fun readConnectionKind(context: Context): ConnectionKind {
 }
 
 /**
- * The header's connection stamp: an open ring with the live connection glyph inside it and
- * three state dots sitting in its gap.
+ * The header's connection stamp, drawn the way the iPhone Duo status indicator is: one open
+ * ring, the live connection glyph sitting in the middle of it, and the state dots in a row
+ * *under* the circle rather than inside it.
  *
- * The dots arrive the way the iPhone's status glyphs do: they show up white, a single band of
- * light sweeps once around the ring, and only then do the dots that have something to say take
- * their colour. A dot with nothing to report simply stays white.
+ * The dots arrive the way that icon's do: they show up white, a band of light sweeps twice
+ * around the ring, and only then do the dots that have something to say take their colour. A
+ * dot with nothing to report simply stays white.
  *
  * Ring, glyph and dots are all drawn from one canvas at one scale, so growing `size` grows the
  * whole stamp - nothing shrinks into a corner the way a fixed-size icon does.
@@ -171,9 +172,9 @@ fun ConnectionStatusRing(
 
     Canvas(modifier = modifier.size(size)) {
         val unit = this.size.minDimension
-        val stroke = unit * 0.055f
-        val center = Offset(unit * 0.5f, unit * 0.47f)
-        val radius = unit * 0.42f
+        val stroke = unit * 0.062f
+        val center = Offset(unit * 0.5f, unit * 0.44f)
+        val radius = unit * 0.35f
         val ringBox = Offset(center.x - radius, center.y - radius)
         val ringSize = Size(radius * 2f, radius * 2f)
 
@@ -185,8 +186,8 @@ fun ConnectionStatusRing(
         // The ring, open at the bottom: 76 degrees of air where the dots live.
         drawArc(
             color = ink.copy(alpha = 0.40f + 0.60f * sweep),
-            startAngle = 128f,
-            sweepAngle = 284f,
+            startAngle = 133f,
+            sweepAngle = 274f,
             useCenter = false,
             topLeft = ringBox,
             size = ringSize,
@@ -197,7 +198,7 @@ fun ConnectionStatusRing(
             rotate(degrees = 720f * sweep, pivot = center) {
                 drawArc(
                     color = lerp(IosBlue, ink, sweep).copy(alpha = 1f - 0.85f * sweep),
-                    startAngle = 128f,
+                    startAngle = 133f,
                     sweepAngle = 78f,
                     useCenter = false,
                     topLeft = ringBox,
@@ -207,8 +208,8 @@ fun ConnectionStatusRing(
             }
         }
 
-        val glyphBase = center.y + unit * 0.04f
-        val glyphStroke = unit * 0.075f
+        val glyphBase = center.y + unit * 0.10f
+        val glyphStroke = unit * 0.062f
         when (kind) {
             ConnectionKind.WIFI -> drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
             ConnectionKind.CELLULAR -> drawBars(ink, center.x, glyphBase, unit)
@@ -216,18 +217,19 @@ fun ConnectionStatusRing(
                 drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
                 drawLine(
                     color = ink,
-                    start = Offset(center.x - unit * 0.21f, glyphBase - unit * 0.25f),
-                    end = Offset(center.x + unit * 0.21f, glyphBase + unit * 0.03f),
+                    start = Offset(center.x - unit * 0.19f, glyphBase - unit * 0.21f),
+                    end = Offset(center.x + unit * 0.19f, glyphBase + unit * 0.02f),
                     strokeWidth = glyphStroke,
                     cap = StrokeCap.Round,
                 )
             }
         }
 
-        // Three dots in the gap, white first, then coloured one after another.
-        val dotRadius = unit * 0.058f
-        val dotGap = unit * 0.125f
-        val dotY = center.y + unit * 0.255f
+        // Three dots under the ring - the iPhone Duo stamp puts its signal dots below the
+        // circle, not inside it. White first, then coloured one after another.
+        val dotRadius = unit * 0.052f
+        val dotGap = unit * 0.135f
+        val dotY = unit * 0.90f
         dots.forEachIndexed { index, (color, active, alpha) ->
             val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
             val paint = if (active) lerp(Color.White, color, step) else Color.White
@@ -250,7 +252,7 @@ private fun DrawScope.drawWifi(
     unit: Float,
     stroke: Float,
 ) {
-    val radii = floatArrayOf(unit * 0.245f, unit * 0.135f)
+    val radii = floatArrayOf(unit * 0.200f, unit * 0.110f)
     radii.forEach { r ->
         drawArc(
             color = color,
@@ -273,7 +275,7 @@ private fun DrawScope.drawBars(
     unit: Float,
 ) {
     val barWidth = unit * 0.085f
-    val heights = floatArrayOf(unit * 0.14f, unit * 0.21f, unit * 0.28f)
+    val heights = floatArrayOf(unit * 0.12f, unit * 0.19f, unit * 0.26f)
     val spacing = unit * 0.135f
     heights.forEachIndexed { index, h ->
         val left = cx - barWidth / 2f + (index - 1) * spacing
