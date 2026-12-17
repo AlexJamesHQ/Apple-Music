@@ -960,6 +960,8 @@
     <string name="view_changelog">View Changelog</string>
     <string name="check_for_update">Check for Update</string>
     <string name="error_loading_changelog">Error loading changelog</string>
+    <string name="changelog_offline_notice">GitHub could not be reached, so here are the latest commits instead.</string>
+    <string name="update_check_failed_body">GitHub could not be reached. It limits how often the same address may ask, so this usually clears up within a few minutes - try again, or open the releases page on GitHub.</string>
     <string name="no_releases">No releases found</string>
     <string name="update_notification_channel_name">App Updates</string>
     <string name="update_notification_channel_desc">Notifications for new app updates</string>

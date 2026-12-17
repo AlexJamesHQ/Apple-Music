@@ -302,8 +302,11 @@ fun UpdateScreen(
                                 updateSheetState.show(updateSheetContent)
                             }
                         }.onFailure { error ->
-                            updateSheetError = error.message ?: context.getString(R.string.error_unknown)
+                            // The raw exception ("Failed to fetch releases: HTTP 403") is noise
+                            // for a user; GitHub rate-limits per address and phones share them.
+                            updateSheetError = context.getString(R.string.update_check_failed_body)
                             showUpdateErrorDialog = true
+                            dev.citali.lunartune.utils.reportException(error)
                         }
                 }
         }
@@ -750,7 +753,7 @@ fun UpdateScreen(
             },
             title = {
                 Text(
-                    text = stringResource(R.string.error_loading_changelog),
+                    text = stringResource(R.string.header_status_update_check_failed),
                     style = MaterialTheme.typography.headlineSmall,
                 )
             },

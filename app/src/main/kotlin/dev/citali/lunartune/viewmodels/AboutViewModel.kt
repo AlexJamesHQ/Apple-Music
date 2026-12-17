@@ -376,6 +376,13 @@ class AboutViewModel
                         ),
                         TeamMember(
                             avatarUrl = "",
+                            name = ForkBaseName,
+                            positionResId = R.string.about_position_lunartune_base,
+                            profileUrl = ForkBaseUrl,
+                            links = AboutLinkCollection.Empty,
+                        ),
+                        TeamMember(
+                            avatarUrl = "",
                             name = UpstreamProjectName,
                             positionResId = R.string.about_position_original,
                             profileUrl = UpstreamProjectUrl,
@@ -429,6 +436,11 @@ class AboutViewModel
             const val UpstreamProjectName: String = "ArchiveTune"
 
             const val UpstreamProjectUrl: String = "https://github.com/rukamori/ArchiveTune"
+
+            /** The LunarTune fork this one descends from. */
+            const val ForkBaseName: String = "cognitiveshadows03"
+
+            const val ForkBaseUrl: String = "https://github.com/cognitiveshadows03"
 
             /** Optional profile link for the lead developer row; null hides the link. */
             val OwnerProfileUrl: String? = Owner.ProfileUrl

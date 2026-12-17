@@ -72,6 +72,10 @@ fun ChangelogScreen(
                 }
             }.onFailure { e ->
                 if (releases.isEmpty()) {
+                    // GitHub is rate-limited per IP and phones share carrier addresses, so a
+                    // failed fetch is routine. Fall back to the commit list rather than showing
+                    // an empty screen with an error on it.
+                    commits = Updater.getCommitHistory(count = 20).getOrDefault(emptyList())
                     error = e.message
                 }
             }
@@ -140,6 +144,27 @@ fun ChangelogScreen(
                     CircularWavyProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
                     )
+                }
+
+                error != null && releases.isEmpty() && commits.isNotEmpty() -> {
+                    LazyColumn(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item { Spacer(modifier = Modifier.height(8.dp)) }
+                        item {
+                            Text(
+                                text = stringResource(R.string.changelog_offline_notice),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        item { RecentCommitsCard(commits = commits) }
+                        item { Spacer(modifier = Modifier.height(SettingsDimensions.ScreenBottomPadding)) }
+                    }
                 }
 
                 error != null && releases.isEmpty() -> {
