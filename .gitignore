@@ -117,3 +117,8 @@ core.*
 /android_resource_cleaner.py
 # Baseline Profile output written by the opt-in :benchmark module
 benchmark/src/main/generated/
+
+# Signing material must never be committed - supply it as a GitHub secret instead.
+*.jks
+*.keystore
+app/keystore/

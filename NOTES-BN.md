@@ -163,3 +163,15 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 - নতুন drawable: `ic_ios_volume_up` (volume-high), `ic_ios_volume_off` / `ic_ios_volume_mute` (volume-mute),
   `ic_ios_volume_down` (volume-low), `ic_ios_volume_medium` (volume-medium) — পরে দরকার হলে তৈরি
 - তুলনা: `tools/ios-icons/volume-preview.png`, সব আইকনের শিট: `tools/ios-icons/preview.html`
+
+## ১১. GitHub Actions: push → APK → public release (স্বয়ংক্রিয়)
+
+- `.github/workflows/build.yml` **সম্পূর্ণ নতুন** — upstream-এর Telegram/Discord/reproducibility/
+  iconpack-pin/notify workflows সব সরানো (তারা secret ছাড়া fail করত)।
+- matrix: `gms-mobile-universal`, `gms-mobile-arm64`, `gms-mobile-armeabi`,
+  `gms-tv-universal`, `foss-mobile-universal`
+- signing: Gradle নিজেই করে — `app/keystore/release.keystore` + `STORE_PASSWORD`/`KEY_ALIAS`/`KEY_PASSWORD`
+- `main` push → **nightly** pre-release · `v*` tag → **stable** release (APK নাম আপডেটারের সাথে মিলিয়ে)
+- committ করা keystore (`Koiverse.jks`, `Koiverse.jks.base64`, `persistent-debug.keystore`) সরানো,
+  `.gitignore`-এ `*.jks` / `*.keystore` / `app/keystore/` যোগ
+- নতুন signing key: `~/LunarTune-signing/` (রিপোর বাইরে) — বিস্তারিত `SETUP-GITHUB.md`-তে
