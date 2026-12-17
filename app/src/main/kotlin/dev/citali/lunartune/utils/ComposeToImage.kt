@@ -696,7 +696,7 @@ object ComposeToImage {
         val markInkWidth = logoSize * MarkInkWidthRatio
 
         val brand =
-            context.getDrawable(R.drawable.lunartune_mark)?.toBitmap(logoSize, logoSize)
+            context.getDrawable(R.drawable.apple_logo)?.toBitmap(logoSize, logoSize)
                 ?: context.getDrawable(R.drawable.small_icon)?.toBitmap(logoSize, logoSize)
 
         val appName = context.getString(R.string.app_name)
@@ -745,9 +745,9 @@ object ComposeToImage {
     /**
      * Ink width of the brand mark relative to its height. The drawable is fitted
      * by height into a square box, so this is the fraction of that box the ink
-     * actually covers: the mark is 485x515.
+     * actually covers: the Apple mark's viewport is 814x1000.
      */
-    private const val MarkInkWidthRatio = 485f / 515f
+    private const val MarkInkWidthRatio = 814f / 1000f
 
     /** Story/portrait card geometry: 9:16 and nothing else. */
     private const val PlayerCardWidth = 1080

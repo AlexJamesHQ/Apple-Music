@@ -231,9 +231,11 @@ fun ConnectionStatusRing(
 
         // Three dots under the ring - the iPhone Duo stamp puts its signal dots below the
         // circle, not inside it. White first, then coloured one after another.
-        val dotRadius = unit * 0.055f
-        val dotGap = unit * 0.135f
-        val dotY = unit * 0.915f
+        // Tight trio, the way the Duo icon packs its signal dots: the gap between two dots
+        // is about a seventh of their diameter, so they read as one cluster instead of a row.
+        val dotRadius = unit * 0.058f
+        val dotGap = unit * 0.132f
+        val dotY = unit * 0.905f
         dots.forEachIndexed { index, (color, active, alpha) ->
             val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
             val paint = if (active) lerp(Color.White, color, step) else Color.White
