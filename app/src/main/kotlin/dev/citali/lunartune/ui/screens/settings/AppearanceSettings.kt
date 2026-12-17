@@ -299,7 +299,7 @@ fun AppearanceSettings(navController: NavController) {
     val (showLibraryCardMyTop, onShowLibraryCardMyTopChange) =
         rememberPreference(ShowLibraryCardMyTopKey, defaultValue = true)
     val (showLibraryCardWatermarks, onShowLibraryCardWatermarksChange) =
-        rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = true)
+        rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = false)
     val (showHomeCategoryChips, onShowHomeCategoryChipsChange) =
         rememberPreference(
             ShowHomeCategoryChipsKey,

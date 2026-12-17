@@ -1194,7 +1194,7 @@ private fun MostPlayedAlbumSpotlightCard(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = true)
+    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = false)
     val primaryColor = MaterialTheme.colorScheme.primary
     val isDark =
         MaterialTheme.colorScheme.surface.let {
@@ -1389,7 +1389,7 @@ fun ShortcutCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = true)
+    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = false)
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.96f else 1.0f,
