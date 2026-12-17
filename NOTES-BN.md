@@ -82,3 +82,37 @@ cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://gith
 
 **যা ইচ্ছাকৃতভাবে বদলাইনি:** Settings → Developer Options-এর *Update channel* (stable/canary) সেটিংটা রেখে দিয়েছি —
 এটা কোডের updater-এর সাথে জড়ানো, সরালে আপডেট চেক ভাঙতে পারে। বললে ওটাও সরিয়ে দেবো।
+
+## ৭. "Recent Commits" ও রিপো আপনার নামে (commit `73d62be`)
+
+**১. কমিটের লেখক এখন আপনি।** ৬টা কমিটেরই author + committer:
+`ΛLΞX JΛMΞS ᗪEV <169815417+AlexJamesHQ@users.noreply.github.com>` — GitHub-এ পুশ করলে কমিটগুলো
+আপনার প্রোফাইলে (সবুজ বর্গে) দেখাবে, "LunarTune <you@example.com>" নামে নয়।
+
+**২. অ্যাপের ভেতরের ডেটাও আপনার রিপো থেকে আসবে:**
+
+| জায়গা | কী বদলেছে |
+|---|---|
+| `UpdateScreen.kt` + `Updater.kt` → **Recent commits** | `api.github.com/repos/AlexJamesHQ/LunarTune/commits`, nightly/canary + release চেকও একই রিপো |
+| `AboutAttributionRepository.kt` | contributors/attribution commits API → `AlexJamesHQ/LunarTune` |
+| `AboutContributorsRepository.kt` | `GitHubOwner = "AlexJamesHQ"` |
+| Discord RPC icons, Star dialog, onboarding, Together endpoint, lrc.red project URL | সব `AlexJamesHQ/LunarTune` |
+| `website/index.html`, `README.md`, `README_JA.md`, `PRIVACY.md`, issue templates | সব লিংক/ব্যাজ |
+| `.github/FUNDING.yml` | শুধু `AlexJamesHQ` (upstream-এর ko-fi/donate সরানো) |
+
+**৩. যা ইচ্ছাকৃতভাবে অপরিবর্তিত:** ৬২৫টা `.kt` ফাইলের মাথার `© cognitiveshadows03 — github.com/cognitiveshadows03`
+নোটিশ (GPL §4–5 অনুযায়ী মোছা যায় না) — ওগুলো ফাংশনাল লিংক নয়, কপিরাইট নোটিশ।
+
+**৪. remote:** `origin = https://github.com/AlexJamesHQ/LunarTune.git` (সেট করা আছে, পুশ করা হয়নি)।
+
+### ⚠️ পুশ করার আগে দুটো সতর্কতা
+
+1. **`AlexJamesHQ/LunarTune` রিপোতে এখন অন্য প্রজেক্ট আছে** (Vite/React ওয়েবসাইট — `App.tsx`, `package.json`, `src/`)।
+   সরাসরি `git push` করলে rejected হবে; `--force` দিলে ওই ওয়েব প্রজেক্ট মুছে যাবে। নিরাপদ পথ:
+   ```bash
+   cd ~/LunarTune
+   git remote set-url origin https://github.com/AlexJamesHQ/LunarTune-Android.git   # নতুন খালি রিপো
+   git push -u origin main
+   ```
+2. **`AlexJamesHQ/canary` রিপো নেই** (404) — canary/nightly আপডেট চ্যানেল চালু রাখলে ওই রিপো বানাতে হবে,
+   নয়তো Developer Options থেকে চ্যানেলটা বন্ধ/সরিয়ে দিতে হবে।
