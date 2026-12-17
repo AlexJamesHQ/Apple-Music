@@ -2097,31 +2097,19 @@ class MainActivity : FragmentActivity() {
                                                     ),
                                                 title = {
                                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        // app icon. The mark is a full-bleed asset — its
-                                                        // ink runs to the edge of the canvas — so the box it
-                                                        // is drawn in is the size it reads at, and at 35dp it
-                                                        // outweighed the title beside it.
-                                                        // Original Apple mark: 814x1000, so the box follows
-                                                        // the glyph's own ratio instead of a square.
+                                                        // Just the Apple mark beside the name: 814x1000, so the
+                                                        // box follows the glyph's own ratio instead of a square.
                                                         Icon(
                                                             painter = painterResource(R.drawable.apple_logo),
                                                             contentDescription = null,
                                                             modifier =
                                                                 Modifier
-                                                                    .width(18.dp)
-                                                                    .height(22.dp),
+                                                                    .width(20.dp)
+                                                                    .height(24.dp),
                                                         )
-                                                        Spacer(modifier = Modifier.width(6.dp))
-                                                        Image(
-                                                            painter = painterResource(R.drawable.about_appbar),
-                                                            contentDescription = null,
-                                                            modifier =
-                                                                Modifier
-                                                                    .size(28.dp)
-                                                                    .padding(end = 7.dp),
-                                                        )
+                                                        Spacer(modifier = Modifier.width(9.dp))
                                                         Text(
-                                                            text = stringResource(R.string.home_title),
+                                                            text = stringResource(R.string.app_name),
                                                             style =
                                                                 MaterialTheme.typography.titleLarge.copy(
                                                                     fontWeight = FontWeight.Bold,

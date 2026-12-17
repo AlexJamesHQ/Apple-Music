@@ -1362,7 +1362,6 @@
     <string name="remote_modules_remove">Remove</string>
     <string name="remote_modules_remove_title">Remove %1$s?</string>
     <string name="remote_modules_remove_body">It leaves your sources and the settings it stored are deleted. You can install it again at any time.</string>
-    <string name="home_title">LunarTune</string>
     <string name="connection_status_wifi">Wi-Fi connected</string>
     <string name="connection_status_cellular">Mobile data connected</string>
     <string name="connection_status_offline">Offline</string>
