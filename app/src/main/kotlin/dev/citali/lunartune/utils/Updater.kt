@@ -328,10 +328,17 @@ object Updater {
             val assets = item.optJSONArray("assets")
             val assetDownloadUrl =
                 assets?.let { releaseAssets ->
-                    (0 until releaseAssets.length())
-                        .asSequence()
-                        .mapNotNull(releaseAssets::optJSONObject)
-                        .firstOrNull { asset -> asset.optString("name").endsWith(expectedArtifactSuffix) }
+                    val apkObjects =
+                        (0 until releaseAssets.length())
+                            .asSequence()
+                            .mapNotNull(releaseAssets::optJSONObject)
+                            // The release asset is called AppleMusic.apk now, so the exact
+                            // per-device suffix is only a preference; any APK will do.
+                            .filter { asset -> asset.optString("name").endsWith(".apk", ignoreCase = true) }
+                            .toList()
+                    val preferred = apkObjects.firstOrNull { it.optString("name").endsWith(expectedArtifactSuffix) }
+                    listOfNotNull(preferred).plus(apkObjects)
+                        .firstOrNull()
                         ?.optString("browser_download_url")
                         ?.takeIf { it.isNotBlank() }
                 }
@@ -457,40 +464,92 @@ object Updater {
                 return@runCatchingCancellable emptyList()
             }
 
-            val response =
-                client
-                    .get("https://api.github.com/repos/AlexJamesHQ/LunarTune-main/commits?sha=$branch&per_page=$count")
-                    .bodyAsText()
-            val jsonArray = JSONArray(response)
-            val commits = mutableListOf<GitCommit>()
-            for (i in 0 until jsonArray.length()) {
-                val commitObj = jsonArray.getJSONObject(i)
-                val commit = commitObj.getJSONObject("commit")
-                val authorObj = commit.optJSONObject("author")
-                val githubAuthorObj = commitObj.optJSONObject("author")
-                val authorName = authorObj?.optString("name", "Unknown") ?: "Unknown"
-                // Commits pushed before the account change carry a noreply address that GitHub
-                // still links to an older, unrelated profile, so the row showed a stranger's
-                // picture. The author name is ours, so the owner's portrait wins in that case.
-                val authorAvatarUrl =
-                    if (authorName == Owner.Name) {
-                        Owner.AvatarUrl
-                    } else {
-                        githubAuthorObj?.optString("avatar_url")?.takeIf { it.isNotBlank() }
+            // The commits API is rate-limited per address, and phones share carrier
+            // addresses, so a refusal is routine. The Atom feed GitHub serves for the web
+            // view of the branch has no such limit, so the list is never left empty.
+            val fromApi =
+                runCatching {
+                    val response =
+                        client
+                            .get("https://api.github.com/repos/AlexJamesHQ/LunarTune-main/commits?sha=$branch&per_page=$count")
+                            .bodyAsText()
+                    val jsonArray = JSONArray(response)
+                    val commits = mutableListOf<GitCommit>()
+                    for (i in 0 until jsonArray.length()) {
+                        val commitObj = jsonArray.getJSONObject(i)
+                        val commit = commitObj.getJSONObject("commit")
+                        val authorObj = commit.optJSONObject("author")
+                        val githubAuthorObj = commitObj.optJSONObject("author")
+                        val authorName = authorObj?.optString("name", "Unknown") ?: "Unknown"
+                        // Commits pushed before the account change carry a noreply address
+                        // that GitHub links to an older, unrelated profile, so the row would
+                        // show a stranger's picture. The author name is ours, so the owner's
+                        // portrait wins in that case.
+                        val authorAvatarUrl =
+                            if (authorName == Owner.Name) {
+                                Owner.AvatarUrl
+                            } else {
+                                githubAuthorObj?.optString("avatar_url")?.takeIf { it.isNotBlank() }
+                            }
+                        commits.add(
+                            GitCommit(
+                                sha = commitObj.optString("sha", "").take(7),
+                                message = commit.optString("message", "").lines().firstOrNull() ?: "",
+                                author = authorName,
+                                date = authorObj?.optString("date", "") ?: "",
+                                url = commitObj.optString("html_url", ""),
+                                authorAvatarUrl = authorAvatarUrl,
+                            ),
+                        )
                     }
-                commits.add(
-                    GitCommit(
-                        sha = commitObj.optString("sha", "").take(7),
-                        message = commit.optString("message", "").lines().firstOrNull() ?: "",
-                        author = authorName,
-                        date = authorObj?.optString("date", "") ?: "",
-                        url = commitObj.optString("html_url", ""),
-                        authorAvatarUrl = authorAvatarUrl,
-                    ),
-                )
+                    commits
+                }.getOrNull()
+
+            if (!fromApi.isNullOrEmpty()) {
+                fromApi
+            } else {
+                fetchCommitFeed(branch = branch, count = count)
             }
-            commits
         }
+
+    /**
+     * Reads the Atom feed behind the repository's commit page. Same commits, no API quota.
+     *
+     * Every entry in this repository is ours, and the feed carries the old noreply login in
+     * its author block, so the portrait is the owner's rather than whatever the login maps to.
+     */
+    private suspend fun fetchCommitFeed(
+        branch: String,
+        count: Int,
+    ): List<GitCommit> {
+        val xml =
+            client
+                .get("${Owner.RepositoryUrl}/commits/$branch.atom")
+                .bodyAsText()
+        val entries = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL).findAll(xml)
+            .map { it.groupValues[1] }
+            .take(count)
+        return entries.mapNotNull { entry ->
+            val sha =
+                Regex("<id>[^<]*Grit::Commit/([0-9a-f]{7,40})</id>").find(entry)
+                    ?.groupValues?.get(1)?.take(7) ?: return@mapNotNull null
+            val message =
+                Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(entry)
+                    ?.groupValues?.get(1)?.trim()?.lines()?.firstOrNull().orEmpty()
+            val date = Regex("<updated>(.*?)</updated>").find(entry)?.groupValues?.get(1).orEmpty()
+            val url =
+                Regex("<link[^>]*rel=\"alternate\"[^>]*href=\"([^\"]+)\"").find(entry)
+                    ?.groupValues?.get(1).orEmpty()
+            GitCommit(
+                sha = sha,
+                message = message,
+                author = Owner.Name,
+                date = date,
+                url = url,
+                authorAvatarUrl = Owner.AvatarUrl,
+            )
+        }.toList()
+    }
 
     fun getLatestDownloadUrl(): String {
         if (!isUpdaterDistribution) {

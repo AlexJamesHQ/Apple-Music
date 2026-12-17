@@ -39,8 +39,6 @@ jobs:
         include:
           - variant: gms-mobile-universal
             task: assembleGmsMobileUniversalRelease
-          - variant: foss-mobile-universal
-            task: assembleFossMobileUniversalRelease
 
     steps:
       - uses: actions/checkout@v7
@@ -109,7 +107,7 @@ jobs:
             find app/build/outputs -name '*.apk' || true
             exit 1
           fi
-          cp "$apk" "dist/AppleMusic-${{ steps.version.outputs.value }}-${{ matrix.variant }}-release.apk"
+          cp "$apk" "dist/AppleMusic.apk"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
@@ -168,9 +166,7 @@ jobs:
           set -euo pipefail
           cd dist
           if [ "$MODE" = "nightly" ]; then
-            for f in *-release.apk; do
-              mv "$f" "${f%-release.apk}-nightly.apk"
-            done
+            mv AppleMusic.apk AppleMusic-nightly.apk
           fi
           echo "Assets:"; ls -1
           ls -l
