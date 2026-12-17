@@ -56,7 +56,10 @@ object Updater {
     private const val ArtifactBaseName = "LunarTune"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
-    /** The one repository this build ships from. Nothing else may offer an update. */
+    /**
+     * The one repository this build ships from. Nothing else may offer an update.
+     * Keep in sync with [dev.citali.lunartune.about.Owner.RepositoryUrl].
+     */
     private const val OwnRepositoryUrl = "https://github.com/AlexJamesHQ/LunarTune-main"
     private const val StableReleaseBaseUrl = "$OwnRepositoryUrl/releases"
     private const val CanaryReleaseBaseUrl =

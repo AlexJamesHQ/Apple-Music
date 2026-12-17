@@ -7,6 +7,7 @@
 
 package dev.citali.lunartune.appicon
 
+import dev.citali.lunartune.about.Owner
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -220,8 +221,8 @@ class AppIconRepository
             const val KeqingIconName = "Keqing"
 
             /** Shown under every app icon row instead of the upstream pack author. */
-            const val OwnerName = "ΛLΞX JΛMΞS ᗪEV"
-            const val OwnerUrl = "https://github.com/AlexJamesHQ"
+            val OwnerName: String = Owner.Name
+            val OwnerUrl: String = Owner.ProfileUrl
             const val DefaultIconId = "default"
         }
     }

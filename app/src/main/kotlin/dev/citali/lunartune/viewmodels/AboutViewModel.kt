@@ -7,6 +7,7 @@
 
 package dev.citali.lunartune.viewmodels
 
+import dev.citali.lunartune.about.Owner
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
@@ -346,7 +347,7 @@ class AboutViewModel
                     ),
                 leadDeveloper =
                     TeamMember(
-                        avatarUrl = "https://avatars.githubusercontent.com/u/169815417?v=4",
+                        avatarUrl = Owner.AvatarUrl,
                         name = OwnerDisplayName,
                         positionResId = R.string.about_position_lead_dev,
                         profileUrl = OwnerProfileUrl,
@@ -396,13 +397,14 @@ class AboutViewModel
              * Shown as "Lead Developer" on the About screen. Single source of truth: edit it
              * here (or run tools/set-owner.sh "Your Name") and the whole screen follows.
              */
-            const val OwnerDisplayName = "ΛLΞX JΛMΞS ᗪEV"
+            val OwnerDisplayName: String = Owner.Name
 
             /** Optional profile link for the lead developer row; null hides the link. */
-            val OwnerProfileUrl: String? = "https://github.com/AlexJamesHQ"
+            val OwnerProfileUrl: String? = Owner.ProfileUrl
 
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
-            const val ContributorsReadMoreUrl = "https://github.com/AlexJamesHQ/LunarTune-main/graphs/contributors"
+            val ContributorsReadMoreUrl: String =
+                "${Owner.RepositoryUrl}/graphs/contributors"
         }
     }
