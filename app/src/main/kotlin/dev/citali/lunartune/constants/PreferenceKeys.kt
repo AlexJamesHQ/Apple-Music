@@ -1111,4 +1111,5 @@ fun PlayerButtonsStyleKeyFor(designStyle: String) =
 
 fun PlayerBackgroundStyleKeyFor(designStyle: String) =
     stringPreferencesKey("playerBackgroundStyle_$designStyle")
-
+val SleepTimerFinishSongKey = booleanPreferencesKey("sleepTimerFinishSong")
+val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")

@@ -105,6 +105,7 @@ import dev.citali.lunartune.constants.SpeedDialSongIdsKey
 import dev.citali.lunartune.models.MediaMetadata
 import dev.citali.lunartune.playback.CanvasArtworkRefetchResult
 import dev.citali.lunartune.playback.ExoDownloadService
+import dev.citali.lunartune.ui.player.SleepTimerBottomSheet
 import dev.citali.lunartune.ui.component.BottomSheetState
 import dev.citali.lunartune.ui.component.ListDialog
 import dev.citali.lunartune.ui.component.MenuSurfaceSection
@@ -341,78 +342,20 @@ fun PlayerMenu(
     }
 
     if (showSleepTimerDialog) {
-        AlertDialog(
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-            onDismissRequest = { showSleepTimerDialog = false },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.bedtime),
-                    contentDescription = null,
+        // The ArchiveTune sleep-timer sheet: dial + presets + finish-song / fade-out
+        // switches, so the duration is set right here instead of a bare slider.
+        SleepTimerBottomSheet(
+            value = sleepTimerValue,
+            onValueChange = { sleepTimerValue = it },
+            onDismiss = { showSleepTimerDialog = false },
+            onStart = { minutes, finishCurrentSong, fadeOut ->
+                playerConnection.service.sleepTimer.start(
+                    minutes = minutes,
+                    finishCurrentSong = finishCurrentSong,
+                    fadeOut = fadeOut,
                 )
-            },
-            title = { Text(stringResource(R.string.sleep_timer)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showSleepTimerDialog = false
-                        playerConnection.service.sleepTimer.start(sleepTimerValue.roundToInt())
-                        onDismiss()
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showSleepTimerDialog = false },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text =
-                            pluralStringResource(
-                                R.plurals.minute,
-                                sleepTimerValue.roundToInt(),
-                                sleepTimerValue.roundToInt(),
-                            ),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-
-                    Slider(
-                        value = sleepTimerValue,
-                        onValueChange = { sleepTimerValue = it },
-                        valueRange = 5f..120f,
-                        steps = (120 - 5) / 5 - 1,
-                    )
-
-                    OutlinedButton(
-                        onClick = {
-                            showSleepTimerDialog = false
-                            playerConnection.service.sleepTimer.start(-1)
-                            onDismiss()
-                        },
-                    ) {
-                        Text(stringResource(R.string.end_of_song))
-                    }
-
-                    if (sleepTimerLeft > 0L) {
-                        TextButton(
-                            onClick = {
-                                showSleepTimerDialog = false
-                                playerConnection.service.sleepTimer.clear()
-                                onDismiss()
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.cancel_sleep_timer))
-                        }
-                    }
-                }
+                showSleepTimerDialog = false
+                onDismiss()
             },
         )
     }

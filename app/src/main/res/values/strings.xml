@@ -1367,4 +1367,16 @@
     <string name="connection_status_cellular">Mobile data connected</string>
     <string name="connection_status_offline">Offline</string>
     <string name="connection_status_update_available">Update available</string>
+    <string name="library_duration_hours_minutes">%1$dh %2$dm</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_duration">Timer duration</string>
+    <string name="sleep_timer_ends_at">Stops at %1$s</string>
+    <string name="sleep_timer_fade_out">Fade out</string>
+    <string name="sleep_timer_fade_out_description">Last %d sec</string>
+    <string name="sleep_timer_finish_song">Finish current song</string>
+    <string name="sleep_timer_finish_song_description">Don\'t cut off mid-track</string>
+    <string name="sleep_timer_hours_compact">%dh</string>
+    <string name="sleep_timer_minutes_compact">%dm</string>
+    <string name="sleep_timer_minutes_short">min</string>
+    <string name="sleep_timer_start">Start</string>
 </resources>

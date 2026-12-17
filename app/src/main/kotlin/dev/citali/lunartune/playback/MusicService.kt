@@ -2725,6 +2725,21 @@ class MusicService :
         return (safePlayerVolume * safeNormalizeFactor * safeAudioFocusVolumeFactor).coerceIn(0f, maxSafeGainFactor)
     }
 
+    @Volatile private var sleepTimerVolumeFactor = 1f
+
+    /**
+     * Multiplier the sleep timer uses to fade the music out. It is folded into the
+     * current gain instead of the volume pipeline, so the user's volume, audio
+     * normalization and audio-focus ducking all stay exactly as they are.
+     */
+    fun setSleepTimerVolumeFactor(factor: Float) {
+        val safe = factor.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
+        if (sleepTimerVolumeFactor == safe) return
+        sleepTimerVolumeFactor = safe
+        if (!::player.isInitialized) return
+        setActivePlayerLinearGain(currentEffectivePlayerVolume() * safe)
+    }
+
     private fun currentEffectivePlayerVolume(): Float =
         calculateEffectivePlayerVolume(playerVolume.value, normalizeFactor.value, audioFocusVolumeFactor.value)
 
