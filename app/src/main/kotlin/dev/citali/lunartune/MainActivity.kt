@@ -9,6 +9,7 @@
 
 package dev.citali.lunartune
 
+import dev.citali.lunartune.ui.component.ConnectionStatusPill
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
@@ -2140,6 +2141,11 @@ class MainActivity : FragmentActivity() {
                                                                 latestVersionName,
                                                                 BuildConfig.VERSION_NAME,
                                                             )
+                                                    ConnectionStatusPill(
+                                                        updateAvailable = updateAvailable,
+                                                        onClick = { topBarMenuExpanded = true },
+                                                        modifier = Modifier.padding(end = 2.dp),
+                                                    )
                                                     FrostedTopBarMenu(
                                                         hazeState = hazeState,
                                                         expanded = topBarMenuExpanded,
