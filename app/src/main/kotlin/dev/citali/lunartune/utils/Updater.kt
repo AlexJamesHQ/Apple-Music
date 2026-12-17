@@ -56,11 +56,11 @@ object Updater {
     private const val ArtifactBaseName = "LunarTune"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
-    private const val StableReleaseBaseUrl = "https://github.com/AlexJamesHQ/LunarTune/releases"
+    private const val StableReleaseBaseUrl = "https://github.com/AlexJamesHQ/LunarTune-main/releases"
     private const val CanaryReleaseBaseUrl =
         "https://github.com/AlexJamesHQ/canary/releases"
     private const val CanaryWorkflowRunsUrl =
-        "https://api.github.com/repos/AlexJamesHQ/LunarTune/actions/workflows/build.yml/runs" +
+        "https://api.github.com/repos/AlexJamesHQ/LunarTune-main/actions/workflows/build.yml/runs" +
             "?branch=main&status=success&per_page=1&exclude_pull_requests=true"
     var lastCheckTime = -1L
         private set
@@ -110,7 +110,7 @@ object Updater {
 
     private fun workflowArtifactDownloadUrl(): String {
         val artifactUrl =
-            "https://nightly.link/AlexJamesHQ/LunarTune/workflows/build/main/${workflowArtifactName()}"
+            "https://nightly.link/AlexJamesHQ/LunarTune-main/workflows/build/main/${workflowArtifactName()}"
         return if (canDownloadUpdatesDirectly) "$artifactUrl.zip" else artifactUrl
     }
 
@@ -334,7 +334,7 @@ object Updater {
         cachedEtag: String?,
     ): ReleasesNetworkResult {
         val response: HttpResponse =
-            client.get("https://api.github.com/repos/AlexJamesHQ/LunarTune/releases?per_page=$perPage") {
+            client.get("https://api.github.com/repos/AlexJamesHQ/LunarTune-main/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
                     append("User-Agent", "LunarTune")
@@ -406,7 +406,7 @@ object Updater {
 
             val response =
                 client
-                    .get("https://api.github.com/repos/AlexJamesHQ/LunarTune/commits?sha=$branch&per_page=$count")
+                    .get("https://api.github.com/repos/AlexJamesHQ/LunarTune-main/commits?sha=$branch&per_page=$count")
                     .bodyAsText()
             val jsonArray = JSONArray(response)
             val commits = mutableListOf<GitCommit>()

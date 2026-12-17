@@ -11,16 +11,21 @@ package dev.citali.lunartune.ui.screens.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import dev.citali.lunartune.LocalPlayerAwareWindowInsets
@@ -88,6 +93,21 @@ fun ChangelogScreen(
                         Icon(
                             painterResource(R.drawable.arrow_back),
                             contentDescription = null,
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                isLoading = releases.isEmpty()
+                                loadReleases(forceRefresh = true)
+                            }
+                        },
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.sync),
+                            contentDescription = stringResource(R.string.retry),
                         )
                     }
                 },
@@ -159,8 +179,12 @@ fun ChangelogScreen(
                     ) {
                         item { Spacer(modifier = Modifier.height(8.dp)) }
 
-                        items(releases) { release ->
-                            ReleaseCard(release = release)
+                        itemsIndexed(releases) { index, release ->
+                            if (index == 0) {
+                                LatestReleaseCard(release = release)
+                            } else {
+                                ReleaseRow(release = release)
+                            }
                         }
 
                         item { Spacer(modifier = Modifier.height(SettingsDimensions.ScreenBottomPadding)) }
@@ -172,56 +196,150 @@ fun ChangelogScreen(
 }
 
 @Composable
-private fun ReleaseCard(release: ReleaseInfo) {
+private fun rememberReleaseDate(publishedAt: String): String {
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
     val displayDateFormat = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
-
-    val formattedDate =
-        remember(release.publishedAt) {
-            try {
-                val date = dateFormat.parse(release.publishedAt.substring(0, 10))
-                date?.let { displayDateFormat.format(it) } ?: release.publishedAt
-            } catch (e: Exception) {
-                release.publishedAt
-            }
+    return remember(publishedAt) {
+        try {
+            val date = dateFormat.parse(publishedAt.substring(0, 10))
+            date?.let { displayDateFormat.format(it) } ?: publishedAt
+        } catch (e: Exception) {
+            publishedAt
         }
+    }
+}
+
+/** The newest release gets a hero card: big version, date and the full notes. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LatestReleaseCard(release: ReleaseInfo) {
+    val formattedDate = rememberReleaseDate(release.publishedAt)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(28.dp),
         colors =
             CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             ),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = release.name.ifBlank { release.tagName },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = formattedDate,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.app_icon_small),
+                        contentDescription = null,
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(11.dp)),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = release.name.ifBlank { release.tagName },
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = formattedDate,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Text(
+                        text = "NEW",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
 
             if (!release.body.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
                 MarkdownText(
                     markdown = release.body,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+            }
+        }
+    }
+}
+
+/** Everything older is a compact row with a leading accent rail, iOS list style. */
+@Composable
+private fun ReleaseRow(release: ReleaseInfo) {
+    val formattedDate = rememberReleaseDate(release.publishedAt)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
+            ),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier =
+                    Modifier
+                        .padding(vertical = 18.dp)
+                        .width(3.dp)
+                        .height(22.dp)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape),
+            )
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 14.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = release.name.ifBlank { release.tagName },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
+                        text = formattedDate,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!release.body.isNullOrBlank()) {
+                    MarkdownText(
+                        markdown = release.body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

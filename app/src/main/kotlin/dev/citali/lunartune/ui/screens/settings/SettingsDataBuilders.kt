@@ -445,7 +445,6 @@ fun buildSettingsGroups(
             children = listOf(
                 SettingsChild("Logcat", "logcat", listOf("logcat", "log", "debug log")),
                 SettingsChild("Changelog", "changelog", listOf("changelog", "changes", "release notes", "what's new")),
-                SettingsChild("Update channel", "update_channel", listOf("update channel", "canary", "stable", "beta")),
                 SettingsChild("Enable update notification", "enable_update_notification", listOf("update notification", "notify update", "update alert")),
                 SettingsChild("Manual source login", "manual_source_login", listOf("manual source login", "manual login", "dev source login")),
                 SettingsChild("YTM sync", "ytm_sync", listOf("ytm sync", "youtube music sync", "sync library")),

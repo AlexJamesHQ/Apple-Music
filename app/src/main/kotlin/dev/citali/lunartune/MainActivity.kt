@@ -2093,15 +2093,23 @@ class MainActivity : FragmentActivity() {
                                                         // is drawn in is the size it reads at, and at 35dp it
                                                         // outweighed the title beside it.
                                                         Icon(
+                                                            painter = painterResource(R.drawable.apple_logo),
+                                                            contentDescription = null,
+                                                            modifier =
+                                                                Modifier
+                                                                    .size(20.dp)
+                                                                    .padding(end = 4.dp),
+                                                        )
+                                                        Image(
                                                             painter = painterResource(R.drawable.about_appbar),
                                                             contentDescription = null,
                                                             modifier =
                                                                 Modifier
                                                                     .size(28.dp)
-                                                                    .padding(end = 3.dp),
+                                                                    .padding(end = 7.dp),
                                                         )
                                                         Text(
-                                                            text = stringResource(R.string.app_name),
+                                                            text = stringResource(R.string.home_title),
                                                             style =
                                                                 MaterialTheme.typography.titleLarge.copy(
                                                                     fontWeight = FontWeight.Bold,

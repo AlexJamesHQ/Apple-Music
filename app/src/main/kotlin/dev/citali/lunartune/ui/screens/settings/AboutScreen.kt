@@ -586,11 +586,6 @@ private fun AboutSuccessContent(
             }
         }
 
-        item(key = "legal_notice", contentType = "about_legal_notice") {
-            AboutContentContainer {
-                LegalNoticeCard(modifier = Modifier.fillMaxWidth())
-            }
-        }
     }
 }
 
