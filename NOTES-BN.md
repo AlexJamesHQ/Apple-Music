@@ -207,3 +207,18 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
   তাই সামনের যেকোনো version-নাম কাজ করবে। `toolbar shortcuts`-এর targetPackage-ও নতুন আইডিতে বদলানো।
 - পুরনো নামের ৪টা asset (v2.0 ও nightly) ডিলিট করা হয়েছে; এখন দুই রিলিজেই শুধু version-নামের ফাইল।
 - ট্যাগ `v2.0` নতুন কমিটে সরানো হয়েছে (একই version, নতুন প্যাকেজ আইডি)।
+
+## ১৪. ArchiveTune আইকন + Apple Music লঞ্চার আইকন
+
+| কী | বিস্তারিত |
+|---|---|
+| আইকন সেট | **১৬৭টা drawable** `rukamori/ArchiveTune` থেকে নামিয়ে বসানো (একই বংশধর, তাই নামগুলো হুবহু মিলে গেছে) — Settings, search bar, player, menu সব |
+| iOS সেট | `ic_ios_*` ১৩২টা ফাইল ও কোড-রেফারেন্স সরানো (`tools/ios_icons.py revert`), এখন আর নেই |
+| অ্যাপ আইকন | `tools/appicon/apple-music.svg` (Drive থেকে) → legacy ৪৮–১৯২px, round (circle-clipped), adaptive background/foreground/monochrome ১০৮–৪৩২px — সব密度 |
+| README/store আইকন | `assets/lunartune-app-icon.png`, `fastlane/.../icon.png` নতুন আইকনে |
+| রিলিজ | `LunarTune-2.0-*.apk` পুনরায় বিল্ড হয়েছে; APK-র ভেতরের ১৯২px launcher icon যাচাই — Apple Music squircle ✔ |
+
+**আপডেট প্রম্পট প্রসঙ্গে:** প্যাকেজ আইডি `com.alexjames.lunartune` — upstream `dev.citali.lunartune` থেকে সম্পূর্ণ আলাদা,
+তাই (ক) ওটা ইনস্টল থাকলেও আমাদের APK পাশাপাশি বসবে, (খ) একটার আপডেট প্রম্পট অন্যটায় আসবে না।
+আমাদের apdater শুধু `AlexJamesHQ/LunarTune-main`-এর release দেখে; ইনস্টল করা 2.0 = রিলিজ 2.0, তাই কোনো
+"আপডেট আছে" দেখাবে না। (পুরনো LunarTune অ্যাপটা নিজে অবশ্য cognitiveshadows03-এর আপডেট চাইতে পারে — ওটা ওই অ্যাপের ব্যাপার।)
