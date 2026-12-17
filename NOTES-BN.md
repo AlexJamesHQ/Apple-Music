@@ -189,3 +189,21 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 
 **যে দুটো ভুল হয়েছিল ও ঠিক হয়েছে:** (১) zip থেকে আসায় submodule gitlink হারানো → `tools/pin-submodules.sh`,
 (২) `const val OwnerProfileUrl: String?` কম্পাইল এরর → `val`। আর `git commit -a` gitlink মুছে দেয় — সাবধান।
+
+## ১৩. নিজের app identity + version-নামের ফাইল
+
+| কী | আগে | এখন |
+|---|---|---|
+| applicationId | `dev.citali.lunartune` (upstream-এর সাথে একই) | **`com.alexjames.lunartune`** |
+| release asset | `app-gms-mobile-universal-release.apk` | **`LunarTune-2.0-gms-mobile-universal-release.apk`** |
+| nightly asset | `app-...-nightly.apk` | **`LunarTune-2.0-...-nightly.apk`** |
+| Actions artifact | `apk-gms-mobile-universal` | `LunarTune-2.0-gms-mobile-universal` |
+
+- **অন্য কারো LunarTune-এর সাথে আর সংঘর্ষ হবে না**: প্যাকেজ আইডি আলাদা, তাই ওটা ইনস্টল থাকলেও
+  আমাদের APK পাশাপাশি ইনস্টল হয় — "App not installed"/আপডেট প্রম্পট আসে না, আর ওই অ্যাপও আমাদের
+  APK-কে নিজের আপডেট ভাবে না। (namespace `dev.citali.lunartune`-ই আছে — শুধু প্যাকেজ আইডি আলাদা,
+  তাই কোড/আর-ক্লাস অপরিবর্তিত।)
+- **Updater ঠিক আছে**: `Updater.kt` এখন suffix দিয়ে asset মেলায় (`-gms-mobile-universal-release.apk`),
+  তাই সামনের যেকোনো version-নাম কাজ করবে। `toolbar shortcuts`-এর targetPackage-ও নতুন আইডিতে বদলানো।
+- পুরনো নামের ৪টা asset (v2.0 ও nightly) ডিলিট করা হয়েছে; এখন দুই রিলিজেই শুধু version-নামের ফাইল।
+- ট্যাগ `v2.0` নতুন কমিটে সরানো হয়েছে (একই version, নতুন প্যাকেজ আইডি)।
