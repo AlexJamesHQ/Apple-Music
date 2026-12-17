@@ -722,13 +722,16 @@ private fun SurfaceAppIcon(modifier: Modifier = Modifier) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
     ) {
-        Image(
-            painter = painterResource(R.drawable.about_splash),
+        // The original Apple mark, drawn as a vector so it stays crisp and picks up the
+        // theme colour instead of washing out on a light background.
+        Icon(
+            painter = painterResource(R.drawable.apple_logo),
             contentDescription = stringResource(R.string.app_name),
+            tint = MaterialTheme.colorScheme.primary,
             modifier =
                 Modifier
-                    .padding(AboutSpacing.xs)
-                    .size(68.dp),
+                    .padding(AboutSpacing.sm)
+                    .size(56.dp),
         )
     }
 }
