@@ -45,6 +45,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** What kind of connection the device is currently using. */
 enum class ConnectionKind {
@@ -112,9 +114,10 @@ private fun readConnectionKind(context: Context): ConnectionKind {
 }
 
 /**
- * The header's connection stamp, drawn the way the iPhone Duo status indicator is: one open
- * ring, the live connection glyph sitting in the middle of it, and the state dots in a row
- * *under* the circle rather than inside it.
+ * The header's connection stamp, drawn the way the iPhone Duo status indicator is: a single
+ * open circle with the live connection glyph in the middle and the state dots strung along the
+ * bottom curve, inside the ring's gap - so the whole thing is one circle, the same one the
+ * avatar occupies.
  *
  * The dots arrive the way that icon's do: they show up white, a band of light sweeps twice
  * around the ring, and only then do the dots that have something to say take their colour. A
@@ -174,10 +177,10 @@ fun ConnectionStatusRing(
     Canvas(modifier = modifier.size(size)) {
         val unit = this.size.minDimension
         val stroke = unit * 0.062f
-        // The ring is sized to sit in the avatar's own footprint: its outer edge is 0.81 of
-        // the 42dp slot, the dots take the last tenth underneath, and the whole stamp is
-        // centred so it reads as one object instead of a small circle up in a big one.
-        val center = Offset(unit * 0.5f, unit * 0.425f)
+        // One circle, exactly the avatar's size: outer edge at 0.81 of the 42dp slot, the
+        // state dots riding the ring's own path across its bottom gap, the way the iPhone Duo
+        // status glyph does it. Nothing hangs outside the circle any more.
+        val center = Offset(unit * 0.5f, unit * 0.5f)
         val radius = unit * 0.374f
         val ringBox = Offset(center.x - radius, center.y - radius)
         val ringSize = Size(radius * 2f, radius * 2f)
@@ -190,8 +193,8 @@ fun ConnectionStatusRing(
         // The ring, open at the bottom: 76 degrees of air where the dots live.
         drawArc(
             color = ink.copy(alpha = 0.40f + 0.60f * sweep),
-            startAngle = 133f,
-            sweepAngle = 274f,
+            startAngle = 128f,
+            sweepAngle = 284f,
             useCenter = false,
             topLeft = ringBox,
             size = ringSize,
@@ -202,8 +205,8 @@ fun ConnectionStatusRing(
             rotate(degrees = 720f * sweep, pivot = center) {
                 drawArc(
                     color = lerp(IosBlue, ink, sweep).copy(alpha = 1f - 0.85f * sweep),
-                    startAngle = 133f,
-                    sweepAngle = 78f,
+                    startAngle = 128f,
+                    sweepAngle = 76f,
                     useCenter = false,
                     topLeft = ringBox,
                     size = ringSize,
@@ -212,7 +215,7 @@ fun ConnectionStatusRing(
             }
         }
 
-        val glyphBase = center.y + unit * 0.10f
+        val glyphBase = center.y + unit * 0.095f
         val glyphStroke = unit * 0.066f
         when (kind) {
             ConnectionKind.WIFI -> drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
@@ -231,19 +234,25 @@ fun ConnectionStatusRing(
 
         // Three dots under the ring - the iPhone Duo stamp puts its signal dots below the
         // circle, not inside it. White first, then coloured one after another.
-        // Tight trio, the way the Duo icon packs its signal dots: the gap between two dots
-        // is about a seventh of their diameter, so they read as one cluster instead of a row.
-        val dotRadius = unit * 0.058f
-        val dotGap = unit * 0.132f
-        val dotY = unit * 0.905f
+        // Three dots along the bottom curve, sitting on the ring's own radius inside its gap,
+        // so they read as the arc continuing as dots - the iPhone Duo arrangement.
+        val dotRadius = unit * 0.052f
+        // Left to right on screen: connection, update, error. Screen y grows downwards,
+        // so the leftmost dot is the larger angle.
+        val dotAngles = floatArrayOf(112f, 90f, 68f)
         dots.forEachIndexed { index, (color, active, alpha) ->
             val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
             val paint = if (active) lerp(Color.White, color, step) else Color.White
             val opacity = if (active) lerpFloat(0.70f, alpha, step) else 0.62f
+            val radians = Math.toRadians(dotAngles[index].toDouble())
             drawCircle(
                 color = paint,
                 radius = dotRadius,
-                center = Offset(center.x + (index - 1) * dotGap, dotY),
+                center =
+                    Offset(
+                        center.x + (radius * cos(radians)).toFloat(),
+                        center.y + (radius * sin(radians)).toFloat(),
+                    ),
                 alpha = opacity,
             )
         }

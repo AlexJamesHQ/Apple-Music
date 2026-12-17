@@ -3786,13 +3786,13 @@ private fun AccountAvatarButton(
                         size = 42.dp,
                     )
                 } else {
-                    // Both faces are the same circle: the stamp's ring is 34dp with its centre
-                    // 1dp down from the top of the 42dp slot (the dots take the bottom band),
-                    // so the avatar is drawn at that exact size and offset. Swapping between
-                    // the two no longer looks like a big circle turning into a small one.
+                    // Both faces are the same circle: the stamp is a 34dp ring centred in the
+                    // 42dp slot (its dots live on the ring's own path), so the avatar is drawn
+                    // at that exact size and centre. Swapping between the two no longer looks
+                    // like a big circle turning into a small one.
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(top = 1.dp),
-                        contentAlignment = Alignment.TopCenter,
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
                     ) {
                         if (!accountImageUrl.isNullOrBlank()) {
                             AsyncImage(
