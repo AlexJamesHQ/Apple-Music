@@ -586,6 +586,14 @@ private fun AboutSuccessContent(
             }
         }
 
+        // The notice was written but never wired into the list, so About simply never showed
+        // it. It sits last, where a legal block belongs.
+        item(key = "legal_notice", contentType = "about_legal_notice") {
+            AboutContentContainer {
+                LegalNoticeCard(modifier = Modifier.fillMaxWidth())
+            }
+        }
+
     }
 }
 

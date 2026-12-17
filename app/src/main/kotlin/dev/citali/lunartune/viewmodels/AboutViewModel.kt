@@ -344,6 +344,14 @@ class AboutViewModel
                             labelResId = R.string.about_content_desc_website,
                             url = "https://alex-james.vercel.app",
                         ),
+                        // Straight to the issue templates, so anything broken can be reported
+                        // with one tap instead of "find the GitHub page first".
+                        AboutLinkUiModel(
+                            id = "support",
+                            iconResId = R.drawable.support,
+                            labelResId = R.string.about_content_desc_support,
+                            url = "${Owner.RepositoryUrl}/issues/new/choose",
+                        ),
                     ),
                 leadDeveloper =
                     TeamMember(
@@ -354,8 +362,26 @@ class AboutViewModel
                         links = AboutLinkCollection.Empty,
                     ),
                 credits = TeamMemberCollection.of(),
-                // No third-party developer card: this build is published under this account only.
-                collaborators = TeamMemberCollection.of(),
+                // The Team section lives off this list; leaving it empty is why About showed a
+                // "Team" header with nothing under it. The maintainer plus the upstream project
+                // this fork is built on - nothing else is credited as a developer.
+                collaborators =
+                    TeamMemberCollection.of(
+                        TeamMember(
+                            avatarUrl = Owner.AvatarUrl,
+                            name = OwnerDisplayName,
+                            positionResId = R.string.about_position_maintainer,
+                            profileUrl = OwnerProfileUrl,
+                            links = AboutLinkCollection.Empty,
+                        ),
+                        TeamMember(
+                            avatarUrl = "",
+                            name = UpstreamProjectName,
+                            positionResId = R.string.about_position_original,
+                            profileUrl = UpstreamProjectUrl,
+                            links = AboutLinkCollection.Empty,
+                        ),
+                    ),
                 contributorsState = contributorsState,
                 contributorsReadMoreUrl = ContributorsReadMoreUrl,
                 activeDialog = activeDialog,
@@ -398,6 +424,11 @@ class AboutViewModel
              * here (or run tools/set-owner.sh "Your Name") and the whole screen follows.
              */
             val OwnerDisplayName: String = Owner.Name
+
+            /** The project this fork is built on, credited as the base framework. */
+            const val UpstreamProjectName: String = "ArchiveTune"
+
+            const val UpstreamProjectUrl: String = "https://github.com/rukamori/ArchiveTune"
 
             /** Optional profile link for the lead developer row; null hides the link. */
             val OwnerProfileUrl: String? = Owner.ProfileUrl
