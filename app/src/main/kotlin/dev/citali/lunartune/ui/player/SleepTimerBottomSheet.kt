@@ -584,7 +584,7 @@ private fun SleepTimerPresetRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val presetColors =
-        ToggleButtonDefaults.colors(
+        ToggleButtonDefaults.toggleButtonColors(
             containerColor = colors.surfaceContainerHigh,
             contentColor = colors.onSurface,
             checkedContainerColor = colors.primary,
