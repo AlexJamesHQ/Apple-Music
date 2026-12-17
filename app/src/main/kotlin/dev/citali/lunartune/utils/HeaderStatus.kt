@@ -1,0 +1,48 @@
+/*
+ * LunarTune (2026)
+ * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * GPL-3.0 License | Contributors: see git history
+ * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
+ */
+
+package dev.citali.lunartune.utils
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * A tiny one-way channel for the header: anything that fails can leave a short note
+ * here and the connection pill reports it with its error dot.
+ */
+object HeaderStatus {
+    private const val ErrorLifetimeMs = 8_000L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val _error = MutableStateFlow<String?>(null)
+    private var clearJob: Job? = null
+
+    /** The message currently being shown, or null when everything is fine. */
+    val error = _error.asStateFlow()
+
+    fun reportError(message: String) {
+        _error.value = message
+        clearJob?.cancel()
+        clearJob =
+            scope.launch {
+                delay(ErrorLifetimeMs)
+                if (_error.value == message) _error.value = null
+            }
+    }
+
+    fun clearError() {
+        clearJob?.cancel()
+        clearJob = null
+        _error.value = null
+    }
+}

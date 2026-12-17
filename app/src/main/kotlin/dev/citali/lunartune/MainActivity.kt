@@ -723,12 +723,18 @@ class MainActivity : FragmentActivity() {
                                 UpdateChannel.CANARY -> Updater.getLatestCanaryVersionName()
                                 UpdateChannel.STABLE -> Updater.getLatestVersionName()
                             }
-                        versionResult.onSuccess {
-                            if (Updater.isUpdateAvailable(it, BuildConfig.VERSION_NAME)) {
-                                latestUpdateChannel = actualChannel
-                                latestVersionName = it
+                        versionResult
+                            .onSuccess {
+                                dev.citali.lunartune.utils.HeaderStatus.clearError()
+                                if (Updater.isUpdateAvailable(it, BuildConfig.VERSION_NAME)) {
+                                    latestUpdateChannel = actualChannel
+                                    latestVersionName = it
+                                }
+                            }.onFailure {
+                                dev.citali.lunartune.utils.HeaderStatus.reportError(
+                                    getString(R.string.header_status_update_check_failed),
+                                )
                             }
-                        }
                     }
                     dev.citali.lunartune.utils.UpdateNotificationManager
                         .checkForUpdates(this@MainActivity)

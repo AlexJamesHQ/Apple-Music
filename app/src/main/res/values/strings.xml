@@ -1379,4 +1379,6 @@
     <string name="sleep_timer_minutes_compact">%dm</string>
     <string name="sleep_timer_minutes_short">min</string>
     <string name="sleep_timer_start">Start</string>
+    <string name="open_account">Open account menu</string>
+    <string name="header_status_update_check_failed">Update check failed</string>
 </resources>
