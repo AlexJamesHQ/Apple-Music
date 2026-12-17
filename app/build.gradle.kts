@@ -68,8 +68,8 @@ android {
         applicationId = "com.alexjames.applemusic"
         minSdk = 26
         targetSdk = 37
-        versionCode = 230
-        versionName = "2.3"
+        versionCode = 220
+        versionName = "2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
