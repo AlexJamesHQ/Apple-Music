@@ -175,7 +175,7 @@ Interested in building the project or contributing? LunarTune is built on a high
 
 | Role | Name |
 |---|---|
-| **Lead Developer** | YOUR NAME |
+| **Lead Developer** | [ΛLΞX JΛMΞS ᗪEV](https://github.com/AlexJamesHQ) |
 | **Team** | [cognitiveshadows03](https://github.com/cognitiveshadows03) |
 
 ### Open-Source Acknowledgments

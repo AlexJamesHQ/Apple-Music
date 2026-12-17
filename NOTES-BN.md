@@ -67,14 +67,14 @@ git push -u origin main
 
 | কী | কোথায় | অবস্থা |
 |---|---|---|
-| **Lead Developer** = আপনার নাম | `AboutViewModel.kt` → `OwnerDisplayName` + `README.md` Credits টেবিল | ⚠️ এখন placeholder `YOUR NAME` |
+| **Lead Developer** = ΛLΞX JΛMΞS ᗪEV ([AlexJamesHQ](https://github.com/AlexJamesHQ)) | `AboutViewModel.kt` → `OwnerDisplayName` / `OwnerProfileUrl` / avatar + `README.md` Credits টেবিল | ✅ |
 | **Team** = cognitiveshadows03 | `AboutViewModel.kt` → `collaborators` (আগের TherealCitali, ΛLΞX JΛMΞS বাদ) | ✅ |
 | **Respecter** সেকশন | `AboutScreen.kt` থেকে সেকশন + `AboutUiModel.respecters` মডেল | ✅ বাদ |
 | **Update Channel** লিংক (t.me/LunarTuneGC) | About-এর primaryLinks, onboarding-এর community action, README/README_JA badge + "Need Help" সেকশন | ✅ বাদ |
 | credit রক্ষা | lrc.red + ArchiveTune credit এখন Legal Notice লেখায় (lrc.red-এর শর্ত ও GPL credit) | ✅ |
 | avatar fallback | যার ছবি নেই, তার নামের প্রথম অক্ষর রঙিন গোলায় দেখাবে | ✅ |
 
-**নাম বসাতে এক কমান্ড:**
+**নাম বদলাতে চাইলে এক কমান্ড:**
 ```bash
 cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://github.com/আপনার-ইউজারনেম"
 ```

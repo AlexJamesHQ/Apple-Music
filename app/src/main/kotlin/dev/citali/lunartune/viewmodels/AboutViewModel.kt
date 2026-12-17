@@ -340,9 +340,7 @@ class AboutViewModel
                     ),
                 leadDeveloper =
                     TeamMember(
-                        // No remote avatar is assumed for the fork owner: a blank avatarUrl makes
-                        // TeamMemberSection draw their initial on a tinted circle instead.
-                        avatarUrl = "",
+                        avatarUrl = "https://avatars.githubusercontent.com/u/169815417?v=4",
                         name = OwnerDisplayName,
                         positionResId = R.string.about_position_lead_dev,
                         profileUrl = OwnerProfileUrl,
@@ -408,10 +406,10 @@ class AboutViewModel
              * Shown as "Lead Developer" on the About screen. Single source of truth: edit it
              * here (or run tools/set-owner.sh "Your Name") and the whole screen follows.
              */
-            const val OwnerDisplayName = "YOUR NAME"
+            const val OwnerDisplayName = "ΛLΞX JΛMΞS ᗪEV"
 
             /** Optional profile link for the lead developer row; null hides the link. */
-            const val OwnerProfileUrl: String? = null
+            const val OwnerProfileUrl: String? = "https://github.com/AlexJamesHQ"
 
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
