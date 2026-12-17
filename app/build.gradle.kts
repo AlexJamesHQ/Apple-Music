@@ -65,11 +65,11 @@ android {
         // Deliberately different from upstream's dev.citali.lunartune: this fork installs side by
         // side with the original app instead of trying to replace/update it (a different signing
         // key would otherwise make INSTALL_FAILED_UPDATE_INCOMPATIBLE).
-        applicationId = "com.alexjames.lunartune"
+        applicationId = "com.alexjames.applemusic"
         minSdk = 26
         targetSdk = 37
-        versionCode = 220
-        versionName = "2.2"
+        versionCode = 230
+        versionName = "2.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

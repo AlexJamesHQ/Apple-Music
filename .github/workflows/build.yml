@@ -109,12 +109,12 @@ jobs:
             find app/build/outputs -name '*.apk' || true
             exit 1
           fi
-          cp "$apk" "dist/LunarTune-${{ steps.version.outputs.value }}-${{ matrix.variant }}-release.apk"
+          cp "$apk" "dist/AppleMusic-${{ steps.version.outputs.value }}-${{ matrix.variant }}-release.apk"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: LunarTune-${{ steps.version.outputs.value }}-${{ matrix.variant }}
+          name: AppleMusic-${{ steps.version.outputs.value }}-${{ matrix.variant }}
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14

@@ -8,7 +8,7 @@
         <intent
             android:action="dev.citali.lunartune.action.SEARCH"
             android:targetClass="dev.citali.lunartune.MainActivity"
-            android:targetPackage="com.alexjames.lunartune" />
+            android:targetPackage="com.alexjames.applemusic" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -18,7 +18,7 @@
         <intent
             android:action="dev.citali.lunartune.action.LIBRARY"
             android:targetClass="dev.citali.lunartune.MainActivity"
-            android:targetPackage="com.alexjames.lunartune" />
+            android:targetPackage="com.alexjames.applemusic" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -28,6 +28,6 @@
         <intent
             android:action="dev.citali.lunartune.action.MUSIC_RECOGNITION"
             android:targetClass="dev.citali.lunartune.MainActivity"
-            android:targetPackage="com.alexjames.lunartune" />
+            android:targetPackage="com.alexjames.applemusic" />
     </shortcut>
 </shortcuts>

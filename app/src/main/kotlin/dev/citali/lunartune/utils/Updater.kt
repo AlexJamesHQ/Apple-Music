@@ -53,7 +53,7 @@ private data class ReleasesNetworkResult(
 )
 
 object Updater {
-    private const val ArtifactBaseName = "LunarTune"
+    private const val ArtifactBaseName = "AppleMusic"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
     /**
@@ -94,7 +94,7 @@ object Updater {
             }
 
     /**
-     * Release assets carry the version: `LunarTune-2.0-gms-mobile-universal-release.apk`.
+     * Release assets carry the version: `AppleMusic-2.0-gms-mobile-universal-release.apk`.
      * Only the tail identifies the variant, so an asset is matched on this suffix and the
      * version in front of it can be anything.
      */
