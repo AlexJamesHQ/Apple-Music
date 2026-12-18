@@ -1097,6 +1097,6 @@
     <string name="scheduled_backup_directory_saved">Direktori pencadangan disimpan</string>
     <string name="scheduled_backup_load_failed">Pengaturan pencadangan terjadwal tidak dapat dimuat</string>
     <string name="scheduled_backup_update_failed">Pengaturan pencadangan terjadwal tidak dapat disimpan</string>
-    <string name="gatekeeper_connection_blocked">Koneksi diblokir oleh Apple-Music Remote. Aplikasi ini tidak dapat diverifikasi sebagai build Apple-Music resmi. Instal build resmi dari https://github.com/AlexJamesHQ/Apple-Music atau https://alex-james.vercel.app.</string>
+    <string name="gatekeeper_connection_blocked">Koneksi diblokir oleh Apple-Music Remote. Aplikasi ini tidak dapat diverifikasi sebagai build Apple-Music resmi. Instal build resmi dari https://github.com/AlexJamesHQ/Apple-Music atau https://alexjameshq.github.io/Apple-Music/.</string>
     <string name="new_release_albums_short">Album baru</string>
 </resources>

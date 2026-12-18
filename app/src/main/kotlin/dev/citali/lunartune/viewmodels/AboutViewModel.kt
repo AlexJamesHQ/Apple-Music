@@ -342,7 +342,7 @@ class AboutViewModel
                             id = "website",
                             iconResId = R.drawable.website,
                             labelResId = R.string.about_content_desc_website,
-                            url = "https://alex-james.vercel.app",
+                            url = "https://alexjameshq.github.io/Apple-Music/",
                         ),
                         // Straight to the issue templates, so anything broken can be reported
                         // with one tap instead of "find the GitHub page first".

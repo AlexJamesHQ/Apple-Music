@@ -1116,7 +1116,7 @@
     <string name="scheduled_backup_directory_saved">Directorio de copia de seguridad guardado</string>
     <string name="scheduled_backup_load_failed">No se pudieron cargar los ajustes de copia de seguridad programada</string>
     <string name="scheduled_backup_update_failed">No se pudieron guardar los ajustes de copia de seguridad programada</string>
-    <string name="gatekeeper_connection_blocked">Conexión bloqueada por Apple-Music Remote. Esta aplicación no se ha podido verificar como una compilación oficial de Apple-Music. Instale una compilación oficial desde https://github.com/AlexJamesHQ/Apple-Music o https://alex-james.vercel.app.</string>
+    <string name="gatekeeper_connection_blocked">Conexión bloqueada por Apple-Music Remote. Esta aplicación no se ha podido verificar como una compilación oficial de Apple-Music. Instale una compilación oficial desde https://github.com/AlexJamesHQ/Apple-Music o https://alexjameshq.github.io/Apple-Music/.</string>
     <string name="enable_megalobiz_lyrics">Activar las letras de Megalobiz</string>
     <string name="enable_betterlyrics_portato">Activar BetterLyrics Portato</string>
     <string name="new_release_albums_short">Novedades</string>

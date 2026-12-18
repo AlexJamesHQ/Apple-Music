@@ -205,7 +205,7 @@ class BuildOnboardingUiStateUseCase
                         titleResId = R.string.onboarding_community_website_title,
                         descriptionResId = R.string.onboarding_community_website_desc,
                         iconResId = R.drawable.website,
-                        url = "https://alex-james.vercel.app",
+                        url = "https://alexjameshq.github.io/Apple-Music/",
                     ),
                 )
         }

@@ -122,7 +122,7 @@ cd ~/Apple-Music && ./tools/set-owner.sh "আপনার নাম" "https://gi
 | স্লট | আগে | এখন |
 |---|---|---|
 | GitHub আইকন | `github.com/AlexJamesHQ/Apple-Music` | একই (রিপো লিংক) |
-| ~~Telegram~~ → Website আইকন | `alex-james.vercel.app` | **`https://alex-james.vercel.app`** (`R.drawable.website`) |
+| ~~Telegram~~ → Website আইকন | `alex-james.vercel.app` | **`https://alexjameshq.github.io/Apple-Music/`** (`R.drawable.website`) |
 
 - About স্ক্রিন: `AboutViewModel.kt` → `primaryLinks`
 - Onboarding-এর "Stay connected" কার্ডেও Telegram-এর জায়গায় Website (`OnboardingUseCases.kt`, নতুন string: `onboarding_community_website_title/desc`)
