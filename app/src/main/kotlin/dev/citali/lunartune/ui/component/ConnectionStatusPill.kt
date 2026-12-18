@@ -8,9 +8,13 @@
 package dev.citali.lunartune.ui.component
 
 import android.content.Context
+import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.Network
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.animation.core.Animatable
@@ -58,7 +62,11 @@ enum class ConnectionKind {
     OFFLINE,
 }
 
-private const val StatusPollIntervalMs = 30_000L
+/**
+ * The platform calls back the moment the network or the audio outputs change, so this is only
+ * a safety net for a callback that never arrives - it no longer sets how fast the stamp reacts.
+ */
+private const val StatusPollIntervalMs = 60_000L
 
 /** iOS status-bar palette, so the dots read like the system ones. */
 private val IosGreen = Color(0xFF34C759)
@@ -77,6 +85,39 @@ private val IosViolet = Color(0xFFBF5AF2)
 internal fun rememberConnectionKind(): ConnectionKind {
     val context = LocalContext.current
     var kind by remember { mutableStateOf(readConnectionKind(context)) }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    val refresh = remember(context) { { handler.post { kind = readConnectionKind(context) } } }
+
+    // Turning Wi-Fi or mobile data off was taking up to half a minute to show, because the
+    // only thing watching was the poll below. The platform's own network callback fires the
+    // instant the default network changes, so the stamp follows the switch immediately.
+    DisposableEffect(context) {
+        val manager =
+            context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    refresh()
+                }
+
+                override fun onLost(network: Network) {
+                    refresh()
+                }
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities,
+                ) {
+                    refresh()
+                }
+            }
+        val registered = manager?.let { runCatching { it.registerDefaultNetworkCallback(callback) }.isSuccess } == true
+        onDispose {
+            if (registered) {
+                runCatching { manager?.unregisterNetworkCallback(callback) }
+            }
+        }
+    }
 
     LaunchedEffect(context) {
         while (true) {
@@ -110,6 +151,25 @@ internal fun rememberConnectionKind(): ConnectionKind {
 internal fun rememberBluetoothAudioConnected(): Boolean {
     val context = LocalContext.current
     var connected by remember { mutableStateOf(readBluetoothAudioConnected(context)) }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+
+    // Same story as the network: connecting or dropping a Bluetooth device calls back at once,
+    // so the dot changes with the earphones rather than on the next tick.
+    DisposableEffect(context) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val callback =
+            object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                    connected = readBluetoothAudioConnected(context)
+                }
+
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                    connected = readBluetoothAudioConnected(context)
+                }
+            }
+        audio?.registerAudioDeviceCallback(callback, handler)
+        onDispose { runCatching { audio?.unregisterAudioDeviceCallback(callback) } }
+    }
 
     LaunchedEffect(context) {
         while (true) {
@@ -177,10 +237,10 @@ private fun readConnectionKind(context: Context): ConnectionKind {
  * avatar occupies.
  *
  * The dots arrive the way that icon's do: they show up white, a band of light sweeps twice
- * around the ring and the dots that have something to report take their colour - connection,
- * update, error, left to right. A quiet dot stays white. When the audio is going out over
- * Bluetooth the connection dot turns violet instead of green, so the phone says where the
- * sound is going.
+ * around the ring, and then they take their colours - network, sound, app, left to right. Each
+ * one is live: the network dot follows the Wi-Fi switch at once, the sound dot says whether
+ * Bluetooth or the phone speaker is carrying playback, and the last dot only colours when an
+ * update is waiting or something has broken.
  *
  * Ring, glyph and dots are all drawn from one canvas at one scale, so growing `size` grows the
  * whole stamp - nothing shrinks into a corner the way a fixed-size icon does.
@@ -191,6 +251,7 @@ fun ConnectionStatusRing(
     updateAvailable: Boolean,
     hasError: Boolean,
     bluetoothAudio: Boolean = false,
+    isPlaying: Boolean = false,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
 ) {
@@ -208,11 +269,13 @@ fun ConnectionStatusRing(
 
     // 0 = all dots white, 1 = everything that has something to say is coloured.
     val reveal = remember { Animatable(0f) }
-    LaunchedEffect(kind, updateAvailable, hasError) {
+    // Slow enough to be watched: the band takes about a second and a half to make its two
+    // passes, and the colours settle in the half-second after that.
+    LaunchedEffect(kind, updateAvailable, hasError, bluetoothAudio, isPlaying) {
         reveal.snapTo(0f)
         reveal.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 1150, easing = FastOutSlowInEasing),
+            animationSpec = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
         )
     }
 
@@ -224,24 +287,33 @@ fun ConnectionStatusRing(
             else -> MaterialTheme.colorScheme.onSurface
         }
 
-    // A dot only takes a colour when it has something to say; the rest stay white. The
-    // connection dot always does - that is the state of the phone - and it turns violet
-    // instead of green while the sound is going out over Bluetooth. The middle dot colours
-    // only when an update is waiting, the last only when something has gone wrong.
-    val connectionDot =
+    // Three dots, three jobs, left to right:
+    //   1. the network - green online, red offline;
+    //   2. the sound - violet while Bluetooth carries it, green while a song is playing out of
+    //      the phone, red when nothing is playing any more;
+    //   3. the app - blue when an update is waiting, red when something has gone wrong, and
+    //      white when there is nothing to report.
+    val connectionDot = if (online) IosGreen else IosRed
+    val audioDot =
         when {
-            !online -> IosRed
             bluetoothAudio -> IosViolet
-            else -> IosGreen
+            isPlaying -> IosGreen
+            else -> IosRed
+        }
+    val healthDot =
+        when {
+            hasError -> IosRed
+            updateAvailable -> IosBlue
+            else -> null
         }
     val dots =
         listOf(
             // connection
             Triple(connectionDot, true, if (online) dotPulse else 1f),
-            // update
-            Triple(IosBlue, updateAvailable, dotPulse),
-            // error
-            Triple(IosRed, hasError, dotPulse),
+            // sound
+            Triple(audioDot, true, dotPulse),
+            // app health
+            Triple(healthDot ?: Color.White, healthDot != null, dotPulse),
         )
 
     Canvas(modifier = modifier.size(size)) {
@@ -258,7 +330,7 @@ fun ConnectionStatusRing(
         // The circular pass: one band of light travels twice around the ring while the dots
         // are still white, then fades as the colours come in. The ring itself dips back while
         // the band is running, otherwise white on white would hide the whole thing.
-        val sweep = (reveal.value / 0.55f).coerceIn(0f, 1f)
+        val sweep = (reveal.value / 0.62f).coerceIn(0f, 1f)
 
         // The ring, open at the bottom: 76 degrees of air where the dots live.
         drawArc(
@@ -311,7 +383,7 @@ fun ConnectionStatusRing(
         // so the leftmost dot is the larger angle.
         val dotAngles = floatArrayOf(112f, 90f, 68f)
         dots.forEachIndexed { index, (color, active, alpha) ->
-            val step = ((reveal.value - (0.40f + index * 0.09f)) / 0.45f).coerceIn(0f, 1f)
+            val step = ((reveal.value - (0.55f + index * 0.08f)) / 0.29f).coerceIn(0f, 1f)
             val paint = if (active) lerp(Color.White, color, step) else Color.White
             val opacity = if (active) lerpFloat(0.70f, alpha, step) else 0.62f
             val radians = Math.toRadians(dotAngles[index].toDouble())

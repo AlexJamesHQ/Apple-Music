@@ -3728,6 +3728,8 @@ private fun AccountAvatarButton(
 
     val connectionKind = rememberConnectionKind()
     val bluetoothAudioConnected = rememberBluetoothAudioConnected()
+    val playerConnection = LocalPlayerConnection.current
+    val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value ?: false
     val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
 
     // The stamp leads: when the header comes up the connection ring holds this spot for a
@@ -3786,6 +3788,7 @@ private fun AccountAvatarButton(
                         updateAvailable = updateAvailable,
                         hasError = headerError != null,
                         bluetoothAudio = bluetoothAudioConnected,
+                        isPlaying = isPlaying,
                         size = 42.dp,
                     )
                 } else {
