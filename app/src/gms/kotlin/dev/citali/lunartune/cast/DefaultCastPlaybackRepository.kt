@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -661,7 +661,7 @@ private class LocalCastMediaServer(
                 connectTimeout = REMOTE_CONNECT_TIMEOUT_MS
                 readTimeout = REMOTE_READ_TIMEOUT_MS
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "LunarTune Cast")
+                setRequestProperty("User-Agent", "Apple-Music Cast")
                 rangeHeader?.let { setRequestProperty(HttpHeaders.Range, it) }
             }
         return runCatching {

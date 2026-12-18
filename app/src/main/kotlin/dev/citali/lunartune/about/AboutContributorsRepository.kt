@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -142,7 +142,7 @@ class AboutContributorsRepository
                 client.get("https://api.github.com/repos/$owner/$repo/contributors?per_page=$perPage") {
                     headers {
                         append("Accept", "application/vnd.github+json")
-                        append("User-Agent", "LunarTune")
+                        append("User-Agent", "Apple-Music")
                     }
                 }
             return ContributorsNetworkResult(

@@ -1,6 +1,6 @@
 # Addon modules
 
-An addon is an ordinary HTTP server. It is not code that runs inside LunarTune:
+An addon is an ordinary HTTP server. It is not code that runs inside Apple-Music:
 nothing is downloaded and nothing is executed. The app makes requests, reads
 JSON back, and plays the address the addon names. That is the whole contract, and
 it is the same one the BitChord addon protocol uses, so a server written for that

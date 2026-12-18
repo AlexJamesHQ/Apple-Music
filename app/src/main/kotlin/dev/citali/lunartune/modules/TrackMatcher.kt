@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -21,7 +21,7 @@ class CatalogTrack(
 )
 
 /**
- * Finds the catalog song that is the same recording as the one LunarTune is playing,
+ * Finds the catalog song that is the same recording as the one Apple-Music is playing,
  * for any module. Titles are compared without the decorations sources add
  * ("feat.", "Remastered", "Official Video"), but the words that make it a different
  * recording (remix, live, acoustic, sped up...) count against it.

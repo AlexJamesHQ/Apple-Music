@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -198,7 +198,7 @@ private data class TtmlLyricsDocument(
     override val formatName: String = "TTML"
 
     override fun rebuild(translations: Map<Int, String>): String {
-        removeLunarTuneTranslationElements(document.documentElement)
+        removeAppleMusicTranslationElements(document.documentElement)
 
         val translatedParagraphs =
             paragraphs.mapNotNull { paragraph ->
@@ -239,7 +239,7 @@ private data class TtmlLyricsDocument(
         return transform(document, originalHadDeclaration)
     }
 
-    private fun removeLunarTuneTranslationElements(root: Element) {
+    private fun removeAppleMusicTranslationElements(root: Element) {
         val elements = root.getElementsByTagName("*")
         val removableElements = ArrayList<Element>()
         for (index in 0 until elements.length) {

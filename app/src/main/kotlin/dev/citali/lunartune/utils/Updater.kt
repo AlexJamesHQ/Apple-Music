@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -403,7 +403,7 @@ object Updater {
             client.get("https://api.github.com/repos/AlexJamesHQ/Apple-Music/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "LunarTune")
+                    append("User-Agent", "Apple-Music")
                     if (!cachedEtag.isNullOrBlank()) {
                         append("If-None-Match", cachedEtag)
                     }
@@ -728,7 +728,7 @@ object Updater {
         val response: HttpResponse =
             client.get("$CanaryReleaseBaseUrl/latest") {
                 headers {
-                    append("User-Agent", "LunarTune")
+                    append("User-Agent", "Apple-Music")
                 }
             }
         response.bodyAsText()
@@ -762,7 +762,7 @@ object Updater {
             client.get("https://api.github.com/repos/AlexJamesHQ/Apple-Music/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "LunarTune")
+                    append("User-Agent", "Apple-Music")
                     if (!cachedEtag.isNullOrBlank()) {
                         append("If-None-Match", cachedEtag)
                     }
@@ -793,7 +793,7 @@ object Updater {
             client.get(CanaryWorkflowRunsUrl) {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "LunarTune")
+                    append("User-Agent", "Apple-Music")
                 }
             }
         val responseBody = response.bodyAsText()

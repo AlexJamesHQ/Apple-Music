@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -309,7 +309,7 @@ class AiContentFilterRepository
                 "https://raw.githubusercontent.com/Override92/AiSList/main/AiSList/aislist_blocklist.txt"
             private const val WARNLIST_URL =
                 "https://raw.githubusercontent.com/Override92/AiSList/main/AiSList/aislist_warnlist.txt"
-            private const val USER_AGENT = "LunarTune-AiContentFilter"
+            private const val USER_AGENT = "Apple-Music-AiContentFilter"
             private const val MAX_RESPONSE_BYTES = 5 * 1024 * 1024
             private const val BUFFER_SIZE_BYTES = 8 * 1024
             private const val NETWORK_TIMEOUT_SECONDS = 30L

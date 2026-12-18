@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -64,7 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.citali.lunartune.ui.theme.LunarTuneTheme
+import dev.citali.lunartune.ui.theme.AppleMusicTheme
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -92,7 +92,7 @@ class DebugActivity : ComponentActivity() {
         val deviceInfo = buildDeviceInfo(this)
 
         setContent {
-            LunarTuneTheme {
+            AppleMusicTheme {
                 CrashReportScreen(
                     previewText = previewText,
                     timestampText = timestampText,
@@ -428,7 +428,7 @@ private fun buildCrashReport(
 
     val header =
         buildString {
-            appendLine("LunarTune crash report")
+            appendLine("Apple-Music crash report")
             if (timestampText.isNotBlank()) appendLine("Time: $timestampText")
             val appVersionLabel =
                 when {

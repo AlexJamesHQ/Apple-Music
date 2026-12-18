@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -66,7 +66,7 @@ private fun PlaybackCommandContent(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 GlanceTheme.colors
             } else {
-                LunarTuneWidgetColors.providers
+                AppleMusicWidgetColors.providers
             },
     ) {
         val palette = rememberWidgetPalette(state.dominantColor)
@@ -80,7 +80,7 @@ private fun PlaybackCommandContent(context: Context) {
                     .background(palette.surface)
                     .cornerRadius(30.dp)
                     .padding(if (compact) 10.dp else 14.dp)
-                    .clickable(openLunarTuneAction(context)),
+                    .clickable(openAppleMusicAction(context)),
         ) {
             if (compact) {
                 PlaybackCommandCompact(state = state, palette = palette, context = context)

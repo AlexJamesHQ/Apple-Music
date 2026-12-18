@@ -1,15 +1,15 @@
-# LunarTune — ওয়ার্কস্পেস নোট (পরে পরিবর্তনের জন্য প্রস্তুত)
+# Apple-Music — ওয়ার্কস্পেস নোট (পরে পরিবর্তনের জন্য প্রস্তুত)
 
 ## ১. এখন কোথায় কী আছে
 
 | জায়গা | কী |
 |---|---|
-| `~/LunarTune/` | পুরো প্রজেক্ট (git repo, `main` ব্রাঞ্চ, ১টা commit: `Initial import`) |
-| `~/LunarTune/app/` | মূল Android অ্যাপ — ৬৫০টা `.kt` ফাইল |
-| `~/LunarTune/.github/` | workflows (build, release, notify_telegram), issue templates, FUNDING |
-| `~/LunarTune/fastlane/` | store metadata + স্ক্রিনশট + `title.txt` (LunarTune) |
-| `~/LunarTune/assets/` | অ্যাপ আইকন (`lunartune-app-icon.png`), ব্যাজ |
-| `~/_source/LunarTune-main.zip` | আপনার দেওয়া আসল zip (অপরিবর্তিত ব্যাকআপ) |
+| `~/Apple-Music/` | পুরো প্রজেক্ট (git repo, `main` ব্রাঞ্চ, ১টা commit: `Initial import`) |
+| `~/Apple-Music/app/` | মূল Android অ্যাপ — ৬৫০টা `.kt` ফাইল |
+| `~/Apple-Music/.github/` | workflows (build, release, notify_telegram), issue templates, FUNDING |
+| `~/Apple-Music/fastlane/` | store metadata + স্ক্রিনশট + `title.txt` (Apple-Music) |
+| `~/Apple-Music/assets/` | অ্যাপ আইকন (`lunartune-app-icon.png`), ব্যাজ |
+| `~/_source/Apple-Music-main.zip` | আপনার দেওয়া আসল zip (অপরিবর্তিত ব্যাকআপ) |
 
 **অবস্থা:** সোর্স কোড সম্পূর্ণ, বিল্ড-যোগ্য নয় এখনই — নিচের ২ নম্বর কারণগুলো দেখুন।
 
@@ -24,19 +24,19 @@
    `GATEKEEPER_ENABLED` + `gatekeeper_connection_blocked` স্ট্রিং (সব ভাষায়): অন্য কারো ডেটা সার্ভারের
    উপর নির্ভর করে, আর "official build" ভেরিফিকেশন আপনার ফর্কে কাজ করবে না।
 4. **Upstream সোশ্যাল/ফান্ডিং** — `FUNDING.yml` (cognitiveshadows03 + koiiverse donate),
-   `t.me/LunarTuneGC`, Discord লিংক README ও `OnboardingUseCases.kt`, `AboutViewModel.kt`-এ।
+   `alex-james.vercel.app`, Discord লিংক README ও `OnboardingUseCases.kt`, `AboutViewModel.kt`-এ।
 
 ## ৩. ব্র্যান্ডিং কোথায় কোথায় আছে (বদলাতে হলে এই ফাইলগুলো)
 
 | ফাইল | কী আছে |
 |---|---|
-| `app/src/main/res/values/app_name.xml` | `app_name` = LunarTune (লঞ্চার নাম) |
-| `app/src/debug/res/values/app_name.xml` | `LunarTune Debug` |
+| `app/src/main/res/values/app_name.xml` | `app_name` = Apple-Music (লঞ্চার নাম) |
+| `app/src/debug/res/values/app_name.xml` | `Apple-Music Debug` |
 | `app/build.gradle.kts` (লাইন ৬১–৬৯) | `namespace`, `applicationId`, `versionCode 550`, `versionName 5.5.0` |
 | `app/src/main/kotlin/dev/citali/lunartune/**` | ৬৮৯টা ফাইলে প্যাকেজ নাম `dev.citali.lunartune` |
 | `app/src/main/res/mipmap-*` | লঞ্চার আইকন (all densities + adaptive) |
 | `assets/lunartune-app-icon.png`, `lunartune-icon-rounded.png` | README/store আইকন |
-| `README.md`, `README_JA.md` | badge + লিংক সব `AlexJamesHQ/LunarTune` |
+| `README.md`, `README_JA.md` | badge + লিংক সব `AlexJamesHQ/Apple-Music` |
 | `fastlane/metadata/android/en-US/title.txt` | store নাম |
 | `app/src/main/res/values*/strings.xml` | `gatekeeper_connection_blocked`-এ পুরনো URL |
 | `app/src/main/res/xml-v25/shortcuts.xml`, `AndroidManifest.xml` | activity class/package নাম |
@@ -46,7 +46,7 @@
 
 ```bash
 # GitHub-এ আগে খালি repo বানান (README/gitignore ছাড়া), তারপর:
-cd ~/LunarTune
+cd ~/Apple-Music
 git remote add origin https://github.com/<username>/<repo>.git
 git push -u origin main
 ```
@@ -70,13 +70,13 @@ git push -u origin main
 | **Lead Developer** = ΛLΞX JΛMΞS ᗪEV ([AlexJamesHQ](https://github.com/AlexJamesHQ)) | `AboutViewModel.kt` → `OwnerDisplayName` / `OwnerProfileUrl` / avatar + `README.md` Credits টেবিল | ✅ |
 | **Team** = cognitiveshadows03 | `AboutViewModel.kt` → `collaborators` (আগের TherealCitali, ΛLΞX JΛMΞS বাদ) | ✅ |
 | **Respecter** সেকশন | `AboutScreen.kt` থেকে সেকশন + `AboutUiModel.respecters` মডেল | ✅ বাদ |
-| **Update Channel** লিংক (t.me/LunarTuneGC) | About-এর primaryLinks, onboarding-এর community action, README/README_JA badge + "Need Help" সেকশন | ✅ বাদ |
+| **Update Channel** লিংক (alex-james.vercel.app) | About-এর primaryLinks, onboarding-এর community action, README/README_JA badge + "Need Help" সেকশন | ✅ বাদ |
 | credit রক্ষা | lrc.red + ArchiveTune credit এখন Legal Notice লেখায় (lrc.red-এর শর্ত ও GPL credit) | ✅ |
 | avatar fallback | যার ছবি নেই, তার নামের প্রথম অক্ষর রঙিন গোলায় দেখাবে | ✅ |
 
 **নাম বদলাতে চাইলে এক কমান্ড:**
 ```bash
-cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://github.com/আপনার-ইউজারনেম"
+cd ~/Apple-Music && ./tools/set-owner.sh "আপনার নাম" "https://github.com/আপনার-ইউজারনেম"
 ```
 (দ্বিতীয় অংশ না দিলে প্রোফাইল লিংক থাকবে না।) তারপর `git commit -am "Set lead developer name"`।
 
@@ -87,31 +87,31 @@ cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://gith
 
 **১. কমিটের লেখক এখন আপনি।** ৬টা কমিটেরই author + committer:
 `ΛLΞX JΛMΞS ᗪEV <169815417+AlexJamesHQ@users.noreply.github.com>` — GitHub-এ পুশ করলে কমিটগুলো
-আপনার প্রোফাইলে (সবুজ বর্গে) দেখাবে, "LunarTune <you@example.com>" নামে নয়।
+আপনার প্রোফাইলে (সবুজ বর্গে) দেখাবে, "Apple-Music <you@example.com>" নামে নয়।
 
 **২. অ্যাপের ভেতরের ডেটাও আপনার রিপো থেকে আসবে:**
 
 | জায়গা | কী বদলেছে |
 |---|---|
-| `UpdateScreen.kt` + `Updater.kt` → **Recent commits** | `api.github.com/repos/AlexJamesHQ/LunarTune/commits`, nightly/canary + release চেকও একই রিপো |
-| `AboutAttributionRepository.kt` | contributors/attribution commits API → `AlexJamesHQ/LunarTune` |
+| `UpdateScreen.kt` + `Updater.kt` → **Recent commits** | `api.github.com/repos/AlexJamesHQ/Apple-Music/commits`, nightly/canary + release চেকও একই রিপো |
+| `AboutAttributionRepository.kt` | contributors/attribution commits API → `AlexJamesHQ/Apple-Music` |
 | `AboutContributorsRepository.kt` | `GitHubOwner = "AlexJamesHQ"` |
-| Discord RPC icons, Star dialog, onboarding, Together endpoint, lrc.red project URL | সব `AlexJamesHQ/LunarTune` |
+| Discord RPC icons, Star dialog, onboarding, Together endpoint, lrc.red project URL | সব `AlexJamesHQ/Apple-Music` |
 | `website/index.html`, `README.md`, `README_JA.md`, `PRIVACY.md`, issue templates | সব লিংক/ব্যাজ |
 | `.github/FUNDING.yml` | শুধু `AlexJamesHQ` (upstream-এর ko-fi/donate সরানো) |
 
 **৩. যা ইচ্ছাকৃতভাবে অপরিবর্তিত:** ৬২৫টা `.kt` ফাইলের মাথার `© cognitiveshadows03 — github.com/cognitiveshadows03`
 নোটিশ (GPL §4–5 অনুযায়ী মোছা যায় না) — ওগুলো ফাংশনাল লিংক নয়, কপিরাইট নোটিশ।
 
-**৪. remote:** `origin = https://github.com/AlexJamesHQ/LunarTune.git` (সেট করা আছে, পুশ করা হয়নি)।
+**৪. remote:** `origin = https://github.com/AlexJamesHQ/Apple-Music.git` (সেট করা আছে, পুশ করা হয়নি)।
 
 ### ⚠️ পুশ করার আগে দুটো সতর্কতা
 
-1. **`AlexJamesHQ/LunarTune` রিপোতে এখন অন্য প্রজেক্ট আছে** (Vite/React ওয়েবসাইট — `App.tsx`, `package.json`, `src/`)।
+1. **`AlexJamesHQ/Apple-Music` রিপোতে এখন অন্য প্রজেক্ট আছে** (Vite/React ওয়েবসাইট — `App.tsx`, `package.json`, `src/`)।
    সরাসরি `git push` করলে rejected হবে; `--force` দিলে ওই ওয়েব প্রজেক্ট মুছে যাবে। নিরাপদ পথ:
    ```bash
-   cd ~/LunarTune
-   git remote set-url origin https://github.com/AlexJamesHQ/LunarTune-Android.git   # নতুন খালি রিপো
+   cd ~/Apple-Music
+   git remote set-url origin https://github.com/AlexJamesHQ/Apple-Music-Android.git   # নতুন খালি রিপো
    git push -u origin main
    ```
 2. **`AlexJamesHQ/canary` রিপো নেই** (404) — canary/nightly আপডেট চ্যানেল চালু রাখলে ওই রিপো বানাতে হবে,
@@ -121,8 +121,8 @@ cd ~/LunarTune && ./tools/set-owner.sh "আপনার নাম" "https://gith
 
 | স্লট | আগে | এখন |
 |---|---|---|
-| GitHub আইকন | `github.com/AlexJamesHQ/LunarTune` | একই (রিপো লিংক) |
-| ~~Telegram~~ → Website আইকন | `t.me/LunarTuneGC` | **`https://alex-james.vercel.app`** (`R.drawable.website`) |
+| GitHub আইকন | `github.com/AlexJamesHQ/Apple-Music` | একই (রিপো লিংক) |
+| ~~Telegram~~ → Website আইকন | `alex-james.vercel.app` | **`https://alex-james.vercel.app`** (`R.drawable.website`) |
 
 - About স্ক্রিন: `AboutViewModel.kt` → `primaryLinks`
 - Onboarding-এর "Stay connected" কার্ডেও Telegram-এর জায়গায় Website (`OnboardingUseCases.kt`, নতুন string: `onboarding_community_website_title/desc`)
@@ -174,13 +174,13 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 - `main` push → **nightly** pre-release · `v*` tag → **stable** release (APK নাম আপডেটারের সাথে মিলিয়ে)
 - committ করা keystore (`Koiverse.jks`, `Koiverse.jks.base64`, `persistent-debug.keystore`) সরানো,
   `.gitignore`-এ `*.jks` / `*.keystore` / `app/keystore/` যোগ
-- নতুন signing key: `~/LunarTune-signing/` (রিপোর বাইরে) — বিস্তারিত `SETUP-GITHUB.md`-তে
+- নতুন signing key: `~/Apple-Music-signing/` (রিপোর বাইরে) — বিস্তারিত `SETUP-GITHUB.md`-তে
 
 ## ১২. লাইভ অবস্থা — push ✅ build ✅ release ✅
 
 | কী | মান |
 |---|---|
-| রিপো | `github.com/AlexJamesHQ/LunarTune-main` (public) |
+| রিপো | `github.com/AlexJamesHQ/Apple-Music-main` (public) |
 | version | **2.0** (versionCode 200) |
 | build matrix | `gms-mobile-universal`, `foss-mobile-universal` |
 | nightly | `releases/tag/nightly` → `app-gms-mobile-universal-nightly.apk` (19.6 MB), `app-foss-mobile-universal-nightly.apk` (18.5 MB) |
@@ -195,11 +195,11 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 | কী | আগে | এখন |
 |---|---|---|
 | applicationId | `dev.citali.lunartune` (upstream-এর সাথে একই) | **`com.alexjames.lunartune`** |
-| release asset | `app-gms-mobile-universal-release.apk` | **`LunarTune-2.0-gms-mobile-universal-release.apk`** |
-| nightly asset | `app-...-nightly.apk` | **`LunarTune-2.0-...-nightly.apk`** |
-| Actions artifact | `apk-gms-mobile-universal` | `LunarTune-2.0-gms-mobile-universal` |
+| release asset | `app-gms-mobile-universal-release.apk` | **`Apple-Music-2.0-gms-mobile-universal-release.apk`** |
+| nightly asset | `app-...-nightly.apk` | **`Apple-Music-2.0-...-nightly.apk`** |
+| Actions artifact | `apk-gms-mobile-universal` | `Apple-Music-2.0-gms-mobile-universal` |
 
-- **অন্য কারো LunarTune-এর সাথে আর সংঘর্ষ হবে না**: প্যাকেজ আইডি আলাদা, তাই ওটা ইনস্টল থাকলেও
+- **অন্য কারো Apple-Music-এর সাথে আর সংঘর্ষ হবে না**: প্যাকেজ আইডি আলাদা, তাই ওটা ইনস্টল থাকলেও
   আমাদের APK পাশাপাশি ইনস্টল হয় — "App not installed"/আপডেট প্রম্পট আসে না, আর ওই অ্যাপও আমাদের
   APK-কে নিজের আপডেট ভাবে না। (namespace `dev.citali.lunartune`-ই আছে — শুধু প্যাকেজ আইডি আলাদা,
   তাই কোড/আর-ক্লাস অপরিবর্তিত।)
@@ -216,9 +216,9 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 | iOS সেট | `ic_ios_*` ১৩২টা ফাইল ও কোড-রেফারেন্স সরানো (`tools/ios_icons.py revert`), এখন আর নেই |
 | অ্যাপ আইকন | `tools/appicon/apple-music.svg` (Drive থেকে) → legacy ৪৮–১৯২px, round (circle-clipped), adaptive background/foreground/monochrome ১০৮–৪৩২px — সব密度 |
 | README/store আইকন | `assets/lunartune-app-icon.png`, `fastlane/.../icon.png` নতুন আইকনে |
-| রিলিজ | `LunarTune-2.0-*.apk` পুনরায় বিল্ড হয়েছে; APK-র ভেতরের ১৯২px launcher icon যাচাই — Apple Music squircle ✔ |
+| রিলিজ | `Apple-Music-2.0-*.apk` পুনরায় বিল্ড হয়েছে; APK-র ভেতরের ১৯২px launcher icon যাচাই — Apple Music squircle ✔ |
 
 **আপডেট প্রম্পট প্রসঙ্গে:** প্যাকেজ আইডি `com.alexjames.lunartune` — upstream `dev.citali.lunartune` থেকে সম্পূর্ণ আলাদা,
 তাই (ক) ওটা ইনস্টল থাকলেও আমাদের APK পাশাপাশি বসবে, (খ) একটার আপডেট প্রম্পট অন্যটায় আসবে না।
-আমাদের apdater শুধু `AlexJamesHQ/LunarTune-main`-এর release দেখে; ইনস্টল করা 2.0 = রিলিজ 2.0, তাই কোনো
-"আপডেট আছে" দেখাবে না। (পুরনো LunarTune অ্যাপটা নিজে অবশ্য cognitiveshadows03-এর আপডেট চাইতে পারে — ওটা ওই অ্যাপের ব্যাপার।)
+আমাদের apdater শুধু `AlexJamesHQ/Apple-Music-main`-এর release দেখে; ইনস্টল করা 2.0 = রিলিজ 2.0, তাই কোনো
+"আপডেট আছে" দেখাবে না। (পুরনো Apple-Music অ্যাপটা নিজে অবশ্য cognitiveshadows03-এর আপডেট চাইতে পারে — ওটা ওই অ্যাপের ব্যাপার।)

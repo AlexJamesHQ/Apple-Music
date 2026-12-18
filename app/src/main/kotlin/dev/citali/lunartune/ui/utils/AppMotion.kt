@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -30,7 +30,7 @@ import androidx.navigation.NavBackStackEntry
  * - When [enabled] is false, every animation jumps to its end instantly.
  * - When the system animator duration scale changes (Developer Options),
  *   [systemScale] follows it so users who turn animations down to 0.5×
- *   get 0.5× animations in LunarTune too.
+ *   get 0.5× animations in Apple-Music too.
  * - [speed] can multiply the system scale for a custom animation speed.
  */
 object AppMotion {

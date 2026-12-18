@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -261,7 +261,7 @@ object DiscordSocialPresenceClient {
 
         val activityJson = JSONObject()
 
-        activityJson.put("name", activity.name ?: "LunarTune")
+        activityJson.put("name", activity.name ?: "Apple-Music")
         activityJson.put("type", activity.type.nativeValue)
 
         activity.details?.let { activityJson.put("details", it) }

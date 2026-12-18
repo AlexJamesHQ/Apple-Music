@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -243,7 +243,7 @@ object AddonStore {
  * of its own, and is the only request in the addon path that does.
  */
 internal object AddonFetch {
-    private const val UserAgent = "LunarTune (Android)"
+    private const val UserAgent = "Apple-Music (Android)"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)

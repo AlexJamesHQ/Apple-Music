@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -1345,7 +1345,7 @@ class MusicService :
         }
         wakeLock =
             (getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LunarTune:Playback")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Apple-Music:Playback")
                 .also { it.setReferenceCounted(false) }
         setupAudioFocusRequest()
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, android.os.Handler(mainLooper))
@@ -1366,7 +1366,7 @@ class MusicService :
                     val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
                     val aodLaunchWl = pm?.newWakeLock(
                         PowerManager.PARTIAL_WAKE_LOCK,
-                        "LunarTune:AodAutoStart",
+                        "Apple-Music:AodAutoStart",
                     )
                     aodLaunchWl?.acquire(3000L)
 
@@ -1409,7 +1409,7 @@ class MusicService :
                 ).setBitmapLoader(CoilBitmapLoader(this, scope))
                 .build()
         setMediaNotificationProvider(
-            LunarTuneMediaNotificationProvider(
+            AppleMusicMediaNotificationProvider(
                 context = this,
                 smallIconResId = R.drawable.small_icon,
             ),

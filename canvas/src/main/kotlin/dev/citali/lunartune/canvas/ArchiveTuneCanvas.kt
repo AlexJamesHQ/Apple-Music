@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © Rukamori — github.com/rukamori
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -28,7 +28,7 @@ import dev.citali.lunartune.canvas.models.matchesSongIdentity
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
-object LunarTuneCanvas {
+object AppleMusicCanvas {
     private const val BASE_URL = "https://artwork-lunartune.koiiverse.cloud/"
     private const val FALLBACK_URL = "https://artwork.boidu.dev/"
 

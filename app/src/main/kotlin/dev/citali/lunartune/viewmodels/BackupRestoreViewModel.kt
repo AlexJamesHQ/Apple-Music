@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -748,7 +748,7 @@ class BackupRestoreViewModel
                     var databasePrepared = true
                     if (includeLibrary) {
                         // Must run before Room touches the file: a database with a higher
-                        // user_version (ArchiveTune, or a newer LunarTune) would otherwise be
+                        // user_version (ArchiveTune, or a newer Apple-Music) would otherwise be
                         // wiped by fallbackToDestructiveMigrationOnDowngrade on next launch.
                         emit(context.getString(R.string.backup_step_checkpoint_database), indeterminate = true)
                         databasePrepared =
@@ -832,8 +832,8 @@ class BackupRestoreViewModel
 
         /**
          * Identifies the app that wrote a `settings.xml` by its document root
-         * (`LunarTuneBackup` vs ArchiveTune's `ArchiveTuneBackup`). Only the first
-         * start tag is read; unknown roots are treated as LunarTune so older archives
+         * (`AppleMusicBackup` vs ArchiveTune's `ArchiveTuneBackup`). Only the first
+         * start tag is read; unknown roots are treated as Apple-Music so older archives
          * keep restoring unchanged. The stream is left open (the caller owns the zip).
          */
         private fun detectSettingsXmlSource(inputStream: java.io.InputStream): BackupSource =

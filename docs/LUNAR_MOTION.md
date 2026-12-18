@@ -1,6 +1,6 @@
 # Lunar Motion
 
-How motion works in LunarTune: the vocabulary, the rules it encodes, and the patterns to
+How motion works in Apple-Music: the vocabulary, the rules it encodes, and the patterns to
 reach for when you add or change an animation.
 
 Everything lives in one place:

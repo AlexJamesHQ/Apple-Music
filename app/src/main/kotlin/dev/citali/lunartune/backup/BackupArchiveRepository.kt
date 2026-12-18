@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -154,7 +154,7 @@ class BackupArchiveRepository
             val serializer = android.util.Xml.newSerializer()
             serializer.setOutput(outputStream, Charsets.UTF_8.name())
             serializer.startDocument(Charsets.UTF_8.name(), true)
-            serializer.startTag(null, "LunarTuneBackup")
+            serializer.startTag(null, "AppleMusicBackup")
             serializer.startTag(null, "Settings")
 
             preferences.forEach { (key, value) ->
@@ -168,7 +168,7 @@ class BackupArchiveRepository
             }
 
             serializer.endTag(null, "Settings")
-            serializer.endTag(null, "LunarTuneBackup")
+            serializer.endTag(null, "AppleMusicBackup")
             serializer.endDocument()
             serializer.flush()
         }
@@ -209,7 +209,7 @@ class BackupArchiveRepository
              * Preference keys that must never be imported from a backup written by
              * another app (ArchiveTune). They cache the *other* project's GitHub
              * release feed, update reminders and contributor list; importing them
-             * would make the updater offer ArchiveTune releases as LunarTune updates.
+             * would make the updater offer ArchiveTune releases as Apple-Music updates.
              */
             val FOREIGN_BACKUP_EXCLUDED_PREFERENCE_KEYS: Set<String> =
                 setOf(
@@ -227,7 +227,7 @@ class BackupArchiveRepository
                     "lastNotifiedVersion",
                     "lastUpdateCheck",
                     // Discord sessions are bound to the issuing application id; the
-                    // ArchiveTune token cannot be used with LunarTune's app id.
+                    // ArchiveTune token cannot be used with Apple-Music's app id.
                     "discordToken",
                     "discordRefreshToken",
                     "discordTokenExpiresAt",

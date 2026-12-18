@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -88,7 +88,7 @@ import dev.citali.lunartune.viewmodels.LogcatUiEntries
 import dev.citali.lunartune.viewmodels.LogcatUiEntry
 import dev.citali.lunartune.viewmodels.LogcatUiModel
 import dev.citali.lunartune.viewmodels.LogcatViewModel
-import dev.citali.lunartune.ui.component.IconButton as LunarTuneIconButton
+import dev.citali.lunartune.ui.component.IconButton as AppleMusicIconButton
 
 @Composable
 fun LogcatScreen(
@@ -347,7 +347,7 @@ private fun LogcatTopBar(
         },
         titleHorizontalAlignment = Alignment.CenterHorizontally,
         navigationIcon = {
-            LunarTuneIconButton(
+            AppleMusicIconButton(
                 onClick = onNavigateBack,
                 onLongClick = onNavigateBackLongClick,
             ) {

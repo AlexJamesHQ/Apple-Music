@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -64,7 +64,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.MarkAspect
-import dev.citali.lunartune.ui.theme.rememberLunarTuneLyricsFontFamily
+import dev.citali.lunartune.ui.theme.rememberAppleMusicLyricsFontFamily
 
 @Stable
 private data class LyricsShareColors(
@@ -159,7 +159,7 @@ fun LyricsImageCard(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val lyricsFontFamily = rememberLunarTuneLyricsFontFamily()
+    val lyricsFontFamily = rememberAppleMusicLyricsFontFamily()
     val colors =
         remember(glassStyle, textColor, secondaryTextColor) {
             LyricsShareColors(

@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
 import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.AppFontPreference
-import dev.citali.lunartune.constants.LunarTuneCanvasKey
+import dev.citali.lunartune.constants.AppleMusicCanvasKey
 import dev.citali.lunartune.constants.BackdropBlurAmountKey
 import dev.citali.lunartune.constants.BackdropEnabledKey
 import dev.citali.lunartune.constants.BlurRadiusKey
@@ -199,9 +199,9 @@ fun AppearanceSettings(navController: NavController) {
             HidePlayerThumbnailKey,
             defaultValue = false,
         )
-    val (archiveTuneCanvasEnabled, onLunarTuneCanvasEnabledChange) =
+    val (archiveTuneCanvasEnabled, onAppleMusicCanvasEnabledChange) =
         rememberPreference(
-            LunarTuneCanvasKey,
+            AppleMusicCanvasKey,
             defaultValue = false,
         )
     val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
@@ -888,7 +888,7 @@ fun AppearanceSettings(navController: NavController) {
                         description = stringResource(R.string.lunartune_canvas_desc),
                         icon = { Icon(painterResource(R.drawable.motion_photos_on), null) },
                         checked = archiveTuneCanvasEnabled,
-                        onCheckedChange = onLunarTuneCanvasEnabledChange,
+                        onCheckedChange = onAppleMusicCanvasEnabledChange,
                     )
                 }
 

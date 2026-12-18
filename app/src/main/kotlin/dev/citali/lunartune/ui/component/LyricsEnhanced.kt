@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -123,7 +123,7 @@ import dev.citali.lunartune.ui.component.karaoke.rememberLunarLyricsListState
 import dev.citali.lunartune.ui.component.karaoke.safeLyricsWidthPx
 import dev.citali.lunartune.ui.component.shimmer.ShimmerHost
 import dev.citali.lunartune.ui.component.shimmer.TextPlaceholder
-import dev.citali.lunartune.ui.theme.rememberLunarTuneLyricsFontFamily
+import dev.citali.lunartune.ui.theme.rememberAppleMusicLyricsFontFamily
 import dev.citali.lunartune.utils.rememberEnumPreference
 import dev.citali.lunartune.viewmodels.LyricsRenderScreenState
 import dev.citali.lunartune.viewmodels.LyricsRenderViewModel
@@ -203,7 +203,7 @@ internal fun PrewarmLyricsSceneEffect(
     val prepared = (lyricsState as? LyricsRenderScreenState.Success)?.lyrics ?: return
     if (prepared.syncType == LyricsSyncType.PLAIN || prepared.lines.isEmpty()) return
 
-    val lyricsFontFamily = rememberLunarTuneLyricsFontFamily()
+    val lyricsFontFamily = rememberAppleMusicLyricsFontFamily()
     val lyricsTextSize = prepared.preferences.textSizeSp
     val lyricsLineSpacing = prepared.preferences.lineSpacing
     val headlineBase = MaterialTheme.typography.headlineMedium
@@ -331,7 +331,7 @@ fun LyricsEnhanced(
     val lyricsLineSpacing = preferences?.lineSpacing ?: 1.3f
     val lyricsLineBlurPreference = preferences?.lineBlurEnabled ?: true
 
-    val lyricsFontFamily = rememberLunarTuneLyricsFontFamily()
+    val lyricsFontFamily = rememberAppleMusicLyricsFontFamily()
 
     val playerBackground = rememberActiveBackgroundStyle()
     val textColor =

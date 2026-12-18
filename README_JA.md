@@ -1,8 +1,8 @@
 <div align="center">
 
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/assets/lunartune-icon-transparent.png" width="76" alt="LunarTune Logo">
+  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/lunartune-icon-transparent.png" width="76" alt="Apple-Music Logo">
 
-  <h1>LunarTune</h1>
+  <h1>Apple-Music</h1>
 
   <p align="center">
     <a href="README.md">
@@ -25,14 +25,14 @@
     <a href="https://lunartune.koiiverse.cloud/privacy"><b>プライバシー</b></a> •
     <a href="#download-now"><b>ダウンロード</b></a> •
     <a href="#screenshots"><b>スクリーンショット</b></a> •
-    <a href="https://github.com/AlexJamesHQ/LunarTune/issues/new/choose"><b>サポート</b></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>サポート</b></a>
   </p>
 
   <div align="center">
-    <img src="https://img.shields.io/github/v/release/AlexJamesHQ/LunarTune?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="最新バージョン" />
-    <img src="https://img.shields.io/github/downloads/AlexJamesHQ/LunarTune/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="ダウンロード数" />
-    <img src="https://img.shields.io/github/stars/AlexJamesHQ/LunarTune?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="スター数" />
-    <img src="https://img.shields.io/github/license/AlexJamesHQ/LunarTune?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="ライセンス" />
+    <img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="最新バージョン" />
+    <img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="ダウンロード数" />
+    <img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="スター数" />
+    <img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="ライセンス" />
     <img src="https://img.shields.io/badge/Architecture-MVVM-6366f1?style=for-the-badge&labelColor=1e1e2e&logo=kotlin" alt="MVVMアーキテクチャ" />
     <img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=for-the-badge&logo=kotlin&color=6366f1&labelColor=1e1e2e" alt="Kotlin言語" />
     <img src="https://img.shields.io/badge/Toolkit-Jetpack_Compose-4285f4?style=for-the-badge&logo=jetpack-compose&color=6366f1&labelColor=1e1e2e" alt="Jetpack Compose" />
@@ -43,13 +43,13 @@
   <br />
 
   <a href="https://trendshift.io/repositories/17521" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/17521" alt="LunarTune | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/>
+    <img src="https://trendshift.io/api/badge/repositories/17521" alt="Apple-Music | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/>
   </a>
 </div>
 
 <hr />
 
-**LunarTune** は単なるYouTube Musicのラッパーアプリではありません。ゼロから構築された完全カスタムの音楽プレイヤーです。音楽はプライベートであるべき、美しくあるべき、そして思い通りに動くべきだと私たちは考えています。音質にこだわり、快適な操作体験を求めるなら、これが最適です。
+**Apple-Music** は単なるYouTube Musicのラッパーアプリではありません。ゼロから構築された完全カスタムの音楽プレイヤーです。音楽はプライベートであるべき、美しくあるべき、そして思い通りに動くべきだと私たちは考えています。音質にこだわり、快適な操作体験を求めるなら、これが最適です。
 
 ---
 
@@ -62,14 +62,14 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_1.jpg" alt="ブラウズ" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_2.jpg" alt="ライブ歌詞" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="テーマカスタマイズ" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="統計情報" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="アーティスト" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="アルバム" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="プレイヤー" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="設定" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_1.jpg" alt="ブラウズ" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_2.jpg" alt="ライブ歌詞" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="テーマカスタマイズ" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="統計情報" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="アーティスト" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="アルバム" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="プレイヤー" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="設定" width="30%" />
 
 </div>
 
@@ -177,7 +177,7 @@ Telegramチャンネルに参加してサポートやディスカッションに
 
 ## 🌍 グローバリゼーション
 
-LunarTuneは誰のものでもあります。あなたの地域向けにローカライズを手伝ってください。
+Apple-Musicは誰のものでもあります。あなたの地域向けにローカライズを手伝ってください。
 
 ---
 
@@ -187,13 +187,13 @@ LunarTuneは誰のものでもあります。あなたの地域向けにロー�
 ---
 
 ### 🛠️ 開発 & エンジニアリング
-プロジェクトのビルドや貢献に興味がありますか？LunarTuneは高性能なKotlinスタックで構築されています。  
+プロジェクトのビルドや貢献に興味がありますか？Apple-Musicは高性能なKotlinスタックで構築されています。  
 <a href="CONTRIBUTING.md"><b>ビルドと貢献ガイドを見る →</b></a>
 
 ---
 
 ### ⭐ プロジェクトを支援
-LunarTuneは無料かつオープンソースです。気に入ったら開発支援をご検討ください！
+Apple-Musicは無料かつオープンソースです。気に入ったら開発支援をご検討ください！
 
 ---
 
@@ -210,13 +210,13 @@ LunarTuneは無料かつオープンソースです。気に入ったら開発�
 
 ## 📊 データ提供元
 
-- **歌詞** – [lrc.red](https://lrc.red) による無料のコミュニティ歌詞サービスです。[lrc.redの利用規約](https://lrc.red/api)に基づき、リクエストにはLunarTuneを識別するUser-Agentを付与し、歌詞を表示する箇所およびアプリ内の「アプリについて」画面にlrc.redを明記しています。  
+- **歌詞** – [lrc.red](https://lrc.red) による無料のコミュニティ歌詞サービスです。[lrc.redの利用規約](https://lrc.red/api)に基づき、リクエストにはApple-Musicを識別するUser-Agentを付与し、歌詞を表示する箇所およびアプリ内の「アプリについて」画面にlrc.redを明記しています。  
 
 ---
 
 ## ⚖️ 法的免責事項
 
-LunarTuneは独立したサードパーティクライアントです。
+Apple-Musicは独立したサードパーティクライアントです。
 
 - Google LLC および YouTube とは無関係です  
 - YouTubeの技術的保護を回避するものではありません  
@@ -225,8 +225,8 @@ LunarTuneは独立したサードパーティクライアントです。
 ---
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/assets/lunartune-icon-rounded.png" alt="LunarTune" style="width: 160px;">
-  <p><b>LunarTuneで音楽体験が向上したなら、ぜひ⭐をお願いします</b></p>
+  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/lunartune-icon-rounded.png" alt="Apple-Music" style="width: 160px;">
+  <p><b>Apple-Musicで音楽体験が向上したなら、ぜひ⭐をお願いします</b></p>
   <br />
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/LunarTune/main/assets/badge_part.png" alt="LunarTune Banner" style="width: 160px">
+  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/badge_part.png" alt="Apple-Music Banner" style="width: 160px">
 </div>

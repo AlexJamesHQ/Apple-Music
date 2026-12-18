@@ -1,6 +1,6 @@
 # 🛠️ Engineering & Build Guide
 
-This document defines the protocols for setting up the development environment, understanding the underlying technology stack, and compiling **LunarTune** from the source.
+This document defines the protocols for setting up the development environment, understanding the underlying technology stack, and compiling **Apple-Music** from the source.
 
 ---
 
@@ -17,7 +17,7 @@ To ensure build stability and environment parity, the following hardware and sof
 
 ### **Technical DNA (Skill Requirements)**
 
-The LunarTune codebase is built on a modern, reactive architecture. Contributors are expected to have a high level of familiarity with:
+The Apple-Music codebase is built on a modern, reactive architecture. Contributors are expected to have a high level of familiarity with:
 
 * **Kotlin (Advanced):** Proficiency in Coroutines, Flow API, and functional paradigms.
 * **Jetpack Compose:** Understanding of State Hoisting, Recomposition optimization, and Material 3 design systems.
@@ -28,7 +28,7 @@ The LunarTune codebase is built on a modern, reactive architecture. Contributors
 
 ## 📐 Architectural Manifesto
 
-LunarTune follows a strict **Clean Architecture** approach. This separation of concerns ensures that the audio engine remains independent of the UI layer.
+Apple-Music follows a strict **Clean Architecture** approach. This separation of concerns ensures that the audio engine remains independent of the UI layer.
 
 1. **UI Layer (Compose):** Handles user interactions and renders state emitted by ViewModels.
 2. **Domain Layer:** Contains business logic, Use Cases, and high-level audio processing interfaces.
@@ -41,14 +41,14 @@ LunarTune follows a strict **Clean Architecture** approach. This separation of c
 
 1. **Clone the Source:**
 ```bash
-git clone https://github.com/AlexJamesHQ/LunarTune.git
-cd LunarTune
+git clone https://github.com/AlexJamesHQ/Apple-Music.git
+cd Apple-Music
 
 ```
 
 
 2. **Secret Management:**
-LunarTune uses a modular properties system. If your build requires specific API keys (e.g., Discord Client IDs), define them in your `local.properties`:
+Apple-Music uses a modular properties system. If your build requires specific API keys (e.g., Discord Client IDs), define them in your `local.properties`:
 ```properties
 # Path to your Android SDK
 sdk.dir=/Users/yourname/Library/Android/sdk
@@ -63,7 +63,7 @@ TOGETHER_BEARER_TOKEN=
 CANVAS_BEARER_TOKEN=
 
 # lrc.red asks clients to identify themselves with a link *and* a reachable contact
-# address; set this to send "LunarTune/<version> (+repo; address)" as its User-Agent.
+# address; set this to send "Apple-Music/<version> (+repo; address)" as its User-Agent.
 # Leave it unset and the request is link-only.
 LRC_RED_CONTACT=you@example.com
 

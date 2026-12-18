@@ -814,7 +814,7 @@
     <string name="about_legal_notice_body">Apple Music does not host any content. All music content is provided by third-party sources through YouTube Music. Please respect copyright laws and support official artists and distributors. Built on ArchiveTune by Rukamori. Synced lyrics are provided by lrc.red (https://lrc.red).</string>
     <string name="about_position_lead_dev">Lead developer of Apple Music</string>
     <string name="about_position_maintainer">Maintainer · builds &amp; releases</string>
-    <string name="about_position_lunartune_base">LunarTune · the fork this started from</string>
+    <string name="about_position_lunartune_base">Apple-Music · the fork this started from</string>
     <string name="about_position_original">Base framework</string>
     <string name="about_position_lrc_red">Synced lyrics provider · Word-timed TTML lyrics API</string>
     <string name="about_position_bot_contributor">Contributor</string>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LunarTune rebrand helper — dry-run by default.
+# Apple-Music rebrand helper — dry-run by default.
 #
 #   NEW_APP_NAME="MyTune" NEW_APP_ID="com.me.mytune" ./tools/rebrand.sh
 #   APPLY=1 NEW_APP_NAME="MyTune" NEW_APP_ID="com.me.mytune" ./tools/rebrand.sh
@@ -29,10 +29,10 @@ run() { if [[ "$APPLY" == "1" ]]; then "$@"; else echo "  [dry-run] $*"; fi; }
 
 echo "== 1. launcher / debug app name =="
 if [[ -n "$NEW_APP_NAME" ]]; then
-  echo "  values/app_name.xml      : LunarTune -> $NEW_APP_NAME"
-  echo "  values-debug/app_name.xml: LunarTune Debug -> $NEW_APP_NAME Debug"
-  run sed -i "s|\"LunarTune Debug\"|\"$NEW_APP_NAME Debug\"|g" app/src/debug/res/values/app_name.xml
-  run sed -i "s|\"LunarTune\"|\"$NEW_APP_NAME\"|g" app/src/main/res/values/app_name.xml
+  echo "  values/app_name.xml      : Apple-Music -> $NEW_APP_NAME"
+  echo "  values-debug/app_name.xml: Apple-Music Debug -> $NEW_APP_NAME Debug"
+  run sed -i "s|\"Apple-Music Debug\"|\"$NEW_APP_NAME Debug\"|g" app/src/debug/res/values/app_name.xml
+  run sed -i "s|\"Apple-Music\"|\"$NEW_APP_NAME\"|g" app/src/main/res/values/app_name.xml
 fi
 
 if [[ -n "$NEW_APP_ID" ]]; then

@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -19,55 +19,55 @@ import dev.citali.lunartune.ads.domain.OpenSupportPageUseCase
 import dev.citali.lunartune.ads.domain.SupportPageOpenResult
 import javax.inject.Inject
 
-internal sealed interface SupportLunarTuneScreenState {
+internal sealed interface SupportAppleMusicScreenState {
     @Immutable
-    data object Loading : SupportLunarTuneScreenState
+    data object Loading : SupportAppleMusicScreenState
 
     @Immutable
-    data object Success : SupportLunarTuneScreenState
+    data object Success : SupportAppleMusicScreenState
 
     @Immutable
-    data object Empty : SupportLunarTuneScreenState
+    data object Empty : SupportAppleMusicScreenState
 
     @Immutable
     data class Error(
-        val reason: SupportLunarTuneError,
-    ) : SupportLunarTuneScreenState
+        val reason: SupportAppleMusicError,
+    ) : SupportAppleMusicScreenState
 }
 
-internal enum class SupportLunarTuneError {
+internal enum class SupportAppleMusicError {
     PageUnavailable,
 }
 
-internal enum class SupportLunarTuneUiEvent {
+internal enum class SupportAppleMusicUiEvent {
     OpenFailed,
 }
 
 @HiltViewModel
-internal class SupportLunarTuneViewModel
+internal class SupportAppleMusicViewModel
     @Inject
     constructor(
         private val openSupportPage: OpenSupportPageUseCase,
     ) : ViewModel() {
         private val _screenState =
-            MutableStateFlow<SupportLunarTuneScreenState>(SupportLunarTuneScreenState.Success)
-        val screenState: StateFlow<SupportLunarTuneScreenState> = _screenState.asStateFlow()
+            MutableStateFlow<SupportAppleMusicScreenState>(SupportAppleMusicScreenState.Success)
+        val screenState: StateFlow<SupportAppleMusicScreenState> = _screenState.asStateFlow()
 
-        private val eventChannel = Channel<SupportLunarTuneUiEvent>(Channel.BUFFERED)
+        private val eventChannel = Channel<SupportAppleMusicUiEvent>(Channel.BUFFERED)
         val events = eventChannel.receiveAsFlow()
 
-        fun onSupportLunarTuneClick() {
-            if (_screenState.value is SupportLunarTuneScreenState.Loading) return
-            _screenState.value = SupportLunarTuneScreenState.Loading
+        fun onSupportAppleMusicClick() {
+            if (_screenState.value is SupportAppleMusicScreenState.Loading) return
+            _screenState.value = SupportAppleMusicScreenState.Loading
             when (openSupportPage()) {
                 SupportPageOpenResult.Opened -> {
-                    _screenState.value = SupportLunarTuneScreenState.Success
+                    _screenState.value = SupportAppleMusicScreenState.Success
                 }
 
                 SupportPageOpenResult.Unavailable -> {
                     _screenState.value =
-                        SupportLunarTuneScreenState.Error(SupportLunarTuneError.PageUnavailable)
-                    eventChannel.trySend(SupportLunarTuneUiEvent.OpenFailed)
+                        SupportAppleMusicScreenState.Error(SupportAppleMusicError.PageUnavailable)
+                    eventChannel.trySend(SupportAppleMusicUiEvent.OpenFailed)
                 }
             }
         }

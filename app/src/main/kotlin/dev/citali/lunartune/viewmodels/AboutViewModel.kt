@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -437,7 +437,7 @@ class AboutViewModel
 
             const val UpstreamProjectUrl: String = "https://github.com/rukamori/ArchiveTune"
 
-            /** The LunarTune fork this one descends from. */
+            /** The Apple-Music fork this one descends from. */
             const val ForkBaseName: String = "cognitiveshadows03"
 
             const val ForkBaseUrl: String = "https://github.com/cognitiveshadows03"

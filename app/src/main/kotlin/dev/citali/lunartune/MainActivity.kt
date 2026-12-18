@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -343,7 +343,7 @@ import dev.citali.lunartune.ui.screens.settings.NavigationTab
 import dev.citali.lunartune.ui.theme.ColorSaver
 import dev.citali.lunartune.ui.theme.DefaultThemeColor
 import dev.citali.lunartune.ui.theme.LunarMotion
-import dev.citali.lunartune.ui.theme.LunarTuneTheme
+import dev.citali.lunartune.ui.theme.AppleMusicTheme
 import dev.citali.lunartune.ui.theme.extractThemeColor
 import dev.citali.lunartune.ui.utils.appBarScrollBehavior
 import dev.citali.lunartune.ui.utils.AppMotion
@@ -588,7 +588,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        // Follow the system animator duration scale so LunarTune's animations
+        // Follow the system animator duration scale so Apple-Music's animations
         // respect Developer Options → Animator duration scale (like Mochy Music).
         AppMotion.followSystemScale(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -977,7 +977,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            LunarTuneTheme(
+            AppleMusicTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack,
                 themeColor = themeColor,
@@ -998,7 +998,7 @@ class MainActivity : FragmentActivity() {
 
                 if (shouldShowOnboarding) {
                     OnboardingRoute(viewModel = onboardingViewModel)
-                    return@LunarTuneTheme
+                    return@AppleMusicTheme
                 }
 
                 BoxWithConstraints(

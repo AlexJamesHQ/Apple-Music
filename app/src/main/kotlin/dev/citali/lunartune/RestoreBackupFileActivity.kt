@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -51,7 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import dev.citali.lunartune.ui.component.DefaultDialog
 import dev.citali.lunartune.ui.menu.LoadingScreen
-import dev.citali.lunartune.ui.theme.LunarTuneTheme
+import dev.citali.lunartune.ui.theme.AppleMusicTheme
 import dev.citali.lunartune.viewmodels.BackupCategory
 import dev.citali.lunartune.viewmodels.BackupRestoreViewModel
 import dev.citali.lunartune.viewmodels.BackupSource
@@ -67,7 +67,7 @@ class RestoreBackupFileActivity : ComponentActivity() {
             return
         }
         setContent {
-            LunarTuneTheme {
+            AppleMusicTheme {
                 RestoreBackupFileScreen(
                     uri = uri,
                     onNavigateBack = { finish() },

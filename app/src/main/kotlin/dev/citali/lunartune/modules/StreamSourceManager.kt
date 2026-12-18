@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -179,7 +179,7 @@ object StreamSourceManager {
                 is ResolveResult.Found -> {
                     val stream = result.stream
                     // media id and the service's own id side by side, so a log line can be
-                    // followed from LunarTune's item to the record that was matched
+                    // followed from Apple-Music's item to the record that was matched
                     Timber.tag("StreamSource").i(
                         "Module %s served \"%s\" | media %s -> catalogue %s | %s | confidence %.2f",
                         module.info.id,

@@ -3663,9 +3663,9 @@ HSPLdev/citali/lunartune/MainActivity;->onStart()V
 HSPLdev/citali/lunartune/MainActivity;->onWindowFocusChanged(Z)V
 HSPLdev/citali/lunartune/MainActivity;->w()Lxe7;
 HSPLdev/citali/lunartune/MainActivity;->y()Lft8;
-HSPLdev/citali/lunartune/cast/LunarTuneCastOptionsProvider;-><init>()V
-HSPLdev/citali/lunartune/cast/LunarTuneCastOptionsProvider;->getAdditionalSessionProviders(Landroid/content/Context;)Ljava/util/List;
-HSPLdev/citali/lunartune/cast/LunarTuneCastOptionsProvider;->getCastOptions(Landroid/content/Context;)Lmh1;
+HSPLdev/citali/lunartune/cast/AppleMusicCastOptionsProvider;-><init>()V
+HSPLdev/citali/lunartune/cast/AppleMusicCastOptionsProvider;->getAdditionalSessionProviders(Landroid/content/Context;)Ljava/util/List;
+HSPLdev/citali/lunartune/cast/AppleMusicCastOptionsProvider;->getCastOptions(Landroid/content/Context;)Lmh1;
 HSPLdev/citali/lunartune/db/InternalDatabase;-><clinit>()V
 HSPLdev/citali/lunartune/db/InternalDatabase;-><init>()V
 HSPLdev/citali/lunartune/db/InternalDatabase_Impl;-><init>()V
@@ -16405,7 +16405,7 @@ Lde7;
 Ldea;
 Ldev/citali/lunartune/App;
 Ldev/citali/lunartune/MainActivity;
-Ldev/citali/lunartune/cast/LunarTuneCastOptionsProvider;
+Ldev/citali/lunartune/cast/AppleMusicCastOptionsProvider;
 Ldev/citali/lunartune/db/InternalDatabase;
 Ldev/citali/lunartune/db/InternalDatabase_Impl;
 Ldev/citali/lunartune/discord/e;

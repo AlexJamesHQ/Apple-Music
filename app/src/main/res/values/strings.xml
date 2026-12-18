@@ -1166,7 +1166,7 @@
     <string name="scheduled_backup_directory_saved">Backup directory saved</string>
     <string name="scheduled_backup_load_failed">Scheduled backup settings could not be loaded</string>
     <string name="scheduled_backup_update_failed">Scheduled backup settings could not be saved</string>
-    <string name="gatekeeper_connection_blocked">Connection blocked by LunarTune Remote. This app could not be verified as an official LunarTune build. Install an official build from https://github.com/AlexJamesHQ/LunarTune or https://t.me/LunarTuneGC.</string>
+    <string name="gatekeeper_connection_blocked">Connection blocked by Apple-Music Remote. This app could not be verified as an official Apple-Music build. Install an official build from https://github.com/AlexJamesHQ/Apple-Music or https://alex-james.vercel.app.</string>
     <string name="navigation_bar_style">Navigation bar style</string>
     <string name="navigation_bar_style_default">Docked</string>
     <string name="navigation_bar_style_floating">Floating</string>

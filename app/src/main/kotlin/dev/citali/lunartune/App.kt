@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -38,7 +38,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import dev.citali.lunartune.canvas.LunarTuneCanvas
+import dev.citali.lunartune.canvas.AppleMusicCanvas
 import dev.citali.lunartune.constants.*
 import dev.citali.lunartune.discord.DiscordOAuthRepository
 import dev.citali.lunartune.extensions.*
@@ -240,8 +240,8 @@ class App :
         )
         MoriCipherUpdateScheduler.schedule(this)
         CanvasArtworkPlaybackCache.init(this)
-        LunarTuneCanvas.initialize(BuildConfig.CANVAS_BEARER_TOKEN)
-        PaxsenixLyrics.setUserAgent("LunarTune", BuildConfig.VERSION_NAME)
+        AppleMusicCanvas.initialize(BuildConfig.CANVAS_BEARER_TOKEN)
+        PaxsenixLyrics.setUserAgent("Apple-Music", BuildConfig.VERSION_NAME)
 
         val locale = Locale.getDefault()
         val languageTag = locale.toLanguageTag().replace("-Hant", "")

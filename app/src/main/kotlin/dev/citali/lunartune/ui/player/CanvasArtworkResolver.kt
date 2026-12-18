@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -9,7 +9,7 @@ package dev.citali.lunartune.ui.player
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.citali.lunartune.canvas.LunarTuneCanvas
+import dev.citali.lunartune.canvas.AppleMusicCanvas
 import dev.citali.lunartune.canvas.models.CanvasArtwork
 import dev.citali.lunartune.canvas.models.matchesSongIdentity
 import timber.log.Timber
@@ -82,7 +82,7 @@ internal suspend fun fetchCanvasArtworkForPlayback(
         }
 
     return candidates.firstNotNullOfOrNull { (song, artist) ->
-        LunarTuneCanvas
+        AppleMusicCanvas
             .getBySongArtist(
                 song = song,
                 artist = artist,

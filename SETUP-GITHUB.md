@@ -1,6 +1,6 @@
 # GitHub-এ push → APK build → public release (automatic)
 
-> **অবস্থা (আজ):** ✅ লাইভ। রিপো = `github.com/AlexJamesHQ/LunarTune-main`, version **2.0** (versionCode 200),
+> **অবস্থা (আজ):** ✅ লাইভ। রিপো = `github.com/AlexJamesHQ/Apple-Music-main`, version **2.0** (versionCode 200),
 > matrix = **GMS universal + FOSS universal**, রিলিজ = `releases/tag/nightly` (দুইটাই সাইনড)।
 > প্রতি `main` push-এ nightly আপডেট হয়; `git tag v2.0 && git push origin v2.0` দিলে stable রিলিজ হয়।
 
@@ -17,12 +17,12 @@ v2.0 tag     ──►  GMS + FOSS APK build + sign  ──►  v2.0 stable rele
 ## ধাপ ১ — রিপো ও পুশ
 
 ```bash
-cd ~/LunarTune
-git remote set-url origin https://github.com/AlexJamesHQ/LunarTune-Android.git   # খালি নতুন রিপো
+cd ~/Apple-Music
+git remote set-url origin https://github.com/AlexJamesHQ/Apple-Music-Android.git   # খালি নতুন রিপো
 git push -u origin main
 ```
-> ✅ রিপো ঠিক হয়েছে: **`AlexJamesHQ/LunarTune-main`** (public)। push হয়ে গেছে, origin সেট করা আছে।
-> `AlexJamesHQ/LunarTune` রিপোতে থাকা Vite/React ওয়েবসাইট অক্ষত আছে — সেটাকে ছোঁয়া হয়নি।
+> ✅ রিপো ঠিক হয়েছে: **`AlexJamesHQ/Apple-Music-main`** (public)। push হয়ে গেছে, origin সেট করা আছে।
+> `AlexJamesHQ/Apple-Music` রিপোতে থাকা Vite/React ওয়েবসাইট অক্ষত আছে — সেটাকে ছোঁয়া হয়নি।
 
 Submodule-গুলো (`core`, `lyrics`, `morideobfuscator`, `IconPack`) পাবলিক — Actions নিজেই
 `--recursive` দিয়ে নামিয়ে নেয়। লোকালি বিল্ড করতে:
@@ -41,12 +41,12 @@ GitHub → repo → **Settings → Secrets and variables → Actions → New rep
 
 | Secret | কোথায় পাবেন |
 |---|---|
-| `KEYSTORE_BASE64` | `~/LunarTune-signing/keystore.b64` ফাইলের **পুরো এক লাইন** |
-| `STORE_PASSWORD` | `~/LunarTune-signing/credentials.txt` এর `STORE_PASSWORD=` |
+| `KEYSTORE_BASE64` | `~/Apple-Music-signing/keystore.b64` ফাইলের **পুরো এক লাইন** |
+| `STORE_PASSWORD` | `~/Apple-Music-signing/credentials.txt` এর `STORE_PASSWORD=` |
 | `KEY_ALIAS` | একই ফাইলে `lunartune` |
 | `KEY_PASSWORD` | একই ফাইলে `KEY_PASSWORD=` |
 
-আপনার জন্য একটা নতুন signing key আগেই বানানো আছে (`~/LunarTune-signing/release.keystore`,
+আপনার জন্য একটা নতুন signing key আগেই বানানো আছে (`~/Apple-Music-signing/release.keystore`,
 SHA-256 `B3:BF:3B:...:3B:BC`, মেয়াদ 2054 পর্যন্ত)।
 
 > 🔒 **এই key হারাবেন না।** Android-এ একই key দিয়ে সাইন করা APK ছাড়া আপডেট ইনস্টল হয় না।
@@ -98,5 +98,5 @@ Settings → Developer options → Update channel → Canary (canary repo আর
 
 ---
 
-**ফাইল:** workflow = `.github/workflows/build.yml` · signing key = `~/LunarTune-signing/`
+**ফাইল:** workflow = `.github/workflows/build.yml` · signing key = `~/Apple-Music-signing/`
 (রিপোর বাইরে, ইচ্ছাকৃতভাবে) · বাকি নোট = `NOTES-BN.md`

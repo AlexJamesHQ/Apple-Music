@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -13,7 +13,7 @@ import java.io.File
 /**
  * Stream source module API (beta).
  *
- * A module is a service that can serve audio for a track LunarTune already knows.
+ * A module is a service that can serve audio for a track Apple-Music already knows.
  * Modules only resolve streams — they never touch the library, queue or playback
  * state. YouTube Music stays the always-active fallback behind every module.
  */
@@ -30,7 +30,7 @@ data class SourceModuleInfo(
     val author: String? = null,
 )
 
-/** a module's own pictures: a square icon for its row; null keeps LunarTune's own */
+/** a module's own pictures: a square icon for its row; null keeps Apple-Music's own */
 interface ModuleArt {
     val icon: String? get() = null
 }
@@ -48,12 +48,12 @@ data class ModuleField(
 
 enum class FieldKind { Text, Select, Toggle }
 
-/** What LunarTune gives a module. */
+/** What Apple-Music gives a module. */
 interface ModuleHost {
     /** small key-value storage private to this module: tokens, choices */
     val storage: ModuleStorage
 
-    /** HTTP through LunarTune's own client, so its proxy/DNS settings apply. Blocking. */
+    /** HTTP through Apple-Music's own client, so its proxy/DNS settings apply. Blocking. */
     fun http(request: HttpRequest): HttpResponse
 
     fun log(message: String)
@@ -83,7 +83,7 @@ class HttpResponse(val code: Int, val body: ByteArray, val headers: Map<String, 
     fun header(name: String): String? = headers[name.lowercase()]
 }
 
-/** The track LunarTune wants to play, as LunarTune knows it. */
+/** The track Apple-Music wants to play, as Apple-Music knows it. */
 data class TrackQuery(
     val title: String,
     val artists: List<String>,
@@ -103,7 +103,7 @@ data class StreamOption(val id: String, val label: String, val description: Stri
 
 /**
  * A setting the module offers, shown as a row of chips: the stream quality, the catalog region.
- * The first option is the default; LunarTune keeps what was picked and passes it to every call.
+ * The first option is the default; Apple-Music keeps what was picked and passes it to every call.
  */
 data class ModuleChoice(val id: String, val label: String, val options: List<StreamOption>)
 

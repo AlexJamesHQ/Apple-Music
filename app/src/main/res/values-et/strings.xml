@@ -238,7 +238,7 @@
     <string name="dismiss">Loobu</string>
     <string name="options">Valikud</string>
     <string name="preview">Eelvaade</string>
-    <string name="enable_discord_rpc">Näita oma tegevust LunarTune\'i rakenduses Discordi olekuteatena</string>
+    <string name="enable_discord_rpc">Näita oma tegevust Apple-Music\'i rakenduses Discordi olekuteatena</string>
     <string name="scrobbling">Kraasimine</string>
     <string name="lastfm_integration">Last.fm-i lõiming</string>
     <string name="enable_scrobbling">Lülita kraasimine sisse</string>
@@ -274,6 +274,6 @@
     <string name="album_backdrop_desc">Kuva kunstiteos hägusa taustana mängijal</string>
     <string name="backdrop_blur_amount">Tausta hägustamise määr</string>
     <string name="backdrop_blur_amount_value">%1$d%%</string>
-    <string name="music_together">LunarTune Music Together</string>
+    <string name="music_together">Apple-Music Music Together</string>
     <string name="new_release_albums_short">Uued albumid</string>
 </resources>

@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -221,7 +221,7 @@ internal fun WidgetControlButton(
     }
 }
 
-internal fun openLunarTuneAction(context: Context): Action =
+internal fun openAppleMusicAction(context: Context): Action =
     actionStartActivity(
         Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_MAIN
@@ -235,7 +235,7 @@ internal fun skipNextAction(): Action = actionRunCallback<SkipNextAction>()
 
 internal fun skipPreviousAction(): Action = actionRunCallback<SkipPrevAction>()
 
-internal object LunarTuneWidgetColors {
+internal object AppleMusicWidgetColors {
     val providers =
         ColorProviders(
             light =

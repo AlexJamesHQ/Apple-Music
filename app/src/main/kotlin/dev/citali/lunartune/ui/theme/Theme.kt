@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -52,13 +52,13 @@ import kotlin.math.abs
 import kotlin.math.min
 
 val DefaultThemeColor = Color(0xFFED5564)
-val LocalLunarTuneFontPreference = staticCompositionLocalOf { AppFontPreference.DEFAULT }
-val LocalLunarTuneFontFamily = staticCompositionLocalOf { AppFontFamily }
+val LocalAppleMusicFontPreference = staticCompositionLocalOf { AppFontPreference.DEFAULT }
+val LocalAppleMusicFontFamily = staticCompositionLocalOf { AppFontFamily }
 
 @Composable
-fun rememberLunarTuneLyricsFontFamily(): FontFamily {
-    val fontPreference = LocalLunarTuneFontPreference.current
-    val fontFamily = LocalLunarTuneFontFamily.current
+fun rememberAppleMusicLyricsFontFamily(): FontFamily {
+    val fontPreference = LocalAppleMusicFontPreference.current
+    val fontFamily = LocalAppleMusicFontFamily.current
     return remember(fontPreference, fontFamily) {
         if (fontPreference == AppFontPreference.DEFAULT) LyricsFontFamily else fontFamily
     }
@@ -73,7 +73,7 @@ data class ThemeSeedPalette(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LunarTuneTheme(
+fun AppleMusicTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     pureBlack: Boolean = false,
     themeColor: Color = DefaultThemeColor,
@@ -200,8 +200,8 @@ fun LunarTuneTheme(
         }
 
     CompositionLocalProvider(
-        LocalLunarTuneFontPreference provides fontPreference,
-        LocalLunarTuneFontFamily provides resolvedFontFamily,
+        LocalAppleMusicFontPreference provides fontPreference,
+        LocalAppleMusicFontFamily provides resolvedFontFamily,
     ) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,

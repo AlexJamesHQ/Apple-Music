@@ -1,5 +1,5 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -92,7 +92,7 @@ import dev.citali.lunartune.LocalDatabase
 import dev.citali.lunartune.LocalDownloadUtil
 import dev.citali.lunartune.LocalPlayerConnection
 import dev.citali.lunartune.R
-import dev.citali.lunartune.constants.LunarTuneCanvasKey
+import dev.citali.lunartune.constants.AppleMusicCanvasKey
 import dev.citali.lunartune.constants.ArtistSeparatorsKey
 import dev.citali.lunartune.constants.ExternalDownloaderEnabledKey
 import dev.citali.lunartune.constants.ExternalDownloaderPackageKey
@@ -174,7 +174,7 @@ fun PlayerMenu(
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
-    val (archiveTuneCanvasEnabled) = rememberPreference(LunarTuneCanvasKey, defaultValue = false)
+    val (archiveTuneCanvasEnabled) = rememberPreference(AppleMusicCanvasKey, defaultValue = false)
     val settingsPlayerDesignStyle by rememberEnumPreference(PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V7)
     val (playerStyleOverrides) =
         rememberPreference(PlayerDesignStyleOverridesKey, "")
