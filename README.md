@@ -1,8 +1,8 @@
 <div align="center">
 
-  <img src="assets/lunartune-app-icon.png" width="132" alt="LunarTune icon">
+  <img src="assets/lunartune-app-icon.png" width="132" alt="Apple-Music icon">
 
-  <h1>LunarTune</h1>
+  <h1>Apple-Music</h1>
 
   <p align="center">
     <a href="README.md">
@@ -20,14 +20,14 @@
   </p>
 
   <p align="center">
-    <a href="https://github.com/AlexJamesHQ/LunarTune/issues/new/choose"><b>Support</b></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>Support</b></a>
   </p>
 
   <div align="center">
-    <img src="https://img.shields.io/github/v/release/AlexJamesHQ/LunarTune?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Version" />
-    <img src="https://img.shields.io/github/downloads/AlexJamesHQ/LunarTune/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Downloads" />
-    <img src="https://img.shields.io/github/stars/AlexJamesHQ/LunarTune?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" />
-    <img src="https://img.shields.io/github/license/AlexJamesHQ/LunarTune?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="License" />
+    <img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Version" />
+    <img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Downloads" />
+    <img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" />
+    <img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="License" />
     <img src="https://img.shields.io/badge/Architecture-MVVM-6366f1?style=for-the-badge&labelColor=1e1e2e&logo=kotlin" alt="MVVM Architecture" />
     <img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=for-the-badge&logo=kotlin&color=6366f1&labelColor=1e1e2e" alt="Kotlin Language" />
     <img src="https://img.shields.io/badge/Toolkit-Jetpack_Compose-4285f4?style=for-the-badge&logo=jetpack-compose&color=6366f1&labelColor=1e1e2e" alt="Jetpack Compose Toolkit" />
@@ -42,7 +42,7 @@
 <hr />
 
 > [!NOTE]  
-> LunarTune is a Custom Vibecoded(currently) fork of Archivetune
+> Apple-Music is a Custom Vibecoded(currently) fork of Archivetune
 
 
 
@@ -162,13 +162,13 @@
 
 ## ❓ Need Help or Have Questions?
 No chat channel is run for this fork. Please use
-[GitHub Issues](https://github.com/AlexJamesHQ/LunarTune/issues) for bugs and questions,
+[GitHub Issues](https://github.com/AlexJamesHQ/Apple-Music/issues) for bugs and questions,
 or reach the maintainer through [alex-james.vercel.app](https://alex-james.vercel.app).
 
 ---
 
 ### 🛠️ Development & Engineering
-Interested in building the project or contributing? LunarTune is built on a high-performance Kotlin stack.
+Interested in building the project or contributing? Apple-Music is built on a high-performance Kotlin stack.
 <a href="CONTRIBUTING.md"><b>Read the Build & Contribution Guide →</b></a>
 
 ---
@@ -182,7 +182,7 @@ Interested in building the project or contributing? LunarTune is built on a high
 
 ### Open-Source Acknowledgments
 
-LunarTune is made possible by the work of many open-source projects and communities:
+Apple-Music is made possible by the work of many open-source projects and communities:
 - **ArchiveTune** by [Rukamori](https://github.com/rukamori/ArchiveTune) for base framework.
 - **Vivi Music** by [vivizzz007](https://github.com/vivizzz007/vivi-music) for Dolby and Dirac equalizer presets
 - **Metrolist** by [Mostafa Alagamy](https://github.com/mostafaalagamy/Metrolist) for Playback client fallback order.
@@ -196,31 +196,31 @@ LunarTune is made possible by the work of many open-source projects and communit
 
 ### Data Sources
 
-LunarTune shows third-party data in a few places. Each source is credited here and in the app's About screen, as their terms require:
+Apple-Music shows third-party data in a few places. Each source is credited here and in the app's About screen, as their terms require:
 
-- **Lyrics** are provided by [lrc.red](https://lrc.red), a free community lyrics service. Its API is used under the [lrc.red terms](https://lrc.red/api) — requests identify LunarTune in their User-Agent, and lrc.red is credited wherever its lyrics are shown.
+- **Lyrics** are provided by [lrc.red](https://lrc.red), a free community lyrics service. Its API is used under the [lrc.red terms](https://lrc.red/api) — requests identify Apple-Music in their User-Agent, and lrc.red is credited wherever its lyrics are shown.
 
 ---
 
 ## ⚖️ Legal Disclaimer
 
-LunarTune is an independent third-party client. It does not host any content — all music content is provided by third-party sources through YouTube Music and the optional Monochrome lossless streaming source.
+Apple-Music is an independent third-party client. It does not host any content — all music content is provided by third-party sources through YouTube Music and the optional Monochrome lossless streaming source.
 - Not affiliated with Google LLC or YouTube.
 - Does not bypass YouTube's technical protections.
-- The optional Monochrome source connects to a user-configured third-party service at the user's own risk; LunarTune ships no content and is unaffiliated with it.
+- The optional Monochrome source connects to a user-configured third-party service at the user's own risk; Apple-Music ships no content and is unaffiliated with it.
 - Users are encouraged to support artists by purchasing music via official channels.
 
 Please respect copyright laws and support official artists and distributors.
 
 ## ⚖️ License, Copyright, and Trademark Notice
 
-LunarTune is licensed under the **GNU General Public License v3.0 (GPLv3)**.
+Apple-Music is licensed under the **GNU General Public License v3.0 (GPLv3)**.
 
 You may copy, modify, and redistribute the source code, including commercially, provided that you comply with the GPLv3. This includes preserving applicable copyright and license notices, clearly identifying modified versions, and providing the corresponding source code when required.
 
-Copyright © cognitiveshadows03 and the LunarTune contributors for their respective original contributions.
+Copyright © cognitiveshadows03 and the Apple-Music contributors for their respective original contributions.
 
-The **LunarTune™** name, logo, application icon, and official branding are not licensed under the GPLv3. Unofficial forks must not present themselves as official LunarTune releases or imply endorsement by the LunarTune maintainers.
+The **Apple-Music™** name, logo, application icon, and official branding are not licensed under the GPLv3. Unofficial forks must not present themselves as official Apple-Music releases or imply endorsement by the Apple-Music maintainers.
 
 See the [`LICENSE`](LICENSE) file for the complete GPLv3 terms.
 
@@ -229,5 +229,5 @@ See the [`LICENSE`](LICENSE) file for the complete GPLv3 terms.
 
 <div align="center">
  <p>
- <b>If LunarTune Improved your music experience, please consider giving us a ⭐</b></p>
+ <b>If Apple-Music Improved your music experience, please consider giving us a ⭐</b></p>
   <br />
