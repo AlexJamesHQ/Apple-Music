@@ -82,7 +82,7 @@ class LogcatRepository
                 val exportFile =
                     File(
                         exportDirectory,
-                        "lunartune-log-${System.currentTimeMillis()}.txt",
+                        "Apple-Music-log-${System.currentTimeMillis()}.txt",
                     )
                 exportFile.bufferedWriter(Charsets.UTF_8).use { writer ->
                     writer.write(content)
