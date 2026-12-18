@@ -106,7 +106,7 @@ class LinkPlaylistImporter
             }
         }
 
-        suspend fun fetch(
+        internal suspend fun fetch(
             text: String,
             appleMusic: AppleMusicPlaylistRepository,
         ): LinkPlaylist {
@@ -407,7 +407,9 @@ class LinkPlaylistImporter
                 throw LinkImportException("Paste a SoundCloud playlist or album link.")
             }
 
-            val playlist = soundCloudJson("$API/resolve?url=${URLEncoder.encode(pageUrl, "UTF-8")}")
+            val playlist =
+                soundCloudJson("$API/resolve?url=${URLEncoder.encode(pageUrl, "UTF-8")}") as? JsonObject
+                    ?: throw LinkImportException("SoundCloud sent something unreadable.")
             val name = playlist.string("title") ?: "SoundCloud playlist"
             val entries = (playlist["tracks"] as? JsonArray).orEmpty()
             val isAlbum = (playlist["is_album"] as? JsonPrimitive)?.booleanOrNull == true
