@@ -1708,7 +1708,8 @@ class MusicService :
                 val enabled = preferences[EnableLastFMScrobblingKey] ?: false
                 // A keyless login keeps its session id in its own key, so either one counts.
                 val hasLegacySession = !preferences[LegacyLastFMSessionIdKey].isNullOrBlank()
-                val hasSession = !preferences[LastFMSessionKey].isNullOrBlank() || hasLegacySession
+                val hasApiSession = !preferences[LastFMSessionKey].isNullOrBlank() && serviceConfig.initialized
+                val hasSession = hasApiSession || hasLegacySession
                 val serviceConfigured = serviceConfig.initialized || hasLegacySession
                 val historyPaused = preferences[PauseListenHistoryKey] ?: false
                 enabled && hasSession && serviceConfigured && !historyPaused

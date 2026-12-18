@@ -71,7 +71,8 @@ data class LastFmServiceConfig(
             endpoint = endpoint,
             apiKey = apiKey,
             secret = secret,
-            sessionKey = sessionKey.takeIf { endpointValid },
+            // Never hand a session to a client that has no key to sign with.
+            sessionKey = sessionKey.takeIf { initialized && endpointValid },
         )
     }
 
@@ -287,7 +288,15 @@ class LastFmSettingsRepository
             return LastFmSettingsData(
                 serviceConfig = serviceConfig,
                 username = preferences[LastFMUsernameKey].orEmpty(),
-                sessionKey = preferences[LastFMSessionKey].orEmpty(),
+                // A session key from an older build is dead the moment the API credentials are
+                // gone: keeping it made the app look logged in while every scrobble came back
+                // "Invalid API key". Without credentials only the keyless session counts.
+                sessionKey =
+                    if (serviceConfig.initialized) {
+                        preferences[LastFMSessionKey].orEmpty()
+                    } else {
+                        ""
+                    },
                 legacySessionId = preferences[LegacyLastFMSessionIdKey].orEmpty(),
                 scrobblingEnabled = preferences[EnableLastFMScrobblingKey] ?: true,
                 nowPlayingEnabled = preferences[LastFMUseNowPlaying] ?: true,
