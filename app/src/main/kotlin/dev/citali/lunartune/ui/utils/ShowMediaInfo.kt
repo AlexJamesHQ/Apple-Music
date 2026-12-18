@@ -131,6 +131,7 @@ fun ShowMediaInfo(videoId: String) {
     val retryText = stringResource(R.string.retry)
     val unavailableText = stringResource(R.string.media_info_unavailable)
     val noFormatText = stringResource(R.string.media_info_no_format)
+    val localNoteText = stringResource(R.string.media_info_local_note)
     val copyText = stringResource(R.string.copy)
     val shareText = stringResource(R.string.share)
     val closeText = stringResource(R.string.close)
@@ -166,6 +167,32 @@ fun ShowMediaInfo(videoId: String) {
     val info = (infoLoad as? MediaInfoLoad.Ready)?.value
     val isLoading = infoLoad is MediaInfoLoad.Loading
     val hasFailed = infoLoad is MediaInfoLoad.Failed
+
+    // When the look-up does not answer we still have the row from the library: show it
+    // rather than an empty card, so the sheet always says something true about the song.
+    val localDescription =
+        remember(song) {
+            song?.let { entity ->
+                buildList {
+                    add(entity.title)
+                    entity.artists
+                        .takeIf { it.isNotEmpty() }
+                        ?.joinToString { it.name }
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let(::add)
+                    entity.song.albumName
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let(::add)
+                    entity.song.duration
+                        .takeIf { it > 0 }
+                        ?.let { add(formatDurationLabel(it)) }
+                    entity.song.year
+                        ?.takeIf { it > 0 }
+                        ?.let { add(it.toString()) }
+                }.joinToString(" · ")
+                    .takeIf { it.isNotBlank() }
+            }
+        }
 
     val heroTitle = song?.title ?: info?.title ?: videoId
     val heroSubtitle =
@@ -429,7 +456,9 @@ fun ShowMediaInfo(videoId: String) {
                             } else if (hasFailed) {
                                 MediaInfoMessageCard(
                                     title = descriptionLabel,
-                                    message = unavailableText,
+                                    message =
+                                        listOfNotNull(localDescription, localNoteText)
+                                            .joinToString("\n\n"),
                                     actionLabel = retryText,
                                     onAction = { retryCount++ },
                                 )
@@ -756,6 +785,12 @@ private fun MediaInfoMetricsGrid(metrics: List<MediaInfoMetric>) {
             }
         }
     }
+}
+
+private fun formatDurationLabel(seconds: Int): String {
+    val minutes = seconds / 60
+    val remainder = seconds % 60
+    return "%d:%02d".format(minutes, remainder)
 }
 
 private sealed interface MediaInfoLoad {
