@@ -62,14 +62,14 @@
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_1.jpg" alt="ブラウズ" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_2.jpg" alt="ライブ歌詞" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="テーマカスタマイズ" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="統計情報" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="アーティスト" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="アルバム" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="プレイヤー" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="設定" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_1.jpg" alt="ホーム" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_2.jpg" alt="プレイヤー" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="ライブ歌詞" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="ライブラリ" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="検索" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="リプレイ" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="プレイリスト" width="30%" />
+<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="アルバム" width="30%" />
 
 </div>
 

@@ -62,8 +62,8 @@
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="Live Lyrics" width="30%" />
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="Library" width="30%" />
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="Search" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="Listening Stats" width="30%" />
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="Artist" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="Replay" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="Playlist" width="30%" />
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="Album" width="30%" />
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_9.jpg" alt="Year in Music" width="30%" />
 
