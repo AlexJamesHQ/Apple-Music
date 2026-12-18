@@ -70,11 +70,18 @@ data class LastFmSettingsUiModel(
     val serviceEditor: LastFmServiceEditorUiModel,
     val timingEditor: LastFmTimingEditorUiModel,
 ) {
+    // Credentials are the *service's* problem, not a reason to lock the UI: a stored session can
+    // predate a build that ships without API keys, and then every switch used to go dead while
+    // still showing ON. Login and the switches now depend on the session alone; the credential
+    // prompt is advisory.
     val canLogin: Boolean
-        get() = serviceConfigured && endpointValid
+        get() = endpointValid
 
     val canEnableScrobbling: Boolean
-        get() = isLoggedIn && serviceConfigured && endpointValid
+        get() = isLoggedIn && endpointValid
+
+    val credentialsMissing: Boolean
+        get() = !serviceConfigured
 }
 
 @Immutable

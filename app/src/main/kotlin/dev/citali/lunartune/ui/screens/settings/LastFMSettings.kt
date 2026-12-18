@@ -357,6 +357,10 @@ private fun LastFmSettingsSuccess(
             item {
                 InfoLabel(text = stringResource(R.string.lastfm_login_required_hint))
             }
+        } else if (model.credentialsMissing) {
+            item {
+                InfoLabel(text = stringResource(R.string.lastfm_credentials_missing_warning))
+            }
         }
 
         item {

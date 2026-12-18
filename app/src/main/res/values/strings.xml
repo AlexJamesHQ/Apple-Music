@@ -782,7 +782,8 @@
     <string name="lastfm_api_credentials_hint">Last.fm needs a real API key. Create one free at last.fm/api/account/create, then paste its API key and shared secret here — or leave both blank for compatible services that accept arbitrary keys.</string>
     <string name="lastfm_api_credentials_missing">No API key configured yet. Tap to add one.</string>
     <string name="lastfm_login_required_hint">Log in to change these options.</string>
-    <string name="lastfm_credentials_required_hint">Add an API key and secret to enable login.</string>
+    <string name="lastfm_credentials_required_hint">No API key yet &mdash; add one to be able to log in.</string>
+    <string name="lastfm_credentials_missing_warning">No Last.fm API key in this build. Add your own in API credentials, otherwise scrobbles will be rejected.</string>
     <string name="lastfm_api_key_override">API key</string>
     <string name="lastfm_secret_override">Shared secret</string>
     <string name="lastfm_endpoint_invalid">Enter a valid HTTP or HTTPS endpoint.</string>
