@@ -783,7 +783,7 @@
     <string name="lastfm_api_credentials_missing">Keyless login is on. An API key is optional.</string>
     <string name="lastfm_login_required_hint">Log in to change these options.</string>
     <string name="lastfm_credentials_required_hint">Sign in with your Last.fm username and password.</string>
-    <string name="lastfm_credentials_missing_warning">Scrobbling uses Last.fm's keyless login, so your username and password are enough. An API key is only needed if Last.fm retires it.</string>
+    <string name="lastfm_credentials_missing_warning">Scrobbling uses the keyless Last.fm login, so your username and password are enough. An API key is only needed if Last.fm retires it.</string>
     <string name="lastfm_api_key_create">Create a free Last.fm API key</string>
     <string name="lastfm_api_key_override">API key</string>
     <string name="lastfm_secret_override">Shared secret</string>
