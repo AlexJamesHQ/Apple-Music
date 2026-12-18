@@ -31,10 +31,11 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import androidx.core.view.drawToBitmap
-import coil3.ImageLoader
+import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -45,6 +46,36 @@ import java.io.FileOutputStream
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+
+/**
+ * The cover for an exported image, read the offline-first way: a downloaded song keeps its
+ * artwork on disk (DownloadedArtwork), the app's own Coil loader keeps the rest in memory and
+ * on its disk cache, so a card shared with no connection still carries the album art.
+ */
+private suspend fun loadArtworkBitmap(
+    context: Context,
+    artworkUrl: String?,
+    sizePx: Int,
+): Bitmap? {
+    val url = artworkUrl?.trim()?.takeIf(String::isNotBlank) ?: return null
+    return runCatching {
+        val localArtwork = DownloadedArtwork.localFile(context, url)
+        val request =
+            ImageRequest
+                .Builder(context)
+                .data(localArtwork ?: url)
+                .size(sizePx.coerceAtLeast(1))
+                .allowHardware(false)
+                .memoryCacheKey(url)
+                .diskCacheKey(url)
+                .build()
+        context.imageLoader.execute(request).image?.toBitmap()
+    }.onFailure { throwable ->
+        if (throwable is CancellationException) throw throwable
+        reportException(throwable)
+    }.getOrNull()
+}
 
 object ComposeToImage {
     private tailrec fun Context.findActivity(): Activity? =
@@ -222,23 +253,7 @@ object ComposeToImage {
                     }
             val bgColor = backgroundColor ?: 0xFF121212.toInt()
 
-            var coverArtBitmap: Bitmap? = null
-            if (coverArtUrl != null) {
-                try {
-                    val imageLoader = ImageLoader(context)
-                    val request =
-                        ImageRequest
-                            .Builder(context)
-                            .data(coverArtUrl)
-                            .size(max(canvasWidth, canvasHeight))
-                            .allowHardware(false)
-                            .build()
-                    val result = imageLoader.execute(request)
-                    coverArtBitmap = result.image?.toBitmap()
-                } catch (e: Exception) {
-                    reportException(e)
-                }
-            }
+            val coverArtBitmap = loadArtworkBitmap(context, coverArtUrl, max(canvasWidth, canvasHeight))
 
             val fittedArt =
                 coverArtBitmap?.let {
@@ -791,21 +806,7 @@ object ComposeToImage {
             val secondary = android.graphics.Color.argb(190, 255, 255, 255)
 
             // Load the artwork once; it is used both full-bleed and in the card.
-            var cover: Bitmap? = null
-            if (!coverArtUrl.isNullOrBlank()) {
-                try {
-                    val request =
-                        ImageRequest
-                            .Builder(context)
-                            .data(coverArtUrl)
-                            .size(max(w, h))
-                            .allowHardware(false)
-                            .build()
-                    cover = ImageLoader(context).execute(request).image?.toBitmap()
-                } catch (e: Exception) {
-                    reportException(e)
-                }
-            }
+            val cover = loadArtworkBitmap(context, coverArtUrl, max(w, h))
 
             // Full-bleed backdrop: crop the cover to 9:16 so there are no bars,
             // then soften and dim it so the card in front stays readable.

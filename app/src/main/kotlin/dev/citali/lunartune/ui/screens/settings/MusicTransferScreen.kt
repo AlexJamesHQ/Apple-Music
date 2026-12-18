@@ -450,22 +450,11 @@ private fun LinkTransferContent(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.link),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier
-                    .padding(top = 20.dp)
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .padding(8.dp),
-        )
         Text(
             text = stringResource(R.string.music_transfer_paste_title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 20.dp),
         )
         Text(
             text = stringResource(R.string.music_transfer_paste_description),

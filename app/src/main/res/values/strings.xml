@@ -1337,7 +1337,7 @@
     <string name="music_transfer_title">Transfer your gems</string>
     <string name="music_transfer_link_tab">Paste a link</string>
     <string name="music_transfer_paste_title">Paste a link</string>
-    <string name="music_transfer_paste_description">Any public playlist or album from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud.</string>
+    <string name="music_transfer_paste_description">Any public playlist, album or single track from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud.</string>
     <string name="music_transfer_paste_hint">Playlist or album link</string>
     <string name="music_transfer_paste_placeholder">https://open.spotify.com/playlist/…</string>
     <string name="music_transfer_paste_action">Paste</string>

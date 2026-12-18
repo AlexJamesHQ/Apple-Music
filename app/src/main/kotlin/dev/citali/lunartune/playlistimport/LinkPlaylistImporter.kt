@@ -113,22 +113,7 @@ class LinkPlaylistImporter
             val service = detect(text) ?: throw LinkImportException("That link isn't from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud.")
             val link = extractUrl(text) ?: throw LinkImportException("Paste a playlist or album link first.")
             return when (service) {
-                LinkService.APPLE_MUSIC -> {
-                    val playlist = appleMusic.fetchPlaylist(link)
-                    LinkPlaylist(
-                        title = playlist.title,
-                        service = LinkService.APPLE_MUSIC,
-                        tracks =
-                            playlist.tracks.map { track ->
-                                LinkTrack(
-                                    title = track.title,
-                                    artists = track.artists,
-                                    durationSeconds = track.durationSeconds,
-                                    thumbnailUrl = track.artworkUrl ?: playlist.artworkUrl,
-                                )
-                            },
-                    )
-                }
+                LinkService.APPLE_MUSIC -> fetchApple(link, appleMusic)
 
                 LinkService.SPOTIFY -> fetchSpotify(link)
                 LinkService.DEEZER -> fetchDeezer(link)
@@ -143,6 +128,84 @@ class LinkPlaylistImporter
                 .find(text.trim())
                 ?.value
                 ?.trimEnd('.', ',', ')', '"', '\'', '>', ']')
+
+        // ---- Apple Music: playlists from the page, albums and single songs from the lookup api ----
+
+        private suspend fun fetchApple(
+            link: String,
+            appleMusic: AppleMusicPlaylistRepository,
+        ): LinkPlaylist {
+            val lower = link.lowercase(Locale.ROOT)
+            val trackId = APPLE_TRACK_ID_REGEX.find(link)?.groupValues?.get(1)
+            val albumId =
+                APPLE_ALBUM_ID_REGEX.find(link)?.groupValues?.get(1)
+                    ?: APPLE_ALBUM_OLD_ID_REGEX.find(link)?.groupValues?.get(1)
+
+            if (trackId != null && !lower.contains("/playlist/")) {
+                val results = itunesResults("https://itunes.apple.com/lookup?id=$trackId&entity=song")
+                val track = results.firstOrNull { it.string("wrapperType") == "track" || it.string("kind") == "song" }
+                if (track == null) throw LinkImportException("Apple Music could not return that song.")
+                return LinkPlaylist(
+                    title = track.string("trackName") ?: "Apple Music song",
+                    service = LinkService.APPLE_MUSIC,
+                    tracks = listOfNotNull(track.toAppleTrack(album = track.string("collectionName"))),
+                )
+            }
+
+            if (albumId != null && !lower.contains("/playlist/")) {
+                val results = itunesResults("https://itunes.apple.com/lookup?id=$albumId&entity=song&limit=200")
+                val albumName = results.firstOrNull { it.string("wrapperType") == "collection" }?.string("collectionName")
+                val tracks =
+                    results
+                        .filter { it.string("wrapperType") == "track" || it.string("kind") == "song" }
+                        .mapNotNull { it.toAppleTrack(album = albumName ?: it.string("collectionName")) }
+                if (tracks.isEmpty()) throw LinkImportException("That Apple Music album has no readable songs.")
+                return LinkPlaylist(
+                    title = albumName ?: "Apple Music album",
+                    service = LinkService.APPLE_MUSIC,
+                    tracks = tracks,
+                )
+            }
+
+            return fetchApplePlaylist(link, appleMusic)
+        }
+
+        private suspend fun fetchApplePlaylist(
+            link: String,
+            appleMusic: AppleMusicPlaylistRepository,
+        ): LinkPlaylist {
+            val playlist = appleMusic.fetchPlaylist(link)
+            return LinkPlaylist(
+                title = playlist.title,
+                service = LinkService.APPLE_MUSIC,
+                tracks =
+                    playlist.tracks.map { track ->
+                        LinkTrack(
+                            title = track.title,
+                            artists = track.artists,
+                            durationSeconds = track.durationSeconds,
+                            thumbnailUrl = track.artworkUrl ?: playlist.artworkUrl,
+                        )
+                    },
+            )
+        }
+
+        private fun JsonObject.toAppleTrack(album: String?): LinkTrack? {
+            val title = string("trackName") ?: return null
+            return LinkTrack(
+                title = title,
+                artists = listOfNotNull(string("artistName")),
+                album = album,
+                durationSeconds = ((long("trackTimeMillis") ?: 0L) / 1000L).toInt(),
+                thumbnailUrl = string("artworkUrl100")?.replace("100x100", "600x600"),
+            )
+        }
+
+        private suspend fun itunesResults(url: String): List<JsonObject> {
+            val body = getText(url, "Apple Music")
+            val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return emptyList()
+            return (root["results"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+        }
 
         // ---- Spotify: public embed page, which carries the first tracks of any playlist ----------
 
@@ -393,7 +456,33 @@ class LinkPlaylistImporter
         // ---- SoundCloud: the api-v2 endpoint its own website calls ------------------------------
 
         private suspend fun fetchSoundCloud(link: String): LinkPlaylist {
-            val match = SOUNDCLOUD_REGEX.find(link) ?: throw LinkImportException("Paste a SoundCloud playlist or album link.")
+            val trackMatch = SOUNDCLOUD_TRACK_REGEX.find(link)
+            if (trackMatch != null && !link.contains("/sets/")) {
+                val pageUrl = "https://soundcloud.com/${trackMatch.groupValues[1]}/${trackMatch.groupValues[2]}"
+                val track =
+                    soundCloudJson("$API/resolve?url=${URLEncoder.encode(pageUrl, "UTF-8")}") as? JsonObject
+                        ?: throw LinkImportException("SoundCloud sent something unreadable.")
+                val title = track.string("title") ?: "SoundCloud track"
+                return LinkPlaylist(
+                    title = title,
+                    service = LinkService.SOUNDCLOUD,
+                    tracks =
+                        listOf(
+                            LinkTrack(
+                                title = title,
+                                artists =
+                                    listOfNotNull(
+                                        (track["publisher_metadata"] as? JsonObject)?.string("artist")
+                                            ?: (track["user"] as? JsonObject)?.string("username"),
+                                    ),
+                                durationSeconds = ((track.long("duration") ?: 0L) / 1000L).toInt(),
+                                thumbnailUrl = track.string("artwork_url")?.replace("-large.", "-t500x500."),
+                            ),
+                        ),
+                )
+            }
+
+            val match = SOUNDCLOUD_REGEX.find(link) ?: throw LinkImportException("Paste a SoundCloud track, playlist or album link.")
             val user = match.groupValues[1]
             val set = match.groupValues[2]
             val secret = match.groupValues[3].takeIf { it.isNotBlank() }
@@ -531,6 +620,10 @@ class LinkPlaylistImporter
             val YT_LIST_REGEX = Regex("""[?&]list=([A-Za-z0-9_-]+)""")
             val YT_BROWSE_REGEX = Regex("""music\.youtube\.com/(?:browse|playlist)/((?:VL|MPREb_)?[A-Za-z0-9_-]+)""")
             val YT_VIDEO_REGEX = Regex("""(?:youtu\.be/|[?&]v=|music\.youtube\.com/watch\?v=)([A-Za-z0-9_-]{11})""")
+            val APPLE_TRACK_ID_REGEX = Regex("""[?&]i=(\d+)""")
+            val APPLE_ALBUM_ID_REGEX = Regex("""/album/[^/?#]*/(\d+)""")
+            val APPLE_ALBUM_OLD_ID_REGEX = Regex("""/album/id(\d+)""")
+            val SOUNDCLOUD_TRACK_REGEX = Regex("""soundcloud\.com/([^/?#]+)/([^/?#]+)""")
             val SOUNDCLOUD_REGEX = Regex("""soundcloud\.com/([^/?#]+)/sets/([^/?#]+)(?:/(s-[A-Za-z0-9_-]+))?""")
             val SOUNDCLOUD_CLIENT_ID_REGEX = Regex("""(?:client_?id["']?\s*[:=]\s*["']?)([A-Za-z0-9]{20,40})""", RegexOption.IGNORE_CASE)
             val SOUNDCLOUD_ASSET_REGEX = Regex("""https://a-v2\.sndcdn\.com/assets/[^"'\s]+\.js""")
