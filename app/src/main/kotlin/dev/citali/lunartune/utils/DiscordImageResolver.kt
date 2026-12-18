@@ -134,7 +134,7 @@ object DiscordImageResolver {
             }
 
             "appicon" -> {
-                "https://raw.githubusercontent.com/AlexJamesHQ/LunarTune-main/main/fastlane/metadata/android/en-US/images/icon.png"
+                "https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/icon.png"
             }
 
             "custom" -> {

@@ -88,7 +88,7 @@ fun DiscordExperimental(navController: NavController) {
     val (button2CustomUrl, onButton2CustomUrlChange) =
         rememberPreference(
             key = DiscordActivityButton2CustomUrlKey,
-            defaultValue = "https://github.com/AlexJamesHQ/LunarTune-main",
+            defaultValue = "https://github.com/AlexJamesHQ/Apple-Music",
         )
 
     Scaffold { inner ->

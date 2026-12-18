@@ -198,7 +198,7 @@ class BuildOnboardingUiStateUseCase
                         titleResId = R.string.support_development_star,
                         descriptionResId = R.string.onboarding_community_github_desc,
                         iconResId = R.drawable.github,
-                        url = "https://github.com/AlexJamesHQ/LunarTune-main",
+                        url = "https://github.com/AlexJamesHQ/Apple-Music",
                     ),
                     OnboardingCommunityActionUiModel(
                         id = "website",

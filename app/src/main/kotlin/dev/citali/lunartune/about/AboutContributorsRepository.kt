@@ -195,6 +195,6 @@ class AboutContributorsRepository
         private companion object {
             const val ContributorsLimit = 20
             const val GitHubOwner = "AlexJamesHQ"
-            const val GitHubRepo = "LunarTune-main"
+            const val GitHubRepo = "Apple-Music"
         }
     }

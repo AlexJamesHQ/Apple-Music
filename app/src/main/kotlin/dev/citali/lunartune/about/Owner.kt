@@ -24,10 +24,10 @@ object Owner {
     const val UserName = "AlexJamesHQ"
 
     /** The one repository this build ships from and checks for updates. */
-    const val RepositoryUrl = "https://github.com/AlexJamesHQ/LunarTune-main"
+    const val RepositoryUrl = "https://github.com/AlexJamesHQ/Apple-Music"
 
     /** "owner/repo", for GitHub API paths. */
-    const val RepositorySlug = "AlexJamesHQ/LunarTune-main"
+    const val RepositorySlug = "AlexJamesHQ/Apple-Music"
 
     /** Avatar used on the About lead-developer card. */
     const val AvatarUrl = "https://avatars.githubusercontent.com/u/169815417?v=4"

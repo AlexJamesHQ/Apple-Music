@@ -84,7 +84,7 @@ fun StarDialog(
 
             FilledTonalButton(
                 onClick = {
-                    uriHandler.openUri("https://github.com/AlexJamesHQ/LunarTune-main")
+                    uriHandler.openUri("https://github.com/AlexJamesHQ/Apple-Music")
                     onSupport()
                 },
                 modifier = Modifier.fillMaxWidth(),

@@ -336,7 +336,7 @@ class AboutViewModel
                             id = "github",
                             iconResId = R.drawable.github,
                             labelResId = R.string.about_content_desc_github,
-                            url = "https://github.com/AlexJamesHQ/LunarTune-main",
+                            url = "https://github.com/AlexJamesHQ/Apple-Music",
                         ),
                         AboutLinkUiModel(
                             id = "website",
