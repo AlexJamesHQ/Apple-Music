@@ -55,6 +55,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+
+/** Height the search field adds below its 64dp slot: 8dp padding above and below, 56dp field. */
+private val SearchFieldHeightAllowance = 12.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -267,7 +270,16 @@ fun OnlineSearchResult(
             shadowElevation = 1.dp,
             modifier =
                 Modifier
-                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top).add(WindowInsets(top = AppBarHeight)))
+                    // The field above this plate is 56dp tall with 8dp above and below it, so
+                    // the bar's lower edge is 72dp below the status bar while AppBarHeight is
+                    // 64dp - the plate started 8dp too high and the bar's own surface cut the
+                    // top off the filter chips. The extra room is paid here, so the row sits
+                    // clear beneath the field instead of under it.
+                    .windowInsetsPadding(
+                        WindowInsets.systemBars
+                            .only(WindowInsetsSides.Top)
+                            .add(WindowInsets(top = AppBarHeight + SearchFieldHeightAllowance)),
+                    )
                     .fillMaxWidth(),
         ) {
             ChipsRow(

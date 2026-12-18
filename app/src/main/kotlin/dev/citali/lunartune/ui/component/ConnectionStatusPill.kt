@@ -177,9 +177,10 @@ private fun readConnectionKind(context: Context): ConnectionKind {
  * avatar occupies.
  *
  * The dots arrive the way that icon's do: they show up white, a band of light sweeps twice
- * around the ring, and only then do they take their colour - connection, update channel and
- * error, left to right. When the audio is going out over Bluetooth the connection dot turns
- * violet instead of green, so the phone says where the sound is going.
+ * around the ring and the dots that have something to report take their colour - connection,
+ * update, error, left to right. A quiet dot stays white. When the audio is going out over
+ * Bluetooth the connection dot turns violet instead of green, so the phone says where the
+ * sound is going.
  *
  * Ring, glyph and dots are all drawn from one canvas at one scale, so growing `size` grows the
  * whole stamp - nothing shrinks into a corner the way a fixed-size icon does.
@@ -223,10 +224,10 @@ fun ConnectionStatusRing(
             else -> MaterialTheme.colorScheme.onSurface
         }
 
-    // All three dots carry a colour now, the way a system status icon does - the state is
-    // what the colour says, and a colour that changes is easier to read at 34dp than a dot
-    // that is simply white because it has nothing pending. Bluetooth audio gets its own
-    // colour on the connection dot so it is never mistaken for plain Wi-Fi.
+    // A dot only takes a colour when it has something to say; the rest stay white. The
+    // connection dot always does - that is the state of the phone - and it turns violet
+    // instead of green while the sound is going out over Bluetooth. The middle dot colours
+    // only when an update is waiting, the last only when something has gone wrong.
     val connectionDot =
         when {
             !online -> IosRed
@@ -238,9 +239,9 @@ fun ConnectionStatusRing(
             // connection
             Triple(connectionDot, true, if (online) dotPulse else 1f),
             // update
-            Triple(IosBlue, true, dotPulse),
+            Triple(IosBlue, updateAvailable, dotPulse),
             // error
-            Triple(if (hasError) IosRed else IosAmber, true, dotPulse),
+            Triple(IosRed, hasError, dotPulse),
         )
 
     Canvas(modifier = modifier.size(size)) {
