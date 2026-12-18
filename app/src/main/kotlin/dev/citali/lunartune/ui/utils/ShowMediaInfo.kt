@@ -132,8 +132,6 @@ fun ShowMediaInfo(videoId: String) {
     val retryText = stringResource(R.string.retry)
     val unavailableText = stringResource(R.string.media_info_unavailable)
     val noFormatText = stringResource(R.string.media_info_no_format)
-    val localNoteText = stringResource(R.string.media_info_local_note)
-    val noDescriptionText = stringResource(R.string.media_info_no_description)
     val copyText = stringResource(R.string.copy)
     val shareText = stringResource(R.string.share)
     val closeText = stringResource(R.string.close)
@@ -164,33 +162,6 @@ fun ShowMediaInfo(videoId: String) {
 
     val info = (infoLoad as? MediaInfoLoad.Ready)?.value
     val isLoading = infoLoad is MediaInfoLoad.Loading
-    val hasFailed = infoLoad is MediaInfoLoad.Failed
-
-    // When the look-up does not answer we still have the row from the library: show it
-    // rather than an empty card, so the sheet always says something true about the song.
-    val localDescription =
-        remember(song) {
-            song?.let { entity ->
-                buildList {
-                    add(entity.title)
-                    entity.artists
-                        .takeIf { it.isNotEmpty() }
-                        ?.joinToString { it.name }
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let(::add)
-                    entity.song.albumName
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let(::add)
-                    entity.song.duration
-                        .takeIf { it > 0 }
-                        ?.let { add(formatDurationLabel(it)) }
-                    entity.song.year
-                        ?.takeIf { it > 0 }
-                        ?.let { add(it.toString()) }
-                }.joinToString(" · ")
-                    .takeIf { it.isNotBlank() }
-            }
-        }
 
     val localArtistNames =
         remember(song) {
@@ -448,33 +419,21 @@ fun ShowMediaInfo(videoId: String) {
                                 onCopy = { copyToClipboard(context, it) },
                             )
 
-                            if (isLoading) {
+                            if (info == null) {
                                 MediaInfoPendingCard(
                                     title = descriptionLabel,
                                     message = pleaseWaitText,
                                 )
-                            } else if (hasFailed) {
-                                MediaInfoMessageCard(
-                                    title = descriptionLabel,
-                                    message =
-                                        listOfNotNull(localDescription, localNoteText)
-                                            .joinToString("\n\n"),
-                                    actionLabel = retryText,
-                                    onAction = { retryCount++ },
-                                )
                             } else {
-                                val realDescription = info?.description?.takeIf { it.isNotBlank() }
                                 MediaInfoNarrativeCard(
                                     title = descriptionLabel,
-                                    body =
-                                        realDescription
-                                            ?: listOfNotNull(localDescription, noDescriptionText)
-                                                .joinToString("\n\n"),
+                                    body = info?.description?.takeIf { it.isNotBlank() } ?: unknownText,
                                     copyText = copyText,
                                     onCopy = {
-                                        (realDescription ?: localDescription)?.let {
-                                            copyToClipboard(context, it)
-                                        }
+                                        info
+                                            ?.description
+                                            ?.takeIf { value -> value.isNotBlank() }
+                                            ?.let { copyToClipboard(context, it) }
                                     },
                                 )
                             }
@@ -827,12 +786,6 @@ private suspend fun fetchMediaInfo(videoId: String): MediaInfo? {
         like = fromWatchPage?.like,
         dislike = fromWatchPage?.dislike,
     )
-}
-
-private fun formatDurationLabel(seconds: Int): String {
-    val minutes = seconds / 60
-    val remainder = seconds % 60
-    return "%d:%02d".format(minutes, remainder)
 }
 
 private sealed interface MediaInfoLoad {

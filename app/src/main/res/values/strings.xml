@@ -251,8 +251,6 @@
     <string name="unknown">Unknown</string>
     <string name="media_info_unavailable">Could not load this from YouTube Music. Check the connection and try again.</string>
     <string name="media_info_no_format">No stream details yet. Play the song for a moment, then open this again.</string>
-    <string name="media_info_local_note">YouTube Music did not answer, so this is what Apple Music already knows about the song.</string>
-    <string name="media_info_no_description">YouTube Music has no description for this song. This is what Apple Music already knows about it.</string>
     <string name="copied">Copied to clipboard</string>
     <string name="search_lyrics">Search lyrics</string>
     <string name="lyrics_back_to_player">Back to player</string>
