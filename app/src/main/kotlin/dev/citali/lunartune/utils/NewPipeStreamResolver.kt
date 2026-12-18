@@ -15,7 +15,6 @@ import moe.rukamori.archivetune.innertube.models.response.PlayerResponse
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.AudioStream
-import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import timber.log.Timber
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -66,13 +65,7 @@ internal object NewPipeStreamResolver {
                 val extractor =
                     ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
                 extractor.fetchPage()
-                val stream =
-                    selectAudioStream(
-                        progressive = extractor.audioStreams,
-                        adaptive = extractor.audioOnlyStreams,
-                        audioQuality = audioQuality,
-                        videoId = videoId,
-                    )
+                val stream = selectAudioStream(extractor.audioStreams, audioQuality, videoId)
                 val streamUrl =
                     stream.url?.takeIf { it.isNotBlank() }
                         ?: throw IllegalStateException("NewPipe returned an empty stream URL for $videoId")
@@ -106,29 +99,23 @@ internal object NewPipeStreamResolver {
         }
 
     private fun selectAudioStream(
-        progressive: List<AudioStream>,
-        adaptive: List<AudioStream>,
+        streams: List<AudioStream>,
         audioQuality: AudioQuality,
         videoId: String,
     ): AudioStream {
-        // Music uploads usually carry no muxed audio track at all: the audio exists only as a
-        // separate DASH track. That track is still one file behind one plain HTTP URL, so it
-        // plays exactly like a progressive one - refusing it is what made stall recovery fail
-        // with "no progressive audio streams" and left the song buffering.
-        val playable = { streams: List<AudioStream> ->
-            streams.filter {
-                it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.url.isNullOrBlank()
-            }
+        // What matters is that a URL came back ready to fetch. NewPipe hands the descrambled
+        // link back either as a progressive stream or as a single-file adaptive one, and both
+        // are one plain HTTP GET, so both play. Insisting on the progressive delivery method
+        // is what made recovery fail on music uploads - they usually carry only the adaptive
+        // track - and left those songs buffering instead of playing.
+        val playable = streams.filter { !it.url.isNullOrBlank() }
+        if (playable.isEmpty()) {
+            throw IllegalStateException("NewPipe returned no audio streams with a playable URL for $videoId")
         }
-        val fromProgressive = playable(progressive)
-        val muxed = fromProgressive.ifEmpty { playable(adaptive) }
-        if (muxed.isEmpty()) {
-            throw IllegalStateException("NewPipe returned no playable audio streams for $videoId")
-        }
-        val pool = muxed.filter { it.averageBitrate > 0 }.ifEmpty { muxed }
+        val pool = playable.filter { it.averageBitrate > 0 }.ifEmpty { playable }
         return when (audioQuality) {
-            AudioQuality.LOW -> pool.minByOrNull { it.averageBitrate } ?: muxed.first()
-            else -> pool.maxByOrNull { it.averageBitrate } ?: muxed.first()
+            AudioQuality.LOW -> pool.minByOrNull { it.averageBitrate } ?: playable.first()
+            else -> pool.maxByOrNull { it.averageBitrate } ?: playable.first()
         }
     }
 
