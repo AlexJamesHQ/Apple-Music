@@ -122,3 +122,7 @@ benchmark/src/main/generated/
 *.jks
 *.keystore
 app/keystore/
+
+# Python byte-code (tooling only)
+__pycache__/
+*.pyc

@@ -1,4 +1,9 @@
-# 🛠️ Engineering & Build Guide
+# Contributing
+
+> **Read [`AGENTS.md`](AGENTS.md) first** — it has the build command, the release flow, the
+> branding rules and the feature → file index. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+> explains how the modules fit together.
+
 
 This document defines the protocols for setting up the development environment, understanding the underlying technology stack, and compiling **Apple-Music** from the source.
 

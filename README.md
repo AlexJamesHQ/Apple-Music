@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="assets/lunartune-app-icon.png" width="132" alt="Apple-Music icon">
+  <img src="assets/apple-music-app-icon.png" width="132" alt="Apple-Music icon">
 
   <h1>Apple-Music</h1>
 
@@ -43,6 +43,11 @@
 
 > [!NOTE]  
 > Apple-Music is a Custom Vibecoded(currently) fork of Archivetune
+
+> [!TIP]
+> Working on the code — human or AI agent? Read **[AGENTS.md](AGENTS.md)** for the build
+> command, release flow, branding rules and a feature → file index, then
+> **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for how the modules fit together.
 
 
 

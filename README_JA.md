@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/lunartune-icon-transparent.png" width="76" alt="Apple-Music Logo">
+  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/apple-music-icon-transparent.png" width="76" alt="Apple-Music Logo">
 
   <h1>Apple-Music</h1>
 
@@ -225,7 +225,7 @@ Apple-Musicは独立したサードパーティクライアントです。
 ---
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/lunartune-icon-rounded.png" alt="Apple-Music" style="width: 160px;">
+  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/apple-music-app-icon.png" alt="Apple-Music" style="width: 160px;">
   <p><b>Apple-Musicで音楽体験が向上したなら、ぜひ⭐をお願いします</b></p>
   <br />
   <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/badge_part.png" alt="Apple-Music Banner" style="width: 160px">

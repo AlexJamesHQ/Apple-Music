@@ -8,7 +8,7 @@
 | `~/Apple-Music/app/` | মূল Android অ্যাপ — ৬৫০টা `.kt` ফাইল |
 | `~/Apple-Music/.github/` | workflows (build, release, notify_telegram), issue templates, FUNDING |
 | `~/Apple-Music/fastlane/` | store metadata + স্ক্রিনশট + `title.txt` (Apple-Music) |
-| `~/Apple-Music/assets/` | অ্যাপ আইকন (`lunartune-app-icon.png`), ব্যাজ |
+| `~/Apple-Music/assets/` | অ্যাপ আইকন (`apple-music-app-icon.png`), ব্যাজ |
 | `~/_source/Apple-Music-main.zip` | আপনার দেওয়া আসল zip (অপরিবর্তিত ব্যাকআপ) |
 
 **অবস্থা:** সোর্স কোড সম্পূর্ণ, বিল্ড-যোগ্য নয় এখনই — নিচের ২ নম্বর কারণগুলো দেখুন।
@@ -35,7 +35,7 @@
 | `app/build.gradle.kts` (লাইন ৬১–৬৯) | `namespace`, `applicationId`, `versionCode 550`, `versionName 5.5.0` |
 | `app/src/main/kotlin/dev/citali/lunartune/**` | ৬৮৯টা ফাইলে প্যাকেজ নাম `dev.citali.lunartune` |
 | `app/src/main/res/mipmap-*` | লঞ্চার আইকন (all densities + adaptive) |
-| `assets/lunartune-app-icon.png`, `lunartune-icon-rounded.png` | README/store আইকন |
+| `assets/apple-music-app-icon.png`, `apple-music-app-icon.png` | README/store আইকন |
 | `README.md`, `README_JA.md` | badge + লিংক সব `AlexJamesHQ/Apple-Music` |
 | `fastlane/metadata/android/en-US/title.txt` | store নাম |
 | `app/src/main/res/values*/strings.xml` | `gatekeeper_connection_blocked`-এ পুরনো URL |
@@ -215,7 +215,7 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 | আইকন সেট | **১৬৭টা drawable** `rukamori/ArchiveTune` থেকে নামিয়ে বসানো (একই বংশধর, তাই নামগুলো হুবহু মিলে গেছে) — Settings, search bar, player, menu সব |
 | iOS সেট | `ic_ios_*` ১৩২টা ফাইল ও কোড-রেফারেন্স সরানো (`tools/ios_icons.py revert`), এখন আর নেই |
 | অ্যাপ আইকন | `tools/appicon/apple-music.svg` (Drive থেকে) → legacy ৪৮–১৯২px, round (circle-clipped), adaptive background/foreground/monochrome ১০৮–৪৩২px — সব密度 |
-| README/store আইকন | `assets/lunartune-app-icon.png`, `fastlane/.../icon.png` নতুন আইকনে |
+| README/store আইকন | `assets/apple-music-app-icon.png`, `fastlane/.../icon.png` নতুন আইকনে |
 | রিলিজ | `Apple-Music-2.0-*.apk` পুনরায় বিল্ড হয়েছে; APK-র ভেতরের ১৯২px launcher icon যাচাই — Apple Music squircle ✔ |
 
 **আপডেট প্রম্পট প্রসঙ্গে:** প্যাকেজ আইডি `com.alexjames.lunartune` — upstream `dev.citali.lunartune` থেকে সম্পূর্ণ আলাদা,
