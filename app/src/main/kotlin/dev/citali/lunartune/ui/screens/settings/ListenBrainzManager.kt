@@ -22,6 +22,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 object ListenBrainzManager {
     private val logTag = "ListenBrainzManager"
+
+    /** what the last "now playing" announcement was, and when it went out */
+    private val playingNowLock = Any()
+    private var lastPlayingNowKey: String? = null
+    private var lastPlayingNowAtMs: Long = 0L
+
+    /** the same song is not announced twice inside this window */
+    private const val PLAYING_NOW_DEDUPE_MS = 10_000L
     private val started = AtomicBoolean(false)
     private var scope: CoroutineScope? = null
     private var job: Job? = null
@@ -88,6 +96,18 @@ object ListenBrainzManager {
     ): Boolean {
         if (token.isBlank()) return false
         if (song == null) return false
+        // One song announced is enough. The service asks again from several places (state
+        // changes, timeline jumps, focus gains) and each ask used to become its own request:
+        // the log had four identical playing_now calls for a single track.
+        val announcement = "$token|${song.id}|${song.title}"
+        val nowMs = System.currentTimeMillis()
+        synchronized(playingNowLock) {
+            if (announcement == lastPlayingNowKey && nowMs - lastPlayingNowAtMs < PLAYING_NOW_DEDUPE_MS) {
+                return true
+            }
+            lastPlayingNowKey = announcement
+            lastPlayingNowAtMs = nowMs
+        }
         return withContext(Dispatchers.IO) {
             try {
                 val listenedAt = System.currentTimeMillis() / 1000L

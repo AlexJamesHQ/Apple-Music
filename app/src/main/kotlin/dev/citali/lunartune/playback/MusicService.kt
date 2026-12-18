@@ -3597,10 +3597,35 @@ class MusicService :
         crossfadeProgress = 0f
         crossfadeIncomingBaseVolume = 1f
         crossfadePlaybackRequested = false
-        releaseSecondaryCrossfadePlayer()
+        releaseSecondaryCrossfadePlayerAfterHandoff(incomingPlayer)
         applyEffectiveVolumeImmediately()
         updateAudiblePlaybackRecovery()
         scheduleCrossfade()
+    }
+
+    /**
+     * The handoff is the one instant where two audio paths swap places: the player that was
+     * fading out is torn down while the one that takes over starts producing sound. Releasing
+     * the second pipeline at that exact moment is what could be heard as a small tick between
+     * songs, because the mixer loses one output just as another opens. Silence it at once but
+     * let it idle for a moment, then release it - unless a new transition has claimed the slot
+     * in the meantime.
+     */
+    private fun releaseSecondaryCrossfadePlayerAfterHandoff(incomingPlayer: ExoPlayer) {
+        runCatching {
+            incomingPlayer.volume = 0f
+            incomingPlayer.pause()
+        }
+        // nothing is entitled to reuse this pipeline any more: the next transition builds its own
+        if (secondaryCrossfadePlayer === incomingPlayer) {
+            secondaryCrossfadeTarget = null
+        }
+        scope.launch {
+            delay(SECONDARY_HANDOFF_RELEASE_DELAY_MS)
+            if (secondaryCrossfadePlayer === incomingPlayer) {
+                releaseSecondaryCrossfadePlayer()
+            }
+        }
     }
 
     private suspend fun awaitPrimaryCrossfadeHandoffReady(incomingPlayer: ExoPlayer): Boolean {
@@ -10025,7 +10050,7 @@ class MusicService :
         const val MIN_CROSSFADE_DURATION_MS = 500L
         const val CROSSFADE_END_GUARD_MS = 150L
         const val CROSSFADE_PREPARE_AHEAD_MS = 30_000L
-        const val CROSSFADE_READY_TIMEOUT_MS = 5_000L
+        const val CROSSFADE_READY_TIMEOUT_MS = 12_000L
         const val CROSSFADE_HANDOFF_READY_TIMEOUT_MS = 5_000L
         const val CROSSFADE_FALLBACK_READY_TIMEOUT_MS = 4_000L
         const val CROSSFADE_HANDOFF_BUFFER_MS = 5_000L
@@ -10068,6 +10093,9 @@ class MusicService :
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
+
+        /** how long the faded-out pipeline idles silently before it is released */
+        const val SECONDARY_HANDOFF_RELEASE_DELAY_MS = 1_500L
         const val MIN_AUDIBLE_EFFECTIVE_VOLUME = 0.01f
         const val STUCK_MUTED_VOLUME_EPSILON = 0.001f
         const val AUDIBLE_PLAYBACK_VOLUME_CHECK_MS = 2_000L
