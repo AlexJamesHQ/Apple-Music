@@ -48,6 +48,7 @@ import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeLocale
 import moe.rukamori.archivetune.kugou.KuGou
 import dev.citali.lunartune.lastfm.LastFM
+import dev.citali.lunartune.lastfm.LegacyScrobbler
 import dev.citali.lunartune.lyrics.BetterLyricsClient
 import dev.citali.lunartune.lyrics.JapaneseLanguagePackManager
 import moe.rukamori.archivetune.morideobfuscator.MoriCipherConfig
@@ -426,10 +427,21 @@ class App :
         applicationScope.launch(Dispatchers.IO) {
             dataStore.data
                 .map { prefs ->
-                    LastFmServiceConfig.fromPreferences(prefs) to prefs[LastFMSessionKey]
+                    Triple(
+                        LastFmServiceConfig.fromPreferences(prefs),
+                        prefs[LastFMSessionKey],
+                        prefs[LegacyLastFMSessionIdKey]?.takeIf { it.isNotBlank() }?.let { id ->
+                            LegacyScrobbler.Session(
+                                sessionId = id,
+                                nowPlayingUrl = prefs[LegacyLastFmNowPlayingUrlKey].orEmpty(),
+                                submissionUrl = prefs[LegacyLastFmSubmissionUrlKey].orEmpty(),
+                            )
+                        },
+                    )
                 }.distinctUntilChanged()
-                .collect { (serviceConfig, sessionKey) ->
+                .collect { (serviceConfig, sessionKey, legacySession) ->
                     serviceConfig.apply(sessionKey)
+                    LegacyScrobbler.restore(legacySession)
                 }
         }
     }

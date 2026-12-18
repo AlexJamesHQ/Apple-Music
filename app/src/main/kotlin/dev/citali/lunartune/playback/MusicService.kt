@@ -186,6 +186,7 @@ import dev.citali.lunartune.constants.HideExplicitKey
 import dev.citali.lunartune.constants.HideVideoKey
 import dev.citali.lunartune.constants.HistoryDuration
 import dev.citali.lunartune.constants.LastFMSessionKey
+import dev.citali.lunartune.constants.LegacyLastFMSessionIdKey
 import dev.citali.lunartune.constants.LastFMUseNowPlaying
 import dev.citali.lunartune.constants.LastFMScrobbleBackupKey
 import dev.citali.lunartune.constants.ListenBrainzEnabledKey
@@ -1705,8 +1706,10 @@ class MusicService :
             .map { preferences ->
                 val serviceConfig = LastFmServiceConfig.fromPreferences(preferences)
                 val enabled = preferences[EnableLastFMScrobblingKey] ?: false
-                val hasSession = !preferences[LastFMSessionKey].isNullOrBlank()
-                val serviceConfigured = serviceConfig.initialized
+                // A keyless login keeps its session id in its own key, so either one counts.
+                val hasLegacySession = !preferences[LegacyLastFMSessionIdKey].isNullOrBlank()
+                val hasSession = !preferences[LastFMSessionKey].isNullOrBlank() || hasLegacySession
+                val serviceConfigured = serviceConfig.initialized || hasLegacySession
                 val historyPaused = preferences[PauseListenHistoryKey] ?: false
                 enabled && hasSession && serviceConfigured && !historyPaused
             }.debounce(300)

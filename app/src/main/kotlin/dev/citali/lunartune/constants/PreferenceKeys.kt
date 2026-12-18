@@ -271,6 +271,9 @@ enum class AiApiValidationStatus {
 
 // Last.fm scrobbling
 val LastFMSessionKey = stringPreferencesKey("lastfmSession")
+val LegacyLastFMSessionIdKey = stringPreferencesKey("lastfmLegacySessionId")
+val LegacyLastFmNowPlayingUrlKey = stringPreferencesKey("lastfmLegacyNowPlayingUrl")
+val LegacyLastFmSubmissionUrlKey = stringPreferencesKey("lastfmLegacySubmissionUrl")
 val LastFMUsernameKey = stringPreferencesKey("lastfmUsername")
 val LastFMProviderKey = stringPreferencesKey("lastfmProvider")
 val LastFMCustomEndpointKey = stringPreferencesKey("lastfmCustomEndpoint")

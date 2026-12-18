@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.citali.lunartune.lastfm.LastFM
+import dev.citali.lunartune.lastfm.LegacyScrobbler
 import dev.citali.lunartune.models.MediaMetadata
 import timber.log.Timber
 import kotlin.math.min
@@ -236,11 +237,30 @@ class ScrobbleManager(
     }
 
     private suspend fun sendScrobble(item: PendingScrobble): Boolean {
-        if (LastFM.sessionKey.isNullOrBlank()) return false
+        if (LastFM.sessionKey.isNullOrBlank() && !LegacyScrobbler.isActive) return false
         return sendScrobbleRequest(item)
     }
 
     private suspend fun sendScrobbleRequest(item: PendingScrobble): Boolean =
+        if (LegacyScrobbler.isActive) {
+            LegacyScrobbler
+                .scrobble(
+                    artist = item.artist,
+                    track = item.track,
+                    timestamp = item.timestamp,
+                    album = item.album,
+                    duration = item.duration,
+                ).onSuccess {
+                    Timber.tag("ScrobbleManager").d("Scrobbled: ${item.track} by ${item.artist}")
+                }.onFailure { throwable ->
+                    if (throwable is CancellationException) throw throwable
+                    Timber.tag("ScrobbleManager").e(throwable, "Failed to scrobble: ${item.track}")
+                }.isSuccess
+        } else {
+            sendScrobbleApi(item)
+        }
+
+    private suspend fun sendScrobbleApi(item: PendingScrobble): Boolean =
         LastFM
             .scrobble(
                 artist = item.artist,
@@ -256,8 +276,21 @@ class ScrobbleManager(
             }.isSuccess
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
-        if (LastFM.sessionKey.isNullOrBlank()) return
+        if (LastFM.sessionKey.isNullOrBlank() && !LegacyScrobbler.isActive) return
         scope.launch {
+            if (LegacyScrobbler.isActive) {
+                LegacyScrobbler
+                    .updateNowPlaying(
+                        artist = metadata.artists.joinToString(", ") { artist -> artist.name },
+                        track = metadata.title,
+                        album = metadata.album?.title,
+                        duration = metadata.duration,
+                    ).onFailure { throwable ->
+                        if (throwable is CancellationException) throw throwable
+                        Timber.tag("ScrobbleManager").e(throwable, "Failed to update now playing: ${metadata.title}")
+                    }
+                return@launch
+            }
             LastFM
                 .updateNowPlaying(
                     artist = metadata.artists.joinToString(", ") { artist -> artist.name },
