@@ -2,668 +2,826 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Apple Music — open-source YouTube Music client for Android</title>
-<meta name="description" content="Apple Music plays YouTube Music and the files already on your phone. Background playback, word-synced lyrics, offline downloads, nine player layouts. Android 8.0+, GMS-only, GPL-3.0.">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Apple Music — YouTube Music, without the ads</title>
+<meta name="description" content="Apple Music for Android — YouTube Music, without the ads. Background playback, word-synced lyrics, offline downloads. Open source, GPL-3.0, Android 8.0 and up.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Apple Music — open-source YouTube Music client for Android">
-<meta property="og:description" content="Background playback, word-synced lyrics, offline downloads. Android 8.0+, GPL-3.0, and every line of it readable.">
-<meta property="og:image" content="assets/icon.png">
+<meta property="og:site_name" content="Apple Music">
+<meta property="og:url" content="https://alexjameshq.github.io/Apple-Music/">
+<meta property="og:title" content="Apple Music — YouTube Music, without the ads">
+<meta property="og:description" content="Background playback, word-synced lyrics, offline downloads and nine player layouts. Open source, GPL-3.0, Android 8.0 and up.">
+<meta property="og:image" content="https://alexjameshq.github.io/Apple-Music/assets/og-image.png">
+<meta property="og:image:secure_url" content="https://alexjameshq.github.io/Apple-Music/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Apple Music for Android — the app icon on a deep red gradient beside a now-playing screen">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@AlexJamesHQ">
+<meta name="twitter:creator" content="@AlexJamesHQ">
+<meta name="twitter:title" content="Apple Music — YouTube Music, without the ads">
+<meta name="twitter:description" content="Background playback, word-synced lyrics, offline downloads. Open source, GPL-3.0, Android 8.0 and up.">
+<meta name="twitter:image" content="https://alexjameshq.github.io/Apple-Music/assets/og-image.png">
+<meta name="twitter:image:alt" content="Apple Music for Android">
+
+<link rel="canonical" href="https://alexjameshq.github.io/Apple-Music/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Apple Music",
+  "operatingSystem": "Android 8.0+",
+  "applicationCategory": "MultimediaApplication",
+  "softwareVersion": "2.3",
+  "fileSize": "18.32MB",
+  "downloadUrl": "https://github.com/AlexJamesHQ/Apple-Music/releases/download/v2.3/Apple-Music.apk",
+  "codeRepository": "https://github.com/AlexJamesHQ/Apple-Music",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "ΛLΞX JΛMΞS DEV", "url": "https://alex-james.vercel.app" }
+}
+</script>
 <link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <style>
+  /* ---------------- tokens ---------------- */
   :root{
-    --bg:#0a0a0c;
-    --bg-soft:#101014;
-    --card:#131318;
-    --line:rgba(255,255,255,.10);
-    --line-soft:rgba(255,255,255,.055);
-    --ink:#f4f4f6;
-    --muted:#9a9aa4;
-    --dim:#6c6c76;
-    --accent:#fa2d48;
-    --accent-2:#ff7a90;
-    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;
-    --pad:clamp(20px,5vw,84px);
-    --maxw:1240px;
+    --bg:#000;
+    --card:#1c1c1e;
+    --card-2:#2c2c2e;
+    --rail:rgba(118,118,128,.24);
+    --sep:rgba(84,84,88,.6);
+    --label:#fff;
+    --label-2:rgba(235,235,245,.62);
+    --label-3:rgba(235,235,245,.34);
+    --blue:#0a84ff;
+    --music-a:#fa233b;
+    --music-b:#fb5c74;
+    --pink:#ff375f;
+    --green:#30d158;
+    --orange:#ff9f0a;
+    --purple:#bf5af2;
+    --teal:#40c8e0;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI",system-ui,Roboto,sans-serif;
+    --ease:cubic-bezier(.32,.72,0,1);
+    --ease-soft:cubic-bezier(.25,.1,.25,1);
+    --col:min(980px,100% - 40px);
+    --radius-card:22px;
   }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  a{color:inherit;text-decoration:none}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   body{
-    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    margin:0;background:var(--bg);color:var(--label);
+    font-family:var(--sans);font-size:17px;line-height:1.47;
+    letter-spacing:-.011em;-webkit-font-smoothing:antialiased;
+    padding-bottom:calc(124px + env(safe-area-inset-bottom));
     overflow-x:hidden;
   }
-  /* film grain + ambient glow */
-  body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
-    background-image:radial-gradient(circle at 18% -8%,rgba(250,45,72,.24),transparent 46%),
-                     radial-gradient(circle at 88% 6%,rgba(120,90,255,.16),transparent 42%);
+  /* ambient colour wash, like Apple Music's player */
+  .wash{position:fixed;inset:-20% -20% auto -20%;height:70vh;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(48% 60% at 22% 0%,rgba(250,35,59,.42),transparent 70%),
+      radial-gradient(42% 55% at 82% 6%,rgba(191,90,242,.28),transparent 72%),
+      radial-gradient(50% 70% at 50% 40%,rgba(255,55,95,.12),transparent 78%);
+    filter:blur(20px);opacity:.9;
   }
-  body::after{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.045;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  a{color:inherit;text-decoration:none}
-  img{display:block;max-width:100%}
-  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--pad);position:relative;z-index:2}
+  .wrap{width:var(--col);margin:0 auto;position:relative;z-index:2}
 
-  /* ---------- top bar ---------- */
-  .bar{
-    position:sticky;top:0;z-index:40;backdrop-filter:blur(14px) saturate(140%);
-    -webkit-backdrop-filter:blur(14px) saturate(140%);
-    border-bottom:1px solid var(--line-soft);background:rgba(10,10,12,.72);
-    transition:background .3s ease;
+  /* ---------------- iOS chrome: status bar + nav bar ---------------- */
+  .chrome{
+    position:fixed;top:0;left:0;right:0;z-index:60;
+    padding-top:env(safe-area-inset-top);
+    background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,0));
+    transition:background .35s var(--ease-soft),border-color .35s var(--ease-soft);
+    border-bottom:.5px solid transparent;
   }
-  .bar-in{
-    max-width:var(--maxw);margin:0 auto;padding:12px var(--pad);
-    display:flex;align-items:center;gap:18px;
+  .chrome.solid{
+    background:rgba(18,18,20,.94);
+    backdrop-filter:saturate(180%) blur(24px);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);
+    border-bottom-color:rgba(255,255,255,.09);
   }
-  .brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.01em}
-  .brand img{width:26px;height:26px;border-radius:8px}
-  .brand span{font-size:15px}
-  .brand em{
-    font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;
-    color:var(--dim);text-transform:uppercase;display:block;margin-top:1px;
+  .statusbar{
+    height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:15px;font-weight:600;letter-spacing:-.01em;
+    color:#fff;pointer-events:none;
   }
-  .nav{display:flex;gap:26px;margin-left:auto;font-size:13px;color:var(--muted)}
-  .nav a{transition:color .2s}
-  .nav a:hover{color:var(--ink)}
-  .bar-cta{
-    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-    border:1px solid var(--line);border-radius:999px;padding:9px 16px;color:var(--ink);
-    transition:border-color .2s,background .2s,color .2s;white-space:nowrap;
+  .statusbar .right{display:flex;align-items:center;gap:6px;opacity:.95}
+  .statusbar svg{display:block}
+  .navbar{height:52px;display:flex;align-items:center}
+  .nav-in{width:var(--col);margin:0 auto;display:flex;align-items:center;gap:12px}
+  .nav-title{
+    font-size:17px;font-weight:600;letter-spacing:-.02em;opacity:0;
+    transform:translateY(6px);transition:opacity .3s var(--ease-soft),transform .3s var(--ease-soft);
+    margin-left:2px;
   }
-  .bar-cta:hover{border-color:var(--accent);color:#fff;background:rgba(250,45,72,.12)}
-  @media(max-width:860px){.nav{display:none}}
+  .chrome.solid .nav-title{opacity:1;transform:none}
+  .nav-get{
+    margin-left:auto;font-size:13px;font-weight:700;letter-spacing:.01em;
+    padding:7px 18px;border-radius:100px;color:#000;
+    background:linear-gradient(180deg,#fff,#e8e8ed);
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 6px 18px -8px rgba(255,255,255,.5);
+    transition:transform .18s var(--ease);
+  }
+  .nav-get:active{transform:scale(.94)}
 
-  /* ---------- hero ---------- */
-  .hero{padding:clamp(56px,10vw,132px) 0 clamp(28px,5vw,56px)}
-  .kicker{
-    font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;
-    color:var(--accent-2);display:flex;align-items:center;gap:10px;margin-bottom:26px;
+  /* ---------------- hero ---------------- */
+  .hero{padding:calc(96px + env(safe-area-inset-top) + 34px) 0 12px;text-align:center}
+  .appicon{
+    width:104px;height:104px;border-radius:26px;margin:0 auto 22px;display:block;
+    box-shadow:0 22px 50px -18px rgba(250,35,59,.75),0 2px 0 rgba(255,255,255,.16) inset;
+    animation:rise .8s var(--ease) both;
   }
-  .kicker::before{content:"";width:34px;height:1px;background:var(--accent);display:block}
-  h1{
-    font-size:clamp(52px,13.5vw,168px);line-height:.86;letter-spacing:-.045em;
-    font-weight:800;margin:0 0 26px;text-transform:uppercase;
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  .hero h1{
+    font-size:clamp(38px,7vw,64px);line-height:1.03;letter-spacing:-.035em;font-weight:700;
+    margin:0 0 10px;
   }
-  h1 .thin{
-    display:block;font-weight:300;color:transparent;
-    -webkit-text-stroke:1px rgba(255,255,255,.42);
+  .hero .sub{
+    font-size:clamp(17px,2.4vw,21px);color:var(--label-2);margin:0 auto 6px;max-width:34ch;
+    font-weight:400;line-height:1.4;
   }
-  .lede{max-width:60ch;font-size:clamp(16px,2.1vw,21px);line-height:1.55;color:#cfcfd6;margin:0 0 32px}
-  .lede b{color:#fff;font-weight:600}
-  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:34px}
-  .chip{
-    font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase;
-    border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--muted);
-    background:rgba(255,255,255,.02);
+  .hero .dev{
+    font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--label-3);
+    margin:14px 0 26px;font-weight:600;
   }
-  .stats{
-    display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px;
-    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-    padding:18px 0;font-family:var(--mono);font-size:12px;letter-spacing:.11em;
-    text-transform:uppercase;color:var(--muted);
+  .hero-actions{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:26px}
+  .btn-get{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    min-width:132px;padding:13px 26px;border-radius:100px;
+    font-size:16px;font-weight:700;letter-spacing:-.01em;color:#fff;
+    background:linear-gradient(180deg,var(--music-b),var(--music-a));
+    box-shadow:0 14px 34px -14px rgba(250,35,59,.9),0 1px 0 rgba(255,255,255,.28) inset;
+    transition:transform .2s var(--ease),filter .2s;
   }
-  .stats b{color:var(--ink);font-weight:600}
-  .stats i{color:var(--dim);font-style:normal}
-  .scroll-cue{
-    margin-top:26px;font-family:var(--mono);font-size:10.5px;letter-spacing:.24em;
-    text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:10px;
+  .btn-get:active{transform:scale(.96);filter:brightness(.94)}
+  .btn-round{
+    width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(118,118,128,.28);color:#fff;transition:transform .2s var(--ease),background .2s;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   }
-  .scroll-cue span{display:inline-block;animation:drift 1.9s ease-in-out infinite}
-  @keyframes drift{0%,100%{transform:translateY(-2px);opacity:.55}50%{transform:translateY(3px);opacity:1}}
-  @media (prefers-reduced-motion:reduce){.scroll-cue span{animation:none}}
+  .btn-round:active{transform:scale(.92)}
+  .facts{
+    display:flex;justify-content:center;gap:0;border-top:1px solid var(--sep);
+    border-bottom:1px solid var(--sep);margin-top:6px;
+  }
+  .fact{
+    flex:1;padding:14px 8px;min-width:0;
+    display:flex;flex-direction:column;gap:3px;align-items:center;
+  }
+  .fact + .fact{border-left:1px solid var(--sep)}
+  .fact b{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+  .fact span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--label-3);font-weight:600}
 
-  /* ---------- sections ---------- */
-  section{padding:clamp(58px,9vw,116px) 0;position:relative}
-  .sec-head{display:flex;flex-direction:column;gap:16px;margin-bottom:clamp(30px,4vw,52px)}
-  .sec-tag{
-    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
-    color:var(--dim);display:flex;align-items:center;gap:12px;
-  }
-  .sec-tag b{color:var(--accent);font-weight:600}
-  h2{
-    font-size:clamp(34px,6vw,68px);line-height:1.02;letter-spacing:-.035em;
-    font-weight:750;margin:0;
-  }
-  .sec-sub{color:var(--muted);max-width:58ch;font-size:16px;line-height:1.6;margin:0}
-  .rule{height:1px;background:var(--line-soft);border:0;margin:0}
+  /* ---------------- section heads ---------------- */
+  section{padding:clamp(42px,7vw,74px) 0 0}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px;padding:0 4px}
+  h2{font-size:clamp(26px,3.6vw,34px);letter-spacing:-.03em;line-height:1.1;margin:0;font-weight:700}
+  .sec-head .more{font-size:15px;color:var(--music-b);font-weight:500;letter-spacing:-.01em}
+  .sec-sub{color:var(--label-2);font-size:15px;margin:6px 4px 20px;max-width:56ch}
 
-  /* ---------- features ---------- */
-  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft)}
-  @media(max-width:820px){.grid{grid-template-columns:1fr}}
-  .card{
-    background:var(--bg);padding:clamp(24px,3vw,38px);position:relative;
-    transition:background .28s ease;overflow:hidden;
+  /* ---------------- grouped list (iOS inset list) ---------------- */
+  .group{background:var(--card);border-radius:var(--radius-card);overflow:hidden}
+  .group + .group{margin-top:22px}
+  .row{
+    display:flex;align-items:flex-start;gap:14px;padding:14px 16px;position:relative;
+    transition:background .18s var(--ease-soft);
   }
-  .card:hover{background:#101015}
-  .card::after{
-    content:"";position:absolute;left:0;top:0;height:100%;width:2px;background:var(--accent);
-    transform:scaleY(0);transform-origin:top;transition:transform .34s ease;
+  .row + .row::before{
+    content:"";position:absolute;left:64px;right:0;top:0;height:.5px;background:var(--sep);
   }
-  .card:hover::after{transform:scaleY(1)}
-  .card .cat{
-    font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
-    color:var(--accent-2);display:block;margin-bottom:14px;
+  .row:active{background:rgba(255,255,255,.055)}
+  .ico{
+    flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));
+    color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.14) inset;
   }
-  .card h3{font-size:clamp(19px,2.4vw,25px);letter-spacing:-.02em;margin:0 0 12px;font-weight:680}
-  .card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65;max-width:44ch}
+  .ico svg{width:19px;height:19px}
+  .ico.red{background:linear-gradient(180deg,#ff5f70,#e5253c)}
+  .ico.pink{background:linear-gradient(180deg,#ff6f93,#e0234d)}
+  .ico.purple{background:linear-gradient(180deg,#c77dff,#9b45e8)}
+  .ico.blue{background:linear-gradient(180deg,#5ac8fa,#0a84ff)}
+  .ico.teal{background:linear-gradient(180deg,#63e0e8,#12a7b8)}
+  .ico.green{background:linear-gradient(180deg,#5be07a,#1ca64a)}
+  .ico.orange{background:linear-gradient(180deg,#ffc15c,#ea8a00)}
+  .ico.gray{background:linear-gradient(180deg,#9a9aa2,#5d5d66)}
+  .row-txt{min-width:0;flex:1}
+  .row-txt h3{margin:0 0 3px;font-size:16.5px;font-weight:600;letter-spacing:-.015em}
+  .row-txt p{margin:0;font-size:14.5px;line-height:1.42;color:var(--label-2)}
+  .chev{margin-left:auto;color:var(--label-3);align-self:center;flex:0 0 auto}
 
-  /* ---------- screens ---------- */
-  .rail-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
-  .counter{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--dim)}
-  .counter b{color:var(--ink);font-weight:600}
-  .rail-wrap{position:relative;margin-top:34px}
-  .rail{
-    display:flex;gap:clamp(14px,2vw,26px);overflow-x:auto;scroll-snap-type:x mandatory;
-    padding:4px 0 22px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent;
+  /* ---------------- app-store style carousel ---------------- */
+  .carousel{
+    display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;
+    padding:2px 4px 10px;margin:0 calc(var(--col) * -0) 0;
+    scrollbar-width:none;
   }
-  .rail::-webkit-scrollbar{height:6px}
-  .rail::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
-  .shot{scroll-snap-align:start;flex:0 0 auto;width:clamp(190px,23vw,268px);cursor:zoom-in}
-  .shot figure{margin:0}
+  .carousel::-webkit-scrollbar{display:none}
+  .shot{flex:0 0 auto;width:clamp(172px,42vw,220px);scroll-snap-align:center;cursor:zoom-in}
   .shot .ph{
-    border-radius:16px;overflow:hidden;border:1px solid var(--line);
-    background:#16161b;box-shadow:0 20px 50px -28px rgba(0,0,0,.9);
-    transition:transform .35s ease,border-color .35s ease;
+    border-radius:20px;overflow:hidden;background:var(--card);
+    box-shadow:0 18px 44px -22px rgba(0,0,0,.95),0 0 0 .5px rgba(255,255,255,.14);
+    transition:transform .4s var(--ease),box-shadow .4s var(--ease);
   }
-  .shot:hover .ph{transform:translateY(-5px);border-color:rgba(250,45,72,.5)}
-  .shot img{width:100%;height:auto;aspect-ratio:720/1612;object-fit:cover}
-  .shot figcaption{margin-top:13px;font-size:13px;line-height:1.45;color:var(--muted)}
-  .shot figcaption b{color:var(--ink);display:block;font-size:13.5px;margin-bottom:3px;letter-spacing:-.01em}
-  .rail-note{margin-top:8px;font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+  .shot:active .ph{transform:scale(.975)}
+  .shot img{width:100%;aspect-ratio:720/1612;object-fit:cover;display:block}
+  .shot .cap{margin:9px 2px 0;font-size:12.5px;color:var(--label-3);letter-spacing:-.005em}
+  .shot .cap b{display:block;color:var(--label-2);font-size:13px;font-weight:600;margin-bottom:1px}
+  .dots{display:flex;justify-content:center;gap:7px;margin-top:8px}
+  .dots i{width:7px;height:7px;border-radius:50%;background:rgba(235,235,245,.24);transition:background .25s,transform .25s}
+  .dots i.on{background:rgba(235,235,245,.85);transform:scale(1.06)}
 
-  /* ---------- download ---------- */
-  .dl{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(18px,3vw,34px);align-items:start}
-  @media(max-width:900px){.dl{grid-template-columns:1fr}}
-  .dl-card{
-    border:1px solid var(--line);border-radius:22px;padding:clamp(24px,3.4vw,44px);
-    background:linear-gradient(160deg,rgba(250,45,72,.11),rgba(19,19,24,.9) 46%),var(--card);
-    position:relative;overflow:hidden;
+  /* ---------------- get card ---------------- */
+  .getcard{
+    background:
+      radial-gradient(120% 120% at 8% 0%,rgba(250,35,59,.34),transparent 62%),
+      linear-gradient(180deg,#232326,#141416);
+    border-radius:26px;padding:22px;position:relative;overflow:hidden;
+    box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 30px 70px -40px rgba(250,35,59,.7);
   }
-  .dl-badge{
-    display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;
-    letter-spacing:.18em;text-transform:uppercase;color:#ffd9df;border:1px solid rgba(250,45,72,.45);
-    border-radius:999px;padding:6px 12px;margin-bottom:22px;
+  .getcard-top{display:flex;align-items:center;gap:15px}
+  .getcard-top img{width:72px;height:72px;border-radius:18px;box-shadow:0 12px 26px -12px rgba(0,0,0,.9)}
+  .getcard-top .t{min-width:0}
+  .getcard-top h3{margin:0 0 3px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+  .getcard-top p{margin:0;font-size:13.5px;color:var(--label-2)}
+  .getcard .file{
+    margin:16px 0 4px;font-size:13px;color:var(--label-3);letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
   }
-  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(250,45,72,.2)}
-  .dl-card h3{font-size:clamp(25px,3.6vw,38px);letter-spacing:-.03em;margin:0 0 10px;font-weight:730}
-  .dl-card .file{font-family:var(--mono);font-size:12.5px;color:var(--accent-2);margin:0 0 8px}
-  .dl-card .meta{color:var(--muted);font-size:14.5px;line-height:1.6;margin:0 0 28px;max-width:38ch}
-  .btn{
-    display:inline-flex;align-items:center;gap:12px;background:var(--accent);color:#fff;
-    font-weight:650;font-size:15px;border-radius:12px;padding:15px 24px;
-    transition:transform .2s ease,box-shadow .2s ease,background .2s ease;
-    box-shadow:0 14px 34px -16px rgba(250,45,72,.9);
+  .getcard .blurb{margin:0 0 18px;font-size:15px;color:var(--label-2);line-height:1.45;max-width:48ch}
+  .getrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .btn-primary{
+    display:inline-flex;align-items:center;gap:9px;padding:13px 26px;border-radius:100px;
+    font-size:16px;font-weight:700;color:#fff;
+    background:linear-gradient(180deg,var(--music-b),var(--music-a));
+    box-shadow:0 14px 30px -14px rgba(250,35,59,.9),0 1px 0 rgba(255,255,255,.25) inset;
+    transition:transform .2s var(--ease);
   }
-  .btn:hover{background:#ff3d57;transform:translateY(-2px)}
-  .btn span{font-family:var(--mono);font-size:11px;letter-spacing:.1em;opacity:.8}
-  .btn-ghost{
-    background:transparent;border:1px solid var(--line);color:var(--ink);box-shadow:none;
+  .btn-primary:active{transform:scale(.96)}
+  .btn-secondary{
+    display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:100px;
+    font-size:15.5px;font-weight:600;color:var(--label);
+    background:rgba(118,118,128,.26);transition:transform .2s var(--ease),background .2s;
   }
-  .btn-ghost:hover{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.28)}
-  .btn-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-  .spec{border:1px solid var(--line-soft);border-radius:22px;overflow:hidden;background:rgba(255,255,255,.014)}
-  .spec-top{display:flex;gap:16px;align-items:center;padding:22px 24px;border-bottom:1px solid var(--line-soft)}
-  .spec-top img{width:52px;height:52px;border-radius:14px}
-  .spec-top h4{margin:0;font-size:16px;letter-spacing:-.01em}
-  .spec-top p{margin:3px 0 0;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  .spec dl{margin:0;display:grid;grid-template-columns:auto 1fr}
-  .spec dt,.spec dd{margin:0;padding:14px 24px;border-bottom:1px solid var(--line-soft);font-size:13px}
-  .spec dt{
-    font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
-    color:var(--dim);white-space:nowrap;
-  }
-  .spec dd{color:#dcdce2;text-align:right}
-  .spec dd a{border-bottom:1px solid rgba(250,45,72,.5);color:#fff}
-  .spec dt:last-of-type,.spec dd:last-of-type{border-bottom:0}
+  .btn-secondary:active{transform:scale(.96);background:rgba(118,118,128,.4)}
 
-  /* ---------- team ---------- */
-  .who{
-    display:grid;grid-template-columns:auto 1fr;gap:clamp(18px,3vw,34px);align-items:center;
-    border:1px solid var(--line-soft);border-radius:22px;padding:clamp(22px,3vw,36px);
-    background:rgba(255,255,255,.014);
-  }
-  @media(max-width:620px){.who{grid-template-columns:1fr}}
-  .who img{width:clamp(78px,12vw,116px);height:clamp(78px,12vw,116px);border-radius:50%;border:1px solid var(--line)}
-  .who h3{margin:0 0 6px;font-size:clamp(20px,2.6vw,27px);letter-spacing:-.02em}
-  .who p{margin:0 0 16px;color:var(--muted);font-size:14.5px;line-height:1.6;max-width:56ch}
-  .who .links{display:flex;flex-wrap:wrap;gap:9px}
-  .who .links a{
-    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-    border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--muted);
-    transition:color .2s,border-color .2s;
-  }
-  .who .links a:hover{color:#fff;border-color:var(--accent)}
-  .credit{
-    margin-top:18px;font-size:13px;line-height:1.7;color:var(--dim);max-width:80ch;
-  }
-  .credit a{border-bottom:1px solid rgba(255,255,255,.22)}
+  /* spec rows (right-aligned values, iOS Settings style) */
+  .specrow{display:flex;align-items:center;gap:12px;padding:13px 16px;position:relative}
+  .specrow + .specrow::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--sep)}
+  .specrow .k{font-size:15px;color:var(--label)}
+  .specrow .v{margin-left:auto;font-size:15px;color:var(--label-2);text-align:right}
+  .specrow .v a{color:var(--music-b)}
+  .specrow .chev{color:var(--label-3)}
 
-  /* ---------- faq ---------- */
-  .faq{border-top:1px solid var(--line-soft)}
-  details{border-bottom:1px solid var(--line-soft)}
-  summary{
-    list-style:none;cursor:pointer;padding:24px 44px 24px 0;position:relative;
-    font-size:clamp(15.5px,1.9vw,18px);font-weight:600;letter-spacing:-.01em;
-    transition:color .2s;
-  }
-  summary::-webkit-details-marker{display:none}
-  summary:hover{color:#fff}
-  summary::after{
-    content:"+";position:absolute;right:6px;top:50%;transform:translateY(-50%);
-    font-family:var(--mono);font-size:20px;color:var(--dim);font-weight:400;
-    transition:transform .25s ease,color .25s ease;
-  }
-  details[open] summary::after{content:"–";color:var(--accent)}
-  details .ans{padding:0 44px 26px 0;color:var(--muted);font-size:14.5px;line-height:1.72;max-width:74ch}
-  details .ans a{color:#fff;border-bottom:1px solid rgba(250,45,72,.5)}
+  /* ---------------- credits ---------------- */
+  .person{display:flex;align-items:center;gap:16px;padding:18px 16px;position:relative}
+  .person + .person::before{content:"";position:absolute;left:92px;right:0;top:0;height:.5px;background:var(--sep)}
+  .person img{width:62px;height:62px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 .5px rgba(255,255,255,.16)}
+  .person h3{margin:0 0 2px;font-size:17.5px;font-weight:600;letter-spacing:-.015em}
+  .person p{margin:0;font-size:13.5px;color:var(--label-2)}
+  .fine{font-size:12.5px;line-height:1.55;color:var(--label-3);margin:14px 8px 0}
+  .fine a{color:var(--label-2);text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:2px}
 
-  /* ---------- footer ---------- */
-  footer{border-top:1px solid var(--line-soft);padding:clamp(38px,6vw,70px) 0 40px;position:relative;z-index:2}
-  .foot{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between;align-items:flex-start}
-  .foot .mark{display:flex;align-items:center;gap:12px}
-  .foot .mark img{width:34px;height:34px;border-radius:10px}
-  .foot .mark b{font-size:15px}
-  .foot .mark em{display:block;font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-top:2px}
-  .foot nav{display:flex;flex-wrap:wrap;gap:22px;font-size:13px;color:var(--muted)}
-  .foot nav a:hover{color:#fff}
-  .fineprint{
-    margin-top:34px;padding-top:20px;border-top:1px solid var(--line-soft);
-    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
-    color:var(--dim);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;
+  /* ---------------- disclosure (FAQ) ---------------- */
+  .faq .row{padding:0}
+  .faq button{
+    all:unset;display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;
+    padding:15px 16px;cursor:pointer;
+  }
+  .faq button:active{background:rgba(255,255,255,.055)}
+  .faq .q{font-size:16.5px;font-weight:600;letter-spacing:-.015em;flex:1;min-width:0}
+  .faq .chev{transition:transform .34s var(--ease)}
+  .faq .item[data-open="true"] .chev{transform:rotate(90deg);color:var(--label-2)}
+  .faq .body{
+    display:grid;grid-template-rows:0fr;transition:grid-template-rows .42s var(--ease);
+  }
+  .faq .item[data-open="true"] .body{grid-template-rows:1fr}
+  .faq .body > div{overflow:hidden}
+  .faq .body p{
+    margin:0;padding:0 16px 16px 16px;font-size:14.5px;line-height:1.55;color:var(--label-2);
+  }
+  .faq .body a{color:var(--music-b)}
+
+  /* ---------------- footer + tab bar ---------------- */
+  footer{padding:44px 0 20px;text-align:center}
+  footer .credit{font-size:12px;color:var(--label-3);line-height:1.7}
+  footer .dots-line{width:44px;height:.5px;background:var(--sep);margin:0 auto 18px}
+
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:70;
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(20,20,22,.96);backdrop-filter:saturate(180%) blur(24px);
+    -webkit-backdrop-filter:saturate(180%) blur(24px);
+    border-top:.5px solid rgba(255,255,255,.1);
+    display:flex;justify-content:center;
+  }
+  .tabs{display:flex;width:min(460px,100%);justify-content:space-around}
+  .tab{
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:6px 10px;min-width:64px;color:var(--label-3);
+    font-size:10px;font-weight:600;letter-spacing:.01em;
+    transition:color .22s,transform .22s var(--ease);
+  }
+  .tab .ic{display:grid;place-items:center;height:26px}
+  .tab svg{width:26px;height:26px;grid-area:1/1;transition:opacity .18s var(--ease),transform .26s var(--ease)}
+  .tab svg.f{opacity:0;transform:scale(.94)}
+  .tab.active svg.o{opacity:0;transform:scale(1.06)}
+  .tab.active svg.f{opacity:1;transform:none}
+  .tab.active{color:var(--music-b)}
+  .tab.active svg{transform:translateY(-1px) scale(1.04)}
+  .tab:active svg{transform:scale(.9)}
+
+  @media(min-width:860px){
+    .tabbar{
+      left:50%;right:auto;bottom:22px;transform:translateX(-50%);
+      padding:6px 10px;border:0.5px solid rgba(255,255,255,.14);border-radius:26px;
+      background:rgba(28,28,30,.72);
+      box-shadow:0 24px 60px -24px rgba(0,0,0,.95),0 1px 0 rgba(255,255,255,.1) inset;
+    }
+    .tab{min-width:78px;font-size:10.5px}
+    footer{padding-bottom:52px}
   }
 
-  /* ---------- lightbox ---------- */
+
+  /* ---------------- how to install ---------------- */
+  .steps{background:var(--card);border-radius:var(--radius-card);overflow:hidden}
+  .step{display:flex;gap:14px;padding:16px;position:relative}
+  .step + .step::before{content:"";position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--sep)}
+  .num{
+    flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    font-size:13px;font-weight:700;letter-spacing:-.01em;color:#fff;
+    background:linear-gradient(180deg,var(--music-b),var(--music-a));
+    box-shadow:0 1px 0 rgba(255,255,255,.28) inset;margin-top:1px;
+  }
+  .step .t{min-width:0;flex:1}
+  .step h3{margin:0 0 4px;font-size:16.5px;font-weight:600;letter-spacing:-.015em}
+  .step p{margin:0;font-size:14.5px;line-height:1.5;color:var(--label-2)}
+  .step p + p{margin-top:7px}
+  .path{
+    display:inline;white-space:normal;font-size:13.5px;color:var(--label);
+    background:rgba(118,118,128,.24);border-radius:6px;padding:1px 6px;line-height:1.9;
+  }
+  .tip{
+    display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px 16px;
+    background:rgba(255,159,10,.12);border:.5px solid rgba(255,159,10,.34);
+    border-radius:16px;
+  }
+  .tip .ico{width:26px;height:26px;border-radius:8px;background:linear-gradient(180deg,#ffc15c,#ea8a00)}
+  .tip .ico svg{width:16px;height:16px}
+  .tip p{margin:0;font-size:14px;line-height:1.5;color:#ffd9a3}
+  .tip b{color:#fff;font-weight:600}
+  .shotline{display:flex;gap:16px;align-items:center;margin-top:18px;padding:14px;background:var(--card);border-radius:18px}
+  .shotline img{width:132px;border-radius:12px;box-shadow:0 0 0 .5px rgba(255,255,255,.14)}
+  .shotline p{margin:0;font-size:14px;line-height:1.5;color:var(--label-2)}
+  .shotline b{color:var(--label);display:block;font-size:14.5px;margin-bottom:3px;font-weight:600}
+
+  /* ---------------- lightbox ---------------- */
   .lb{
-    position:fixed;inset:0;z-index:90;background:rgba(6,6,8,.94);display:none;
-    align-items:center;justify-content:center;padding:clamp(16px,4vw,48px);
-    backdrop-filter:blur(6px);
+    position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    display:none;align-items:center;justify-content:center;padding:24px;
+    opacity:0;transition:opacity .28s var(--ease-soft);
   }
-  .lb.on{display:flex}
-  .lb img{max-height:88vh;width:auto;border-radius:16px;border:1px solid var(--line)}
-  .lb .x{
-    position:absolute;top:18px;right:22px;font-family:var(--mono);font-size:12px;
-    letter-spacing:.14em;text-transform:uppercase;color:var(--muted);cursor:pointer;
-    border:1px solid var(--line);border-radius:999px;padding:9px 16px;background:rgba(0,0,0,.4);
+  .lb.on{display:flex;opacity:1}
+  .lb img{max-height:84vh;width:auto;border-radius:22px;box-shadow:0 0 0 .5px rgba(255,255,255,.16),0 40px 90px -30px #000;transform:scale(.97);transition:transform .34s var(--ease)}
+  .lb.on img{transform:none}
+  .lb .close{
+    position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;
+    width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(118,118,128,.34);color:#fff;cursor:pointer;
   }
-  .lb .x:hover{color:#fff;border-color:var(--accent)}
 
   /* reveal */
-  .rv{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1)}
+  .rv{opacity:0;transform:translateY(16px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
   .rv.in{opacity:1;transform:none}
-  @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+  @media(prefers-reduced-motion:reduce){
+    .rv{opacity:1;transform:none;transition:none}
+    .appicon{animation:none}
+  }
+  @media(max-width:560px){
+    .hero{padding-top:calc(96px + env(safe-area-inset-top) + 24px)}
+    .facts .fact b{font-size:13.5px}
+    .fact span{font-size:10px}
+    .row-txt p{font-size:14px}
+  }
 </style>
 </head>
 <body>
+<div class="wash" aria-hidden="true"></div>
 
-<div class="bar">
-  <div class="bar-in">
-    <a class="brand" href="#top">
-      <img src="assets/icon.png" alt="Apple Music icon">
-      <span>Apple Music<em>by ΛLΞX JΛMΞS ᗪEV</em></span>
-    </a>
-    <nav class="nav">
-      <a href="#features">What it does</a>
-      <a href="#screens">Screens</a>
-      <a href="#download">Download</a>
-      <a href="#credit">Credits</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-    <a class="bar-cta" href="https://github.com/AlexJamesHQ/Apple-Music">GitHub ↗</a>
-  </div>
+<!-- iOS chrome: status bar + nav bar -->
+<div class="chrome" id="chrome">
+<div class="statusbar" aria-hidden="true">
+  <span id="clock">9:41</span>
+  <span class="right">
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.2 4.3a11 11 0 0 1 14.6 0"/><path d="M3.9 7a7.2 7.2 0 0 1 9.2 0"/><circle cx="8.5" cy="10.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x=".6" y=".6" width="21" height="10.8" rx="3" stroke="currentColor" stroke-opacity=".45"/><rect x="2.2" y="2.2" width="16" height="7.6" rx="1.8" fill="currentColor"/><path d="M23.4 4.2c1.4.5 1.4 3.1 0 3.6V4.2z" fill="currentColor" fill-opacity=".5"/></svg>
+  </span>
 </div>
 
-<main id="top">
-  <div class="wrap hero">
-    <p class="kicker">Open-source YouTube Music client · GPL-3.0</p>
-    <h1>Apple<br>Music<span class="thin">for Android</span></h1>
-    <p class="lede">
-      Plays YouTube Music and the files already on your phone. <b>Background playback</b>,
-      word-synced lyrics, offline downloads and nine player layouts — Android 8.0 and up,
-      no ads, no tracking, and every line of it readable.
-    </p>
-    <div class="chips">
-      <span class="chip">Material 3</span>
-      <span class="chip">Synced lyrics</span>
-      <span class="chip">Offline downloads</span>
-      <span class="chip">Sleep timer</span>
-      <span class="chip">Last.fm</span>
-      <span class="chip">Year in Music</span>
-    </div>
-    <div class="stats">
-      <span><i>Version</i> <b>V2.3</b></span>
-      <span><i>Package</i> <b>com.alexjames.applemusic</b></span>
-      <span><i>Size</i> <b>18.32 MB</b></span>
-      <span><i>License</i> <b>GPL-3.0</b></span>
-      <span><i>Requires</i> <b>Android 8.0+</b></span>
-    </div>
-    <p class="scroll-cue">Scroll <span>▼</span></p>
+<div class="navbar">
+  <div class="nav-in">
+    <span class="nav-title">Apple Music</span>
+    <a class="nav-get" href="#get">GET</a>
   </div>
+</div>
+</div>
 
-  <hr class="rule">
+<main class="wrap">
 
-  <!-- 01 FEATURES -->
-  <section id="features">
-    <div class="wrap">
-      <div class="sec-head rv">
-        <p class="sec-tag"><b>01</b> // What's in it</p>
-        <h2>What it does.</h2>
-        <p class="sec-sub">Ten things that are in the app today, each one reachable from the player or settings.</p>
-      </div>
-      <div class="grid rv">
-
-        <article class="card">
-          <span class="cat">Playback</span>
-          <h3>It keeps playing</h3>
-          <p>Screen off, notification shade, headset buttons — playback stays put and there is no premium tier to unlock it. Sign in with several accounts and switch between them, or run it signed out. The sleep timer fades the music out when you have decided to stop.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Audio</span>
-          <h3>Tempo, pitch, loudness</h3>
-          <p>Slow a track down without changing its key, crossfade between two, normalise loudness to EBU R128 so a ballad is not quieter than a live set. Your device's equaliser and spatial audio are wired in.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Design</span>
-          <h3>Nine layouts, eight backgrounds</h3>
-          <p>Material 3 with colour pulled from the album art, or a palette you pick yourself. Player, lyrics and mini-player backgrounds are separate choices, and there are gesture, animation and layout controls for people who like the tuning panel.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Lyrics</span>
-          <h3>Lyrics that follow the singer</h3>
-          <p>Word-by-word timing, romanisation for Japanese, Korean, Chinese and Hindi, and translation — bring your own provider key if you want it done live.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Import</span>
-          <h3>Your playlists, wherever they live</h3>
-          <p>Paste any public link — Spotify, Apple Music, YouTube Music, Deezer or SoundCloud — a single song, an album or a whole playlist. It shows you the tracks, then saves them to your phone or to your signed-in YouTube Music account.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Offline</span>
-          <h3>Downloads you control</h3>
-          <p>Keep songs, artwork and lyrics on the device, choose the folders, see the size of each cache and clear any one of them whenever you want the space back.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Stats</span>
-          <h3>Numbers about your listening</h3>
-          <p>Play counts, minutes and favourite artists by week, month, year or all time, plus a wrapped-style Year in Music recap you can save and share as a card. It reads your own history and keeps it on the phone.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Recognition</span>
-          <h3>What's playing right now?</h3>
-          <p>Start it and it listens for a few seconds, names the song and opens it in your library. The microphone is asked for once and only used while a search is running.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Status</span>
-          <h3>A stamp that tells the truth</h3>
-          <p>Three dots in the header for network, sound and the app itself. Red when queued plays cannot be sent, orange for another fault, blue when an update is waiting, white when there is nothing to report.</p>
-        </article>
-
-        <article class="card">
-          <span class="cat">Privacy</span>
-          <h3>No ads, no analytics</h3>
-          <p>There is no ad SDK and no tracking library in the APK, and the source is GPL-3.0, so you can check that yourself instead of taking our word for it. Scrobbles only leave the phone to services you connect.</p>
-        </article>
-
-      </div>
+  <!-- hero -->
+  <header class="hero">
+    <img class="appicon" src="assets/icon.png" alt="Apple Music app icon">
+    <h1>Apple Music</h1>
+    <p class="sub">YouTube Music, without the ads. Background playback, synced lyrics, offline downloads.</p>
+    <p class="dev">ΛLΞX JΛMΞS ᗪEV · Open Source · GPL-3.0</p>
+    <div class="hero-actions">
+      <a class="btn-get" href="#get">GET</a>
+      <a class="btn-round" href="https://github.com/AlexJamesHQ/Apple-Music" aria-label="Open the source on GitHub">
+        <svg width="19" height="19" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
     </div>
-  </section>
+    <div class="facts">
+      <div class="fact"><b>18.32 MB</b><span>Size</span></div>
+      <div class="fact"><b>Android 8.0+</b><span>Requires</span></div>
+      <div class="fact"><b>V2.3</b><span>Version</span></div>
+      <div class="fact"><b>GPL-3.0</b><span>License</span></div>
+    </div>
+  </header>
 
-  <hr class="rule">
-
-  <!-- 02 SCREENS -->
+  <!-- screens carousel -->
   <section id="screens">
-    <div class="wrap">
-      <div class="sec-head rv">
-        <div class="rail-head">
-          <div>
-            <p class="sec-tag"><b>02</b> // On-device</p>
-            <h2>Screens.</h2>
-            <p class="sec-sub" style="margin-top:14px">Shot on a phone, not built in a design tool.</p>
-          </div>
-          <p class="counter"><b id="cnum">01</b> / 09</p>
-        </div>
-      </div>
+    <div class="sec-head rv">
+      <h2>Screens</h2>
+      <a class="more" href="#screens">9 photos</a>
+    </div>
+    <div class="carousel rv" id="carousel">
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_1.jpg" alt="Home screen with quick picks and speed dial" loading="lazy"></div><figcaption class="cap"><b>Home</b>Quick picks and speed dial</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_2.jpg" alt="Now playing with full-bleed artwork" loading="lazy"></div><figcaption class="cap"><b>Now Playing</b>Artwork colours and codec</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_3.jpg" alt="Live lyrics with word timing" loading="lazy"></div><figcaption class="cap"><b>Lyrics</b>Word timing and translation</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_4.jpg" alt="Library with liked songs and downloads" loading="lazy"></div><figcaption class="cap"><b>Library</b>Liked songs and downloads</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_5.jpg" alt="Search with explore and moods" loading="lazy"></div><figcaption class="cap"><b>Search</b>Explore, moods and genres</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_6.jpg" alt="Replay listening stats" loading="lazy"></div><figcaption class="cap"><b>Replay</b>Week, month, year or all</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_7.jpg" alt="Playlist page" loading="lazy"></div><figcaption class="cap"><b>Playlist</b>Cover and track list</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_8.jpg" alt="Album page" loading="lazy"></div><figcaption class="cap"><b>Album</b>Release and every track</figcaption></figure>
+      <figure class="shot" style="margin:0"><div class="ph"><img src="assets/screens/screenshot_9.jpg" alt="Year in Music recap card" loading="lazy"></div><figcaption class="cap"><b>Year in Music</b>One shareable card</figcaption></figure>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </section>
 
-      <div class="rail-wrap">
-        <div class="rail" id="rail">
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_1.jpg" alt="Home screen with quick picks and the speed dial shelf" loading="lazy"></div>
-            <figcaption><b>Home</b>Quick picks, speed dial and the mini player</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_2.jpg" alt="Now playing screen with full-bleed artwork and codec details" loading="lazy"></div>
-            <figcaption><b>Now Playing</b>Artwork colours, codec and bitrate</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_3.jpg" alt="Lyrics screen with word timing" loading="lazy"></div>
-            <figcaption><b>Lyrics</b>Word timing, romanisation and translation</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_4.jpg" alt="Library with liked songs, downloads, cache and local files" loading="lazy"></div>
-            <figcaption><b>Library</b>Playlists, liked songs, downloads and local files</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_5.jpg" alt="Search screen with explore and suggestions tabs" loading="lazy"></div>
-            <figcaption><b>Search</b>Explore, suggestions and moods</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_6.jpg" alt="Listening stats across week, month, year and lifetime" loading="lazy"></div>
-            <figcaption><b>Replay</b>Week, month, year or everything</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_7.jpg" alt="Playlist page with its track list" loading="lazy"></div>
-            <figcaption><b>Playlist</b>Cover, order and the full track list</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_8.jpg" alt="Album page with track list" loading="lazy"></div>
-            <figcaption><b>Album</b>Release details and every track</figcaption>
-          </figure></div>
-          <div class="shot"><figure>
-            <div class="ph"><img src="assets/screens/screenshot_9.jpg" alt="Year in Music recap card with minutes, listening days and top song" loading="lazy"></div>
-            <figcaption><b>Year in Music</b>One shareable card</figcaption>
-          </figure></div>
-        </div>
-        <p class="rail-note">Drag sideways · tap a screen to enlarge</p>
+  <!-- what's new -->
+  <section id="features">
+    <div class="sec-head rv"><h2>What it does</h2></div>
+    <p class="sec-sub rv">Ten things in the app today, each one reachable from the player or settings.</p>
+
+    <div class="group rv">
+      <div class="row">
+        <div class="ico red"><svg viewBox="0 0 54.69921875 60.7578125" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-60.7578125)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 7.068359375,11.150390625 L 7.068359375,49.62890625 Q 7.068359375,51.51953125 8.0244140625,52.421875 Q 8.98046875,53.32421875 10.291015625,53.32421875 Q 11.4296875,53.32421875 12.58984375,52.6796875 L 44.90234375,33.6875 Q 46.40625,32.806640625 47.0185546875,32.09765625 Q 47.630859375,31.388671875 47.630859375,30.37890625 Q 47.630859375,29.390625 47.0185546875,28.6708984375 Q 46.40625,27.951171875 44.90234375,27.091796875 L 12.58984375,8.099609375 Q 11.4296875,7.43359375 10.291015625,7.43359375 Q 8.98046875,7.43359375 8.0244140625,8.3359375 Q 7.068359375,9.23828125 7.068359375,11.150390625 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Playback that stays</h3><p>Screen off, notification shade, headset buttons. No premium tier to unlock, several accounts to switch between, and a sleep timer that fades out.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico purple"><svg viewBox="0 0 63.658203125 83.681640625" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-83.681640625)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 8.958984375,35.255859375 Q 8.142578125,35.255859375 7.60546875,35.814453125 Q 7.068359375,36.373046875 7.068359375,37.16796875 L 7.068359375,46.513671875 Q 7.068359375,47.30859375 7.60546875,47.8779296875 Q 8.142578125,48.447265625 8.958984375,48.447265625 Q 9.775390625,48.447265625 10.3232421875,47.8779296875 Q 10.87109375,47.30859375 10.87109375,46.513671875 L 10.87109375,37.16796875 Q 10.87109375,36.373046875 10.3232421875,35.814453125 Q 9.775390625,35.255859375 8.958984375,35.255859375 Z M 18.08984375,24.341796875 Q 17.294921875,24.341796875 16.7578125,24.8896484375 Q 16.220703125,25.4375 16.220703125,26.232421875 L 16.220703125,57.44921875 Q 16.220703125,58.244140625 16.7578125,58.802734375 Q 17.294921875,59.361328125 18.08984375,59.361328125 Q 18.927734375,59.361328125 19.4755859375,58.802734375 Q 20.0234375,58.244140625 20.0234375,57.44921875 L 20.0234375,26.232421875 Q 20.0234375,25.4375 19.4755859375,24.8896484375 Q 18.927734375,24.341796875 18.08984375,24.341796875 Z M 27.2421875,13.169921875 Q 26.42578125,13.169921875 25.888671875,13.728515625 Q 25.3515625,14.287109375 25.3515625,15.060546875 L 25.3515625,68.62109375 Q 25.3515625,69.39453125 25.888671875,69.953125 Q 26.42578125,70.51171875 27.2421875,70.51171875 Q 28.05859375,70.51171875 28.6064453125,69.953125 Q 29.154296875,69.39453125 29.154296875,68.62109375 L 29.154296875,15.060546875 Q 29.154296875,14.287109375 28.6064453125,13.728515625 Q 28.05859375,13.169921875 27.2421875,13.169921875 Z M 36.39453125,27.478515625 Q 35.578125,27.478515625 35.041015625,28.0263671875 Q 34.50390625,28.57421875 34.50390625,29.369140625 L 34.50390625,54.3125 Q 34.50390625,55.107421875 35.041015625,55.666015625 Q 35.578125,56.224609375 36.39453125,56.224609375 Q 37.2109375,56.224609375 37.7587890625,55.666015625 Q 38.306640625,55.107421875 38.306640625,54.3125 L 38.306640625,29.369140625 Q 38.306640625,28.57421875 37.7587890625,28.0263671875 Q 37.2109375,27.478515625 36.39453125,27.478515625 Z M 45.546875,19.658203125 Q 44.73046875,19.658203125 44.193359375,20.216796875 Q 43.65625,20.775390625 43.65625,21.5703125 L 43.65625,62.111328125 Q 43.65625,62.90625 44.193359375,63.4755859375 Q 44.73046875,64.044921875 45.546875,64.044921875 Q 46.36328125,64.044921875 46.9111328125,63.4755859375 Q 47.458984375,62.90625 47.458984375,62.111328125 L 47.458984375,21.5703125 Q 47.458984375,20.775390625 46.9111328125,20.216796875 Q 46.36328125,19.658203125 45.546875,19.658203125 Z M 54.69921875,32.720703125 Q 53.861328125,32.720703125 53.32421875,33.279296875 Q 52.787109375,33.837890625 52.787109375,34.6328125 L 52.787109375,49.048828125 Q 52.787109375,49.84375 53.32421875,50.4130859375 Q 53.861328125,50.982421875 54.69921875,50.982421875 Q 55.494140625,50.982421875 56.0419921875,50.4130859375 Q 56.58984375,49.84375 56.58984375,49.048828125 L 56.58984375,34.6328125 Q 56.58984375,33.837890625 56.0419921875,33.279296875 Q 55.494140625,32.720703125 54.69921875,32.720703125 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Audio, properly</h3><p>Tempo without pitch shift, crossfade, EBU R128 loudness normalisation, plus your device's equaliser and spatial audio.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico pink"><svg viewBox="0 0 64.646484375 70.0390625" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-70.0390625)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 12.009765625,37.3828125 Q 9.560546875,37.3828125 8.314453125,38.607421875 Q 7.068359375,39.83203125 7.068359375,42.388671875 L 7.068359375,55.2578125 Q 7.068359375,57.814453125 8.314453125,59.0390625 Q 9.560546875,60.263671875 12.009765625,60.263671875 L 25.029296875,60.263671875 Q 27.478515625,60.263671875 28.724609375,59.0390625 Q 29.970703125,57.814453125 29.970703125,55.2578125 L 29.970703125,42.388671875 Q 29.970703125,39.83203125 28.724609375,38.607421875 Q 27.478515625,37.3828125 25.029296875,37.3828125 Z M 39.6171875,37.3828125 Q 37.146484375,37.3828125 35.9111328125,38.607421875 Q 34.67578125,39.83203125 34.67578125,42.388671875 L 34.67578125,55.2578125 Q 34.67578125,57.814453125 35.9111328125,59.0390625 Q 37.146484375,60.263671875 39.6171875,60.263671875 L 52.63671875,60.263671875 Q 55.0859375,60.263671875 56.33203125,59.0390625 Q 57.578125,57.814453125 57.578125,55.2578125 L 57.578125,42.388671875 Q 57.578125,39.83203125 56.33203125,38.607421875 Q 55.0859375,37.3828125 52.63671875,37.3828125 Z M 12.009765625,9.775390625 Q 9.560546875,9.775390625 8.314453125,11 Q 7.068359375,12.224609375 7.068359375,14.78125 L 7.068359375,27.650390625 Q 7.068359375,30.20703125 8.314453125,31.4423828125 Q 9.560546875,32.677734375 12.009765625,32.677734375 L 25.029296875,32.677734375 Q 27.478515625,32.677734375 28.724609375,31.4423828125 Q 29.970703125,30.20703125 29.970703125,27.650390625 L 29.970703125,14.78125 Q 29.970703125,12.224609375 28.724609375,11 Q 27.478515625,9.775390625 25.029296875,9.775390625 Z M 39.6171875,9.775390625 Q 37.146484375,9.775390625 35.9111328125,11 Q 34.67578125,12.224609375 34.67578125,14.78125 L 34.67578125,27.650390625 Q 34.67578125,30.20703125 35.9111328125,31.4423828125 Q 37.146484375,32.677734375 39.6171875,32.677734375 L 52.63671875,32.677734375 Q 55.0859375,32.677734375 56.33203125,31.4423828125 Q 57.578125,30.20703125 57.578125,27.650390625 L 57.578125,14.78125 Q 57.578125,12.224609375 56.33203125,11 Q 55.0859375,9.775390625 52.63671875,9.775390625 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Nine layouts, eight backgrounds</h3><p>Material 3 with colour pulled from the album art, or a palette you choose. Player, lyrics and mini-player backgrounds are separate choices.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico blue"><svg viewBox="0 0 69.39453125 63.615234375" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-63.615234375)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 44.0859375,51.669921875 Q 43.26953125,51.669921875 42.7216796875,52.2177734375 Q 42.173828125,52.765625 42.173828125,53.560546875 Q 42.173828125,54.376953125 42.7216796875,54.9248046875 Q 43.26953125,55.47265625 44.0859375,55.47265625 L 60.392578125,55.47265625 Q 61.208984375,55.47265625 61.767578125,54.9248046875 Q 62.326171875,54.376953125 62.326171875,53.560546875 Q 62.326171875,52.765625 61.767578125,52.2177734375 Q 61.208984375,51.669921875 60.392578125,51.669921875 Z M 44.0859375,37.146484375 Q 43.26953125,37.146484375 42.7216796875,37.6943359375 Q 42.173828125,38.2421875 42.173828125,39.05859375 Q 42.173828125,39.875 42.7216796875,40.4228515625 Q 43.26953125,40.970703125 44.0859375,40.970703125 L 60.392578125,40.970703125 Q 61.208984375,40.970703125 61.767578125,40.4228515625 Q 62.326171875,39.875 62.326171875,39.05859375 Q 62.326171875,38.2421875 61.767578125,37.6943359375 Q 61.208984375,37.146484375 60.392578125,37.146484375 Z M 8.98046875,22.64453125 Q 8.1640625,22.64453125 7.6162109375,23.1923828125 Q 7.068359375,23.740234375 7.068359375,24.556640625 Q 7.068359375,25.3515625 7.6162109375,25.8994140625 Q 8.1640625,26.447265625 8.98046875,26.447265625 L 60.392578125,26.447265625 Q 61.208984375,26.447265625 61.767578125,25.8994140625 Q 62.326171875,25.3515625 62.326171875,24.556640625 Q 62.326171875,23.740234375 61.767578125,23.1923828125 Q 61.208984375,22.64453125 60.392578125,22.64453125 Z M 8.98046875,8.142578125 Q 8.1640625,8.142578125 7.6162109375,8.6904296875 Q 7.068359375,9.23828125 7.068359375,10.033203125 Q 7.068359375,10.849609375 7.6162109375,11.3974609375 Q 8.1640625,11.9453125 8.98046875,11.9453125 L 60.392578125,11.9453125 Q 61.208984375,11.9453125 61.767578125,11.3974609375 Q 62.326171875,10.849609375 62.326171875,10.033203125 Q 62.326171875,9.23828125 61.767578125,8.6904296875 Q 61.208984375,8.142578125 60.392578125,8.142578125 Z M 14.501953125,35.3203125 Q 12.439453125,35.3203125 10.78515625,36.330078125 Q 9.130859375,37.33984375 8.1748046875,39.166015625 Q 7.21875,40.9921875 7.21875,43.44140625 Q 7.21875,45.9765625 8.1318359375,48.16796875 Q 9.044921875,50.359375 10.6455078125,52.0029296875 Q 12.24609375,53.646484375 14.3193359375,54.5595703125 Q 16.392578125,55.47265625 18.69140625,55.47265625 Q 19.59375,55.47265625 20.1953125,55.0322265625 Q 20.796875,54.591796875 20.796875,53.775390625 Q 20.796875,53.087890625 20.3349609375,52.63671875 Q 19.873046875,52.185546875 19.1640625,52.142578125 Q 16.865234375,52.056640625 15.0283203125,50.939453125 Q 13.19140625,49.822265625 12.0849609375,47.8671875 Q 10.978515625,45.912109375 10.87109375,43.333984375 L 10.44140625,43.376953125 Q 10.849609375,45.16015625 12.07421875,46.1376953125 Q 13.298828125,47.115234375 15.060546875,47.115234375 Q 16.71484375,47.115234375 18.00390625,46.384765625 Q 19.29296875,45.654296875 20.0234375,44.3544921875 Q 20.75390625,43.0546875 20.75390625,41.357421875 Q 20.75390625,39.552734375 19.9052734375,38.19921875 Q 19.056640625,36.845703125 17.6279296875,36.0830078125 Q 16.19921875,35.3203125 14.501953125,35.3203125 Z M 31.044921875,35.3203125 Q 29.00390625,35.3203125 27.349609375,36.330078125 Q 25.6953125,37.33984375 24.7392578125,39.166015625 Q 23.783203125,40.9921875 23.783203125,43.44140625 Q 23.783203125,45.9765625 24.6962890625,48.16796875 Q 25.609375,50.359375 27.2099609375,52.0029296875 Q 28.810546875,53.646484375 30.8837890625,54.5595703125 Q 32.95703125,55.47265625 35.255859375,55.47265625 Q 36.158203125,55.47265625 36.759765625,55.0322265625 Q 37.361328125,54.591796875 37.361328125,53.775390625 Q 37.361328125,53.087890625 36.8994140625,52.63671875 Q 36.4375,52.185546875 35.70703125,52.142578125 Q 33.408203125,52.056640625 31.58203125,50.939453125 Q 29.755859375,49.822265625 28.66015625,47.8671875 Q 27.564453125,45.912109375 27.45703125,43.333984375 L 27.02734375,43.376953125 Q 27.4140625,45.16015625 28.638671875,46.1376953125 Q 29.86328125,47.115234375 31.625,47.115234375 Q 33.279296875,47.115234375 34.568359375,46.384765625 Q 35.857421875,45.654296875 36.587890625,44.3544921875 Q 37.318359375,43.0546875 37.318359375,41.357421875 Q 37.318359375,39.552734375 36.458984375,38.19921875 Q 35.599609375,36.845703125 34.181640625,36.0830078125 Q 32.763671875,35.3203125 31.044921875,35.3203125 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Lyrics that follow the singer</h3><p>Word-by-word timing, romanisation for Japanese, Korean, Chinese and Hindi, and translation with your own provider key.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico teal"><svg viewBox="0 0 70.68359375 84.583984375" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-84.583984375)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 34.697265625,53.5390625 Q 37.619140625,53.216796875 39.5634765625,52.2822265625 Q 41.5078125,51.34765625 42.96875,49.88671875 Q 45.439453125,47.416015625 46.6533203125,44.55859375 Q 47.8671875,41.701171875 47.8671875,38.7255859375 Q 47.8671875,35.75 46.642578125,32.9033203125 Q 45.41796875,30.056640625 42.990234375,27.62890625 L 33.515625,18.154296875 Q 31.109375,15.7265625 28.2626953125,14.501953125 Q 25.416015625,13.27734375 22.4404296875,13.27734375 Q 19.46484375,13.27734375 16.607421875,14.4912109375 Q 13.75,15.705078125 11.279296875,18.17578125 Q 8.80859375,20.646484375 7.5947265625,23.50390625 Q 6.380859375,26.361328125 6.380859375,29.3369140625 Q 6.380859375,32.3125 7.60546875,35.1591796875 Q 8.830078125,38.005859375 11.2578125,40.412109375 L 19.765625,48.919921875 Q 19.529296875,47.716796875 19.658203125,46.4384765625 Q 19.787109375,45.16015625 20.259765625,44.064453125 L 14.158203125,37.94140625 Q 11.6875,35.470703125 10.849609375,32.484375 Q 10.01171875,29.498046875 10.828125,26.5009765625 Q 11.64453125,23.50390625 14.13671875,21.01171875 Q 16.5859375,18.5625 19.5830078125,17.74609375 Q 22.580078125,16.9296875 25.5771484375,17.767578125 Q 28.57421875,18.60546875 31.044921875,21.076171875 L 40.08984375,30.12109375 Q 42.560546875,32.5703125 43.3876953125,35.5673828125 Q 44.21484375,38.564453125 43.3984375,41.572265625 Q 42.58203125,44.580078125 40.111328125,47.029296875 Q 38.607421875,48.5546875 36.544921875,49.392578125 Q 34.482421875,50.23046875 31.49609375,50.31640625 Z M 35.986328125,31.044921875 Q 33.064453125,31.3671875 31.1201171875,32.3017578125 Q 29.17578125,33.236328125 27.71484375,34.697265625 Q 25.244140625,37.16796875 24.0302734375,40.025390625 Q 22.81640625,42.8828125 22.81640625,45.8583984375 Q 22.81640625,48.833984375 24.041015625,51.6806640625 Q 25.265625,54.52734375 27.693359375,56.955078125 L 37.16796875,66.4296875 Q 39.57421875,68.857421875 42.41015625,70.08203125 Q 45.24609375,71.306640625 48.232421875,71.306640625 Q 51.21875,71.306640625 54.076171875,70.0927734375 Q 56.93359375,68.87890625 59.404296875,66.408203125 Q 61.853515625,63.9375 63.078125,61.080078125 Q 64.302734375,58.22265625 64.302734375,55.2470703125 Q 64.302734375,52.271484375 63.078125,49.4248046875 Q 61.853515625,46.578125 59.42578125,44.171875 L 50.91796875,35.6640625 Q 51.154296875,36.8671875 51.025390625,38.1455078125 Q 50.896484375,39.423828125 50.423828125,40.51953125 L 56.525390625,46.642578125 Q 58.99609375,49.11328125 59.8232421875,52.099609375 Q 60.650390625,55.0859375 59.833984375,58.0830078125 Q 59.017578125,61.080078125 56.546875,63.572265625 Q 54.076171875,66.021484375 51.08984375,66.837890625 Q 48.103515625,67.654296875 45.1064453125,66.81640625 Q 42.109375,65.978515625 39.638671875,63.5078125 L 30.59375,54.462890625 Q 28.123046875,52.013671875 27.2958984375,49.0166015625 Q 26.46875,46.01953125 27.28515625,43.01171875 Q 28.1015625,40.00390625 30.572265625,37.5546875 Q 32.076171875,36.029296875 34.1279296875,35.19140625 Q 36.1796875,34.353515625 39.166015625,34.267578125 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Paste a link, get a playlist</h3><p>Spotify, Apple Music, YouTube Music, Deezer or SoundCloud — a single song, an album or a whole playlist, matched and saved.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico green"><svg viewBox="0 0 65.892578125 80.888671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-80.888671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 32.935546875,12.4609375 Q 28.31640625,12.4609375 24.126953125,13.87890625 Q 19.9375,15.296875 16.435546875,17.8642578125 Q 12.93359375,20.431640625 10.3662109375,23.93359375 Q 7.798828125,27.435546875 6.380859375,31.625 Q 4.962890625,35.814453125 4.962890625,40.43359375 Q 4.962890625,45.07421875 6.380859375,49.263671875 Q 7.798828125,53.453125 10.3662109375,56.9443359375 Q 12.93359375,60.435546875 16.435546875,63.013671875 Q 19.9375,65.591796875 24.126953125,67.009765625 Q 28.31640625,68.427734375 32.935546875,68.427734375 Q 37.576171875,68.427734375 41.765625,67.009765625 Q 45.955078125,65.591796875 49.4462890625,63.013671875 Q 52.9375,60.435546875 55.515625,56.9443359375 Q 58.09375,53.453125 59.51171875,49.263671875 Q 60.9296875,45.07421875 60.9296875,40.43359375 Q 60.9296875,35.814453125 59.51171875,31.625 Q 58.09375,27.435546875 55.515625,23.93359375 Q 52.9375,20.431640625 49.4462890625,17.8642578125 Q 45.955078125,15.296875 41.765625,13.87890625 Q 37.576171875,12.4609375 32.935546875,12.4609375 Z M 32.95703125,26.2109375 Q 33.34375,26.2109375 33.6767578125,26.3505859375 Q 34.009765625,26.490234375 34.375,26.876953125 L 43.78515625,36.029296875 Q 44.064453125,36.30859375 44.21484375,36.6201171875 Q 44.365234375,36.931640625 44.365234375,37.318359375 Q 44.365234375,38.048828125 43.849609375,38.54296875 Q 43.333984375,39.037109375 42.603515625,39.037109375 Q 41.765625,39.037109375 41.271484375,38.435546875 L 36.587890625,33.55859375 L 34.76171875,31.646484375 L 34.912109375,35.814453125 L 34.912109375,52.765625 Q 34.912109375,53.5390625 34.33203125,54.09765625 Q 33.751953125,54.65625 32.95703125,54.65625 Q 32.162109375,54.65625 31.5927734375,54.09765625 Q 31.0234375,53.5390625 31.0234375,52.765625 L 31.0234375,35.814453125 L 31.15234375,31.625 L 29.326171875,33.55859375 L 24.642578125,38.435546875 Q 24.1484375,39.037109375 23.2890625,39.037109375 Q 22.537109375,39.037109375 22.04296875,38.54296875 Q 21.548828125,38.048828125 21.548828125,37.318359375 Q 21.548828125,36.931640625 21.69921875,36.6201171875 Q 21.849609375,36.30859375 22.12890625,36.029296875 L 31.560546875,26.876953125 Q 31.92578125,26.490234375 32.2587890625,26.3505859375 Q 32.591796875,26.2109375 32.95703125,26.2109375 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Downloads you control</h3><p>Songs, artwork and lyrics kept on the phone, folders you pick, the size of every cache visible and clearable.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico orange"><svg viewBox="0 0 82.951171875 72.080078125" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-72.080078125)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 12.525390625,10.18359375 Q 9.818359375,10.18359375 8.443359375,11.5048828125 Q 7.068359375,12.826171875 7.068359375,15.46875 L 7.068359375,40.541015625 Q 7.068359375,43.18359375 8.443359375,44.5048828125 Q 9.818359375,45.826171875 12.525390625,45.826171875 L 20.861328125,45.826171875 Q 23.58984375,45.826171875 24.96484375,44.5048828125 Q 26.33984375,43.18359375 26.33984375,40.541015625 L 26.33984375,15.46875 Q 26.33984375,12.826171875 24.96484375,11.5048828125 Q 23.58984375,10.18359375 20.861328125,10.18359375 Z M 37.296875,10.18359375 Q 34.58984375,10.18359375 33.21484375,11.5048828125 Q 31.83984375,12.826171875 31.83984375,15.46875 L 31.83984375,48.5546875 Q 31.83984375,51.17578125 33.21484375,52.5078125 Q 34.58984375,53.83984375 37.296875,53.83984375 L 45.611328125,53.83984375 Q 48.33984375,53.83984375 49.7255859375,52.5078125 Q 51.111328125,51.17578125 51.111328125,48.5546875 L 51.111328125,15.46875 Q 51.111328125,12.826171875 49.7255859375,11.5048828125 Q 48.33984375,10.18359375 45.611328125,10.18359375 Z M 62.068359375,10.18359375 Q 59.361328125,10.18359375 57.9755859375,11.5048828125 Q 56.58984375,12.826171875 56.58984375,15.46875 L 56.58984375,56.611328125 Q 56.58984375,59.25390625 57.9755859375,60.5751953125 Q 59.361328125,61.896484375 62.068359375,61.896484375 L 70.3828125,61.896484375 Q 73.111328125,61.896484375 74.4970703125,60.5751953125 Q 75.8828125,59.25390625 75.8828125,56.611328125 L 75.8828125,15.46875 Q 75.8828125,12.826171875 74.4970703125,11.5048828125 Q 73.111328125,10.18359375 70.3828125,10.18359375 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Numbers about your listening</h3><p>Play counts, minutes and favourite artists by week, month, year or all time, and a Year in Music card you can save.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico purple"><svg viewBox="0 0 55.4296875 82.328125" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-82.328125)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 8.357421875,41.46484375 L 8.357421875,46.96484375 Q 8.357421875,47.716796875 8.8837890625,48.232421875 Q 9.41015625,48.748046875 10.162109375,48.748046875 Q 10.892578125,48.748046875 11.4189453125,48.232421875 Q 11.9453125,47.716796875 11.9453125,46.96484375 L 11.9453125,41.59375 Q 11.9453125,36.91015625 13.900390625,33.3759765625 Q 15.85546875,29.841796875 19.3896484375,27.865234375 Q 22.923828125,25.888671875 27.71484375,25.888671875 Q 32.505859375,25.888671875 36.05078125,27.865234375 Q 39.595703125,29.841796875 41.5400390625,33.3759765625 Q 43.484375,36.91015625 43.484375,41.59375 L 43.484375,46.96484375 Q 43.484375,47.716796875 44.0107421875,48.232421875 Q 44.537109375,48.748046875 45.2890625,48.748046875 Q 46.041015625,48.748046875 46.556640625,48.232421875 Q 47.072265625,47.716796875 47.072265625,46.96484375 L 47.072265625,41.46484375 Q 47.072265625,37.490234375 45.8154296875,34.16015625 Q 44.55859375,30.830078125 42.23828125,28.337890625 Q 39.91796875,25.845703125 36.6845703125,24.36328125 Q 33.451171875,22.880859375 29.51953125,22.580078125 L 29.51953125,15.42578125 L 40.111328125,15.42578125 Q 40.841796875,15.42578125 41.3681640625,14.91015625 Q 41.89453125,14.39453125 41.89453125,13.642578125 Q 41.89453125,13.1484375 41.658203125,12.740234375 Q 41.421875,12.33203125 41.013671875,12.0849609375 Q 40.60546875,11.837890625 40.111328125,11.837890625 L 15.33984375,11.837890625 Q 14.82421875,11.837890625 14.4267578125,12.0849609375 Q 14.029296875,12.33203125 13.7822265625,12.740234375 Q 13.53515625,13.1484375 13.53515625,13.642578125 Q 13.53515625,14.39453125 14.0615234375,14.91015625 Q 14.587890625,15.42578125 15.33984375,15.42578125 L 25.931640625,15.42578125 L 25.931640625,22.580078125 Q 21.978515625,22.880859375 18.755859375,24.36328125 Q 15.533203125,25.845703125 13.2021484375,28.337890625 Q 10.87109375,30.830078125 9.6142578125,34.16015625 Q 8.357421875,37.490234375 8.357421875,41.46484375 Z M 27.71484375,32.2265625 Q 24.986328125,32.2265625 22.9453125,33.494140625 Q 20.904296875,34.76171875 19.7763671875,36.9853515625 Q 18.6484375,39.208984375 18.6484375,42.087890625 L 18.6484375,60.62890625 Q 18.6484375,63.5078125 19.7763671875,65.7314453125 Q 20.904296875,67.955078125 22.9453125,69.22265625 Q 24.986328125,70.490234375 27.71484375,70.490234375 Q 30.443359375,70.490234375 32.484375,69.22265625 Q 34.525390625,67.955078125 35.6533203125,65.7314453125 Q 36.78125,63.5078125 36.78125,60.62890625 L 36.78125,42.087890625 Q 36.78125,39.208984375 35.6533203125,36.9853515625 Q 34.525390625,34.76171875 32.484375,33.494140625 Q 30.443359375,32.2265625 27.71484375,32.2265625 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>Knows what's playing</h3><p>A few seconds of listening names the song and opens it in your library. The microphone only runs while a search does.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico gray"><svg viewBox="0 0 65.892578125 80.888671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-80.888671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 32.935546875,12.4609375 Q 28.31640625,12.4609375 24.126953125,13.87890625 Q 19.9375,15.296875 16.435546875,17.8642578125 Q 12.93359375,20.431640625 10.3662109375,23.93359375 Q 7.798828125,27.435546875 6.380859375,31.625 Q 4.962890625,35.814453125 4.962890625,40.43359375 Q 4.962890625,45.07421875 6.380859375,49.263671875 Q 7.798828125,53.453125 10.3662109375,56.9443359375 Q 12.93359375,60.435546875 16.435546875,63.013671875 Q 19.9375,65.591796875 24.126953125,67.009765625 Q 28.31640625,68.427734375 32.935546875,68.427734375 Q 37.576171875,68.427734375 41.765625,67.009765625 Q 45.955078125,65.591796875 49.4462890625,63.013671875 Q 52.9375,60.435546875 55.515625,56.9443359375 Q 58.09375,53.453125 59.51171875,49.263671875 Q 60.9296875,45.07421875 60.9296875,40.43359375 Q 60.9296875,35.814453125 59.51171875,31.625 Q 58.09375,27.435546875 55.515625,23.93359375 Q 52.9375,20.431640625 49.4462890625,17.8642578125 Q 45.955078125,15.296875 41.765625,13.87890625 Q 37.576171875,12.4609375 32.935546875,12.4609375 Z M 19.787109375,36.5234375 Q 20.861328125,36.5234375 21.763671875,37.0498046875 Q 22.666015625,37.576171875 23.1923828125,38.478515625 Q 23.71875,39.380859375 23.71875,40.455078125 Q 23.71875,41.55078125 23.181640625,42.4423828125 Q 22.64453125,43.333984375 21.7529296875,43.87109375 Q 20.861328125,44.408203125 19.787109375,44.408203125 Q 18.69140625,44.408203125 17.7998046875,43.87109375 Q 16.908203125,43.333984375 16.37109375,42.4423828125 Q 15.833984375,41.55078125 15.833984375,40.455078125 Q 15.833984375,39.380859375 16.37109375,38.478515625 Q 16.908203125,37.576171875 17.7998046875,37.0498046875 Q 18.69140625,36.5234375 19.787109375,36.5234375 Z M 32.935546875,36.5234375 Q 34.03125,36.5234375 34.93359375,37.0498046875 Q 35.8359375,37.576171875 36.3623046875,38.478515625 Q 36.888671875,39.380859375 36.888671875,40.455078125 Q 36.888671875,41.55078125 36.3623046875,42.4423828125 Q 35.8359375,43.333984375 34.93359375,43.87109375 Q 34.03125,44.408203125 32.935546875,44.408203125 Q 31.861328125,44.408203125 30.958984375,43.87109375 Q 30.056640625,43.333984375 29.5302734375,42.4423828125 Q 29.00390625,41.55078125 29.00390625,40.455078125 Q 29.00390625,39.380859375 29.5302734375,38.478515625 Q 30.056640625,37.576171875 30.958984375,37.0498046875 Q 31.861328125,36.5234375 32.935546875,36.5234375 Z M 46.10546875,36.5234375 Q 47.1796875,36.5234375 48.08203125,37.0498046875 Q 48.984375,37.576171875 49.521484375,38.478515625 Q 50.05859375,39.380859375 50.05859375,40.455078125 Q 50.05859375,41.55078125 49.521484375,42.4423828125 Q 48.984375,43.333984375 48.08203125,43.87109375 Q 47.1796875,44.408203125 46.10546875,44.408203125 Q 45.009765625,44.408203125 44.1181640625,43.87109375 Q 43.2265625,43.333984375 42.7001953125,42.4423828125 Q 42.173828125,41.55078125 42.173828125,40.455078125 Q 42.173828125,39.380859375 42.7001953125,38.478515625 Q 43.2265625,37.576171875 44.1181640625,37.0498046875 Q 45.009765625,36.5234375 46.10546875,36.5234375 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>The stamp in the header</h3><p>Three dots for network, sound and the app. Red when queued plays can't be sent, orange for another fault, blue when an update waits, white when all is well.</p></div>
+      </div>
+      <div class="row">
+        <div class="ico teal"><svg viewBox="0 0 58.953125 79.513671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-79.513671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 29.4765625,12.375 Q 29.111328125,12.375 28.6279296875,12.5146484375 Q 28.14453125,12.654296875 27.650390625,12.93359375 Q 23.03125,15.59765625 19.59375,17.724609375 Q 16.15625,19.8515625 13.7607421875,21.7314453125 Q 11.365234375,23.611328125 9.8935546875,25.5341796875 Q 8.421875,27.45703125 7.7451171875,29.7021484375 Q 7.068359375,31.947265625 7.068359375,34.826171875 L 7.068359375,55.73046875 Q 7.068359375,57.19140625 7.455078125,58.072265625 Q 7.841796875,58.953125 8.63671875,59.5224609375 Q 9.431640625,60.091796875 10.65625,60.5859375 Q 11.751953125,61.015625 13.4169921875,61.6494140625 Q 15.08203125,62.283203125 17.015625,63.013671875 Q 18.94921875,63.744140625 20.8828125,64.453125 Q 22.81640625,65.162109375 24.4814453125,65.763671875 Q 26.146484375,66.365234375 27.263671875,66.73046875 Q 27.80078125,66.90234375 28.3486328125,67.0205078125 Q 28.896484375,67.138671875 29.4765625,67.138671875 Q 30.03515625,67.138671875 30.59375,67.03125 Q 31.15234375,66.923828125 31.689453125,66.73046875 Q 32.78515625,66.34375 34.4609375,65.7529296875 Q 36.13671875,65.162109375 38.0703125,64.453125 Q 40.00390625,63.744140625 41.9375,63.0244140625 Q 43.87109375,62.3046875 45.5361328125,61.66015625 Q 47.201171875,61.015625 48.296875,60.5859375 Q 49.521484375,60.0703125 50.31640625,59.51171875 Q 51.111328125,58.953125 51.498046875,58.072265625 Q 51.884765625,57.19140625 51.884765625,55.73046875 L 51.884765625,34.826171875 Q 51.884765625,31.947265625 51.2294921875,29.6591796875 Q 50.57421875,27.37109375 49.1240234375,25.4052734375 Q 47.673828125,23.439453125 45.2890625,21.5380859375 Q 42.904296875,19.63671875 39.4453125,17.552734375 Q 35.986328125,15.46875 31.302734375,12.93359375 Q 30.80859375,12.67578125 30.3251953125,12.525390625 Q 29.841796875,12.375 29.4765625,12.375 Z M 26.42578125,27.4140625 Q 27.02734375,27.4140625 27.5322265625,27.693359375 Q 28.037109375,27.97265625 28.40234375,28.552734375 L 41.8515625,49.650390625 Q 42.06640625,49.994140625 42.2490234375,50.40234375 Q 42.431640625,50.810546875 42.431640625,51.197265625 Q 42.431640625,52.013671875 41.8193359375,52.5078125 Q 41.20703125,53.001953125 40.43359375,53.001953125 Q 39.9609375,53.001953125 39.5205078125,52.7333984375 Q 39.080078125,52.46484375 38.7578125,51.927734375 L 26.318359375,32.162109375 L 20.130859375,39.896484375 Q 19.72265625,40.4765625 19.29296875,40.6806640625 Q 18.86328125,40.884765625 18.369140625,40.884765625 Q 17.552734375,40.884765625 17.0048828125,40.3154296875 Q 16.45703125,39.74609375 16.45703125,38.951171875 Q 16.45703125,38.54296875 16.607421875,38.1455078125 Q 16.7578125,37.748046875 17.037109375,37.404296875 L 24.341796875,28.552734375 Q 24.814453125,27.9296875 25.3193359375,27.671875 Q 25.82421875,27.4140625 26.42578125,27.4140625 Z
+' /></g></svg></div>
+        <div class="row-txt"><h3>No ads, no analytics</h3><p>No ad SDK and no tracker in the APK. The source is GPL-3.0, so you can check instead of taking our word for it.</p></div>
       </div>
     </div>
   </section>
 
-  <hr class="rule">
-
-  <!-- 03 DOWNLOAD -->
-  <section id="download">
-    <div class="wrap">
-      <div class="sec-head rv">
-        <p class="sec-tag"><b>03</b> // Get it</p>
-        <h2>Download.</h2>
-        <p class="sec-sub">One file, one build. The GMS variant runs on any modern phone, and the app updates itself from GitHub.</p>
-      </div>
-
-      <div class="dl rv">
-        <div class="dl-card">
-          <span class="dl-badge"><span class="dot"></span>Latest stable</span>
-          <h3>Apple-Music.apk</h3>
-          <p class="file">v2.3 · 18.32 MB · universal</p>
-          <p class="meta">Android 8.0 (API 26) and up. Sideload it and allow this source when Android asks — no root, no Play Store listing, no account required to open the app.</p>
-          <div class="btn-row">
-            <a class="btn" href="https://github.com/AlexJamesHQ/Apple-Music/releases/download/v2.3/Apple-Music.apk">↓ Download APK <span>18.32 MB</span></a>
-            <a class="btn btn-ghost" href="https://github.com/AlexJamesHQ/Apple-Music/releases">All releases</a>
-          </div>
+  <!-- get -->
+  <section id="get">
+    <div class="sec-head rv"><h2>Get Apple Music</h2></div>
+    <div class="getcard rv">
+      <div class="getcard-top">
+        <img src="assets/icon.png" alt="">
+        <div class="t">
+          <h3>Apple Music</h3>
+          <p>ΛLΞX JΛMΞS ᗪEV · Music · Free</p>
         </div>
-
-        <div class="spec">
-          <div class="spec-top">
-            <img src="assets/icon.png" alt="">
-            <div>
-              <h4>Apple Music for Android</h4>
-              <p>V2.3 stable · released 17 Dec 2026</p>
-            </div>
-          </div>
-          <dl>
-            <dt>Package</dt><dd>com.alexjames.applemusic</dd>
-            <dt>Version</dt><dd>2.3 (230)</dd>
-            <dt>Requires</dt><dd>Android 8.0+ (API 26)</dd>
-            <dt>Build</dt><dd>GMS · universal</dd>
-            <dt>License</dt><dd>GPL-3.0</dd>
-            <dt>Source</dt><dd><a href="https://github.com/AlexJamesHQ/Apple-Music">GitHub ↗</a></dd>
-            <dt>Installing</dt><dd>Sideload, allow this source</dd>
-            <dt>Updates</dt><dd>Checked against GitHub releases</dd>
-          </dl>
-        </div>
+        <a class="nav-get" style="margin-left:auto" href="https://github.com/AlexJamesHQ/Apple-Music/releases/download/v2.3/Apple-Music.apk">GET</a>
       </div>
+      <p class="file">Apple-Music.apk · v2.3 · 18.32 MB · universal GMS build</p>
+      <p class="blurb">Sideload it and allow this source when Android asks. No root, no Play Store listing, no account needed to open the app.</p>
+      <div class="getrow">
+        <a class="btn-primary" href="https://github.com/AlexJamesHQ/Apple-Music/releases/download/v2.3/Apple-Music.apk">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg>
+          Download APK
+        </a>
+        <a class="btn-secondary" href="https://github.com/AlexJamesHQ/Apple-Music/releases">All releases</a>
+        <a class="btn-secondary" href="#install">How to install</a>
+      </div>
+    </div>
+
+    <div class="group" style="margin-top:18px">
+      <div class="specrow"><span class="k">Version</span><span class="v">2.3 (230)</span></div>
+      <div class="specrow"><span class="k">Updated</span><span class="v">17 December 2026</span></div>
+      <div class="specrow"><span class="k">Package</span><span class="v">com.alexjames.applemusic</span></div>
+      <div class="specrow"><span class="k">Compatibility</span><span class="v">Android 8.0+ (API 26)</span></div>
+      <div class="specrow"><span class="k">Build</span><span class="v">GMS · universal</span></div>
+      <div class="specrow"><span class="k">License</span><span class="v">GPL-3.0</span></div>
+      <div class="specrow"><span class="k">Updates</span><span class="v">Checked against GitHub</span></div>
+      <div class="specrow"><span class="k">Source</span><span class="v"><a href="https://github.com/AlexJamesHQ/Apple-Music">GitHub ↗</a></span></div>
     </div>
   </section>
 
-  <hr class="rule">
+  <!-- how to install -->
+  <section id="install">
+    <div class="sec-head rv"><h2>How to install</h2></div>
+    <p class="sec-sub rv">Sideloading takes four taps. Android will warn you once, because the app does not come from the Play Store.</p>
 
-  <!-- 04 CREDIT -->
-  <section id="credit">
-    <div class="wrap">
-      <div class="sec-head rv">
-        <p class="sec-tag"><b>04</b> // Who makes it</p>
-        <h2>Credits.</h2>
-        <p class="sec-sub">A small project, run by the person who uses it.</p>
+    <div class="steps rv">
+      <div class="step">
+        <span class="num">1</span>
+        <div class="t">
+          <h3>Download the APK</h3>
+          <p>Tap <b>Download APK</b> above. The file <b>Apple-Music.apk</b> (18.32 MB) lands in your Downloads folder — pull down the notification shade to find it when it finishes.</p>
+        </div>
       </div>
 
-      <div class="who rv">
-        <img src="https://avatars.githubusercontent.com/u/169815417?v=4" alt="ΛLΞX JΛMΞS ᗪEV" loading="lazy">
+      <div class="step">
+        <span class="num">2</span>
+        <div class="t">
+          <h3>Open it and allow this source</h3>
+          <p>Tap the finished download. If Android says the phone is not allowed to install unknown apps from this source, tap <b>Settings</b> on that dialog and switch on <b>Allow from this source</b>.</p>
+          <p>By hand: <span class="path">Settings → Apps → Special access → Install unknown apps → Chrome or Files → Allow</span></p>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="num">3</span>
+        <div class="t">
+          <h3>Pass the Play Protect check</h3>
+          <p>Google shows <b>“App scan recommended”</b> because it has never seen this build before. That is not a virus warning — it only means the APK is not distributed through Play. Tap <b>More details</b>, then <b>Install anyway</b>. You can tap <b>Scan app</b> first if you would rather have Google look at it.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="num">4</span>
+        <div class="t">
+          <h3>Open it and sign in</h3>
+          <p>Open <b>Apple Music</b>, sign in with your own YouTube Music account, or skip it and play the files already on the phone. Nothing else is needed.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="shotline rv">
+      <img src="assets/install-playprotect.jpg" alt="Google Play Protect dialog saying app scan recommended, with More details and Scan app buttons" loading="lazy">
+      <p><b>This dialog is expected</b>It appears for every APK that Play has not seen before. Tap <b>More details</b> → <b>Install anyway</b> to continue — the app installs and runs normally.</p>
+    </div>
+
+    <div class="tip rv">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2a00" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7.5v6.2"/><circle cx="12" cy="17.4" r="1.05" fill="#3a2a00" stroke="none"/><path d="M10.6 3.9 2.7 18a1.6 1.6 0 0 0 1.4 2.4h15.8A1.6 1.6 0 0 0 21.3 18L13.4 3.9a1.6 1.6 0 0 0-2.8 0Z"/></svg></div>
+      <p><b>If Play Protect blocks the install outright:</b> open the Play Store → tap your profile → <b>Play Protect</b> → gear icon → turn off <b>Scan apps with Play Protect</b>, install the APK, then turn the scan back on.</p>
+    </div>
+
+    <div class="group rv" style="margin-top:18px">
+      <div class="specrow"><span class="k">Updating</span><span class="v">Install the new APK over the old one</span></div>
+      <div class="specrow"><span class="k">What is kept</span><span class="v">Library, downloads and settings</span></div>
+      <div class="specrow"><span class="k">Version check</span><span class="v">Settings → About</span></div>
+      <div class="specrow"><span class="k">Nothing to do</span><span class="v">No root, no Play listing</span></div>
+    </div>
+  </section>
+
+  <!-- credits -->
+  <section id="credits">
+    <div class="sec-head rv"><h2>Credits</h2></div>
+    <div class="group rv">
+      <div class="person">
+        <img src="https://avatars.githubusercontent.com/u/169815417?v=4" alt="ΛLΞX JΛMΞS ᗪEV">
         <div>
           <h3>ΛLΞX JΛMΞS ᗪEV</h3>
-          <p>Lead developer and maintainer — the builds, the design, the bug reports answered at odd hours. Found a problem or want a feature? The issue tracker is the front door.</p>
-          <div class="links">
-            <a href="https://github.com/AlexJamesHQ">GitHub</a>
-            <a href="https://alex-james.vercel.app">Website</a>
-            <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose">Support</a>
-            <a href="https://github.com/AlexJamesHQ/Apple-Music">Source</a>
-          </div>
+          <p>Lead developer and maintainer</p>
         </div>
       </div>
-
-      <p class="credit rv">
-        Apple Music is free software under the GPL-3.0: read it, change it, rebuild it.
-        It is a fork of the open-source <a href="https://github.com/rukamori/ArchiveTune">ArchiveTune</a> project,
-        and the GPL requires that we say so — upstream credit to the original authors and
-        ©&nbsp;cognitiveshadows03, per-file headers kept intact.
-      </p>
+      <a class="specrow" href="https://github.com/AlexJamesHQ"><span class="k">GitHub</span><span class="v">AlexJamesHQ</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></a>
+      <a class="specrow" href="https://alex-james.vercel.app"><span class="k">Website</span><span class="v">alex-james.vercel.app</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></a>
+      <a class="specrow" href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><span class="k">Support</span><span class="v">Open an issue</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></a>
     </div>
+    <p class="fine rv">Apple Music is free software under the GPL-3.0: read it, change it, rebuild it. It is a fork of the open-source <a href="https://github.com/rukamori/ArchiveTune">ArchiveTune</a> project — upstream credit to the original authors and © cognitiveshadows03, per-file headers kept intact.</p>
   </section>
 
-  <hr class="rule">
-
-  <!-- 05 FAQ -->
+  <!-- faq -->
   <section id="faq">
-    <div class="wrap">
-      <div class="sec-head rv">
-        <p class="sec-tag"><b>05</b> // Questions</p>
-        <h2>FAQ.</h2>
-        <p class="sec-sub">Short answers; the release notes on GitHub have the rest.</p>
+    <div class="sec-head rv"><h2>Questions</h2></div>
+    <div class="group faq rv" id="faqgroup">
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">Does it cost anything?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>No. Nothing to buy, nothing to unlock. The whole app is free under GPL-3.0, so you can read it, change it and rebuild it.</p></div></div>
       </div>
-
-      <div class="faq rv">
-        <details open>
-          <summary>Does it cost anything?</summary>
-          <div class="ans">No. There is nothing to buy and nothing to unlock — the whole app is free under GPL-3.0, so you can read it, change it and rebuild it.</div>
-        </details>
-        <details>
-          <summary>Where does the music come from?</summary>
-          <div class="ans">YouTube Music. Sign in with your own account and your playlists, liked songs and subscriptions appear; play it logged out if you would rather not. Files already on the device play too, in the same library.</div>
-        </details>
-        <details>
-          <summary>Do I need root, or YouTube Music Premium?</summary>
-          <div class="ans">Neither. Sideload the APK on Android 8.0 or newer. Background playback is built in, so it does not need a subscription or a screen that stays awake.</div>
-        </details>
-        <details>
-          <summary>YouTube Music doesn't work in my country.</summary>
-          <div class="ans">Then the first data fetch needs a proxy or VPN pointed at a region where it is available. Settings → Internet has proxy, DNS-over-HTTPS and region fields for exactly this.</div>
-        </details>
-        <details>
-          <summary>What leaves my phone?</summary>
-          <div class="ans">Streams and library requests go to YouTube Music, so Google sees those the same as it would in any client. Update checks hit GitHub. Last.fm, ListenBrainz and Discord only talk to their services after you connect them, and there is no analytics SDK in the app.</div>
-        </details>
-        <details>
-          <summary>How do I update?</summary>
-          <div class="ans">The app checks GitHub for a newer release and links you to it — the status stamp turns blue when one is waiting. You can also grab the APK from the releases page by hand.</div>
-        </details>
-        <details>
-          <summary>Is it on F-Droid or the Play Store?</summary>
-          <div class="ans">Not yet. GitHub releases are the only place it is published, and the app updates itself from there.</div>
-        </details>
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">Where does the music come from?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>YouTube Music. Sign in with your own account and your playlists, liked songs and subscriptions appear; play it logged out if you would rather not. Files already on the phone play too, in the same library.</p></div></div>
+      </div>
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">Root or Premium needed?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>Neither. Sideload the APK on Android 8.0 or newer. Background playback is built in, so it needs no subscription and no screen left awake.</p></div></div>
+      </div>
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">YouTube Music is blocked in my country</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>The first data fetch needs a proxy or VPN pointed at a supported region. Settings → Internet has proxy, DNS-over-HTTPS and region fields for exactly this.</p></div></div>
+      </div>
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">What leaves my phone?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>Streams and library requests go to YouTube Music, so Google sees them as it would in any client. Update checks hit GitHub. Last.fm, ListenBrainz and Discord only talk to their services once you connect them.</p></div></div>
+      </div>
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">Play Protect says the app is unsafe</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>It says “app scan recommended”, not “harmful”. Play Protect shows that for any APK it has not seen before, because the build is not distributed through the Play Store. Tap More details → Install anyway, or Scan app first. The <a href="#install">install guide</a> has the full steps.</p></div></div>
+      </div>
+      <div class="item">
+        <button type="button" aria-expanded="false"><span class="q">How do I update?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
+        <div class="body"><div><p>The app checks GitHub for a newer release and links you to it — the header stamp turns blue when one is waiting. You can also grab the APK from the releases page by hand.</p></div></div>
       </div>
     </div>
   </section>
+
+  <footer>
+    <div class="dots-line"></div>
+    <p class="credit">ΛLΞX JΛMΞS ᗪEV · GPL-3.0<br>Not affiliated with Apple or Google.</p>
+  </footer>
 </main>
 
-<footer>
-  <div class="wrap">
-    <div class="foot">
-      <div class="mark">
-        <img src="assets/icon.png" alt="">
-        <div>
-          <b>Apple Music</b>
-          <em>Open-source · GPL-3.0</em>
-        </div>
-      </div>
-      <nav>
-        <a href="https://github.com/AlexJamesHQ/Apple-Music">GitHub</a>
-        <a href="https://github.com/AlexJamesHQ/Apple-Music/releases">Releases</a>
-        <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose">Support</a>
-        <a href="https://alex-james.vercel.app">Website</a>
-      </nav>
-    </div>
-    <div class="fineprint">
-      <span>© 2026 ΛLΞX JΛMΞS ᗪEV · GPL-3.0</span>
-      <span>Upstream credit: ArchiveTune · © cognitiveshadows03</span>
-      <span>Not affiliated with Apple or Google</span>
-    </div>
-  </div>
-</footer>
+<!-- iOS tab bar: SF Symbols, outline when idle, filled when selected -->
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabs">
 
+    <a class="tab active" href="#top" data-target="top">
+      <span class="ic">
+        <svg class="o" viewBox="0 0 78.955078125 84.240234375" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-84.240234375)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 31.517578125,15.705078125 L 31.517578125,33.708984375 Q 31.517578125,34.611328125 32.0654296875,35.1484375 Q 32.61328125,35.685546875 33.515625,35.685546875 L 45.4609375,35.685546875 Q 46.36328125,35.685546875 46.900390625,35.1484375 Q 47.4375,34.611328125 47.4375,33.708984375 L 47.4375,15.705078125 Z M 9.109375,42.302734375 Q 8.142578125,42.302734375 7.60546875,42.8828125 Q 7.068359375,43.462890625 7.068359375,44.171875 Q 7.068359375,44.6015625 7.2509765625,45.009765625 Q 7.43359375,45.41796875 7.841796875,45.76171875 L 36.373046875,69.6953125 Q 37.833984375,70.94140625 39.466796875,70.94140625 Q 41.12109375,70.94140625 42.58203125,69.6953125 L 71.11328125,45.76171875 Q 71.521484375,45.41796875 71.7041015625,45.009765625 Q 71.88671875,44.6015625 71.88671875,44.171875 Q 71.88671875,43.462890625 71.349609375,42.8828125 Q 70.8125,42.302734375 69.845703125,42.302734375 Q 69.3515625,42.302734375 68.9541015625,42.5283203125 Q 68.556640625,42.75390625 68.19140625,43.0546875 L 40.51953125,66.279296875 Q 40.025390625,66.6875 39.466796875,66.6875 Q 38.9296875,66.6875 38.435546875,66.279296875 L 10.763671875,43.0546875 Q 10.3984375,42.75390625 10.0009765625,42.5283203125 Q 9.603515625,42.302734375 9.109375,42.302734375 Z M 57.79296875,55.751953125 L 57.79296875,62.6484375 Q 57.79296875,63.443359375 58.2978515625,63.9267578125 Q 58.802734375,64.41015625 59.59765625,64.41015625 L 62.326171875,64.41015625 Q 63.142578125,64.41015625 63.6259765625,63.9267578125 Q 64.109375,63.443359375 64.109375,62.6484375 L 64.109375,50.423828125 Z M 20.775390625,13.298828125 Q 17.939453125,13.298828125 16.392578125,14.8134765625 Q 14.845703125,16.328125 14.845703125,19.142578125 L 14.845703125,49.779296875 L 18.6484375,52.37890625 L 18.6484375,20.06640625 Q 18.6484375,18.60546875 19.3896484375,17.853515625 Q 20.130859375,17.1015625 21.5703125,17.1015625 L 57.36328125,17.1015625 Q 58.82421875,17.1015625 59.5654296875,17.853515625 Q 60.306640625,18.60546875 60.306640625,20.06640625 L 60.306640625,52.421875 L 64.109375,49.779296875 L 64.109375,19.142578125 Q 64.109375,16.349609375 62.5625,14.82421875 Q 61.015625,13.298828125 58.1796875,13.298828125 Z
+' /></g></svg>
+        <svg class="f" viewBox="0 0 78.955078125 84.240234375" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-84.240234375)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 31.947265625,17.1015625 L 47.0078125,17.1015625 L 47.0078125,33.708984375 Q 47.0078125,34.611328125 46.470703125,35.1484375 Q 45.93359375,35.685546875 45.03125,35.685546875 L 33.9453125,35.685546875 Q 33.04296875,35.685546875 32.4951171875,35.1484375 Q 31.947265625,34.611328125 31.947265625,33.708984375 Z M 15.275390625,19.099609375 L 15.275390625,42.259765625 L 37.76953125,61.1015625 Q 38.564453125,61.7890625 39.4453125,61.7998046875 Q 40.326171875,61.810546875 41.1640625,61.1015625 L 63.6796875,42.216796875 L 63.6796875,19.099609375 Q 63.6796875,16.349609375 62.1220703125,14.82421875 Q 60.564453125,13.298828125 57.79296875,13.298828125 L 21.162109375,13.298828125 Q 18.390625,13.298828125 16.8330078125,14.82421875 Q 15.275390625,16.349609375 15.275390625,19.099609375 Z M 9.109375,42.302734375 Q 8.142578125,42.302734375 7.60546875,42.8828125 Q 7.068359375,43.462890625 7.068359375,44.171875 Q 7.068359375,44.6015625 7.2509765625,45.009765625 Q 7.43359375,45.41796875 7.841796875,45.76171875 L 36.373046875,69.6953125 Q 37.833984375,70.94140625 39.466796875,70.94140625 Q 41.12109375,70.94140625 42.58203125,69.6953125 L 71.11328125,45.76171875 Q 71.521484375,45.41796875 71.7041015625,45.009765625 Q 71.88671875,44.6015625 71.88671875,44.171875 Q 71.88671875,43.462890625 71.349609375,42.8828125 Q 70.8125,42.302734375 69.845703125,42.302734375 Q 69.3515625,42.302734375 68.9541015625,42.5283203125 Q 68.556640625,42.75390625 68.19140625,43.0546875 L 40.51953125,66.279296875 Q 40.025390625,66.6875 39.466796875,66.6875 Q 38.9296875,66.6875 38.435546875,66.279296875 L 10.763671875,43.0546875 Q 10.3984375,42.75390625 10.0009765625,42.5283203125 Q 9.603515625,42.302734375 9.109375,42.302734375 Z M 57.79296875,55.751953125 L 57.79296875,62.6484375 Q 57.79296875,63.443359375 58.2978515625,63.9267578125 Q 58.802734375,64.41015625 59.59765625,64.41015625 L 62.326171875,64.41015625 Q 63.142578125,64.41015625 63.6259765625,63.9267578125 Q 64.109375,63.443359375 64.109375,62.6484375 L 64.109375,50.423828125 Z
+' /></g></svg>
+      </span>
+      Home
+    </a>
+
+    <a class="tab" href="#screens" data-target="screens">
+      <span class="ic">
+        <svg class="o" viewBox="0 0 72.123046875 89.50390625" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-89.50390625)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 15.42578125,14.609375 Q 11.2578125,14.609375 9.1630859375,16.693359375 Q 7.068359375,18.77734375 7.068359375,22.90234375 L 7.068359375,51.541015625 Q 7.068359375,55.666015625 9.1630859375,57.7392578125 Q 11.2578125,59.8125 15.42578125,59.8125 L 56.67578125,59.8125 Q 60.84375,59.8125 62.94921875,57.728515625 Q 65.0546875,55.64453125 65.0546875,51.541015625 L 65.0546875,22.90234375 Q 65.0546875,18.798828125 62.94921875,16.7041015625 Q 60.84375,14.609375 56.67578125,14.609375 Z M 15.51171875,18.412109375 L 56.611328125,18.412109375 Q 58.82421875,18.412109375 60.0380859375,19.59375 Q 61.251953125,20.775390625 61.251953125,23.095703125 L 61.251953125,51.34765625 Q 61.251953125,53.646484375 60.0380859375,54.828125 Q 58.82421875,56.009765625 56.611328125,56.009765625 L 15.51171875,56.009765625 Q 13.255859375,56.009765625 12.0634765625,54.828125 Q 10.87109375,53.646484375 10.87109375,51.34765625 L 10.87109375,23.095703125 Q 10.87109375,20.775390625 12.0634765625,19.59375 Q 13.255859375,18.412109375 15.51171875,18.412109375 Z M 12.9765625,64.474609375 Q 13.212890625,66.064453125 14.072265625,66.9560546875 Q 14.931640625,67.84765625 16.693359375,67.84765625 L 55.451171875,67.84765625 Q 57.212890625,67.84765625 58.072265625,66.9560546875 Q 58.931640625,66.064453125 59.16796875,64.474609375 Z M 18.5625,71.80078125 Q 18.6484375,73.3046875 19.5185546875,74.099609375 Q 20.388671875,74.89453125 22.021484375,74.89453125 L 50.123046875,74.89453125 Q 51.755859375,74.89453125 52.615234375,74.099609375 Q 53.474609375,73.3046875 53.58203125,71.80078125 Z
+' /></g></svg>
+        <svg class="f" viewBox="0 0 71.2421875 87.828125" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-87.828125)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 15.2109375,14.201171875 Q 11.150390625,14.201171875 9.109375,16.2421875 Q 7.068359375,18.283203125 7.068359375,22.30078125 L 7.068359375,50.48828125 Q 7.068359375,54.484375 9.109375,56.5146484375 Q 11.150390625,58.544921875 15.2109375,58.544921875 L 56.03125,58.544921875 Q 60.0703125,58.544921875 62.1220703125,56.50390625 Q 64.173828125,54.462890625 64.173828125,50.48828125 L 64.173828125,22.30078125 Q 64.173828125,18.3046875 62.1220703125,16.2529296875 Q 60.0703125,14.201171875 56.03125,14.201171875 Z M 12.546875,63.20703125 Q 12.783203125,64.796875 13.642578125,65.6884765625 Q 14.501953125,66.580078125 16.263671875,66.580078125 L 55,66.580078125 Q 56.76171875,66.580078125 57.62109375,65.6884765625 Q 58.48046875,64.796875 58.73828125,63.20703125 Z M 18.1328125,70.51171875 Q 18.21875,72.015625 19.0888671875,72.8212890625 Q 19.958984375,73.626953125 21.591796875,73.626953125 L 49.693359375,73.626953125 Q 51.3046875,73.626953125 52.1748046875,72.8212890625 Q 53.044921875,72.015625 53.15234375,70.51171875 Z
+' /></g></svg>
+      </span>
+      Screens
+    </a>
+
+    <a class="tab" href="#get" data-target="get">
+      <span class="ic">
+        <svg class="o" viewBox="0 0 65.892578125 80.888671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-80.888671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 32.935546875,12.4609375 Q 28.31640625,12.4609375 24.1162109375,13.8681640625 Q 19.916015625,15.275390625 16.4248046875,17.853515625 Q 12.93359375,20.431640625 10.35546875,23.9228515625 Q 7.77734375,27.4140625 6.3701171875,31.6142578125 Q 4.962890625,35.814453125 4.962890625,40.43359375 Q 4.962890625,45.07421875 6.3701171875,49.263671875 Q 7.77734375,53.453125 10.35546875,56.955078125 Q 12.93359375,60.45703125 16.4248046875,63.0244140625 Q 19.916015625,65.591796875 24.1162109375,67.009765625 Q 28.31640625,68.427734375 32.935546875,68.427734375 Q 37.576171875,68.427734375 41.765625,67.009765625 Q 45.955078125,65.591796875 49.45703125,63.0244140625 Q 52.958984375,60.45703125 55.5263671875,56.955078125 Q 58.09375,53.453125 59.51171875,49.263671875 Q 60.9296875,45.07421875 60.9296875,40.43359375 Q 60.9296875,35.814453125 59.51171875,31.6142578125 Q 58.09375,27.4140625 55.5263671875,23.9228515625 Q 52.958984375,20.431640625 49.45703125,17.853515625 Q 45.955078125,15.275390625 41.765625,13.8681640625 Q 37.576171875,12.4609375 32.935546875,12.4609375 Z M 32.935546875,16.45703125 Q 36.91015625,16.45703125 40.5087890625,17.6708984375 Q 44.107421875,18.884765625 47.1044921875,21.0869140625 Q 50.1015625,23.2890625 52.3037109375,26.2861328125 Q 54.505859375,29.283203125 55.708984375,32.87109375 Q 56.912109375,36.458984375 56.912109375,40.43359375 Q 56.912109375,44.408203125 55.708984375,48.0068359375 Q 54.505859375,51.60546875 52.3037109375,54.6025390625 Q 50.1015625,57.599609375 47.1044921875,59.8017578125 Q 44.107421875,62.00390625 40.5087890625,63.20703125 Q 36.91015625,64.41015625 32.935546875,64.41015625 Q 28.9609375,64.41015625 25.373046875,63.20703125 Q 21.78515625,62.00390625 18.7880859375,59.8017578125 Q 15.791015625,57.599609375 13.5888671875,54.6025390625 Q 11.38671875,51.60546875 10.1728515625,48.0068359375 Q 8.958984375,44.408203125 8.958984375,40.43359375 Q 8.958984375,36.458984375 10.1728515625,32.87109375 Q 11.38671875,29.283203125 13.5888671875,26.2861328125 Q 15.791015625,23.2890625 18.7880859375,21.0869140625 Q 21.78515625,18.884765625 25.373046875,17.6708984375 Q 28.9609375,16.45703125 32.935546875,16.45703125 Z M 32.935546875,26.576171875 Q 32.5703125,26.576171875 32.248046875,26.705078125 Q 31.92578125,26.833984375 31.58203125,27.19921875 L 22.365234375,36.13671875 Q 22.107421875,36.416015625 21.95703125,36.7060546875 Q 21.806640625,36.99609375 21.806640625,37.3828125 Q 21.806640625,38.11328125 22.2900390625,38.5859375 Q 22.7734375,39.05859375 23.50390625,39.05859375 Q 24.3203125,39.05859375 24.814453125,38.478515625 L 29.390625,33.6875 L 31.1953125,31.796875 L 31.06640625,35.87890625 L 31.06640625,52.46484375 Q 31.06640625,53.216796875 31.625,53.7646484375 Q 32.18359375,54.3125 32.935546875,54.3125 Q 33.708984375,54.3125 34.267578125,53.7646484375 Q 34.826171875,53.216796875 34.826171875,52.46484375 L 34.826171875,35.87890625 L 34.67578125,31.818359375 L 36.48046875,33.6875 L 41.03515625,38.478515625 Q 41.55078125,39.05859375 42.345703125,39.05859375 Q 43.0546875,39.05859375 43.5595703125,38.5859375 Q 44.064453125,38.11328125 44.064453125,37.3828125 Q 44.064453125,36.99609375 43.9140625,36.7060546875 Q 43.763671875,36.416015625 43.505859375,36.13671875 L 34.310546875,27.19921875 Q 33.9453125,26.833984375 33.623046875,26.705078125 Q 33.30078125,26.576171875 32.935546875,26.576171875 Z
+' /></g></svg>
+        <svg class="f" viewBox="0 0 65.892578125 80.888671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-80.888671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 32.935546875,12.4609375 Q 28.31640625,12.4609375 24.126953125,13.87890625 Q 19.9375,15.296875 16.435546875,17.8642578125 Q 12.93359375,20.431640625 10.3662109375,23.93359375 Q 7.798828125,27.435546875 6.380859375,31.625 Q 4.962890625,35.814453125 4.962890625,40.43359375 Q 4.962890625,45.07421875 6.380859375,49.263671875 Q 7.798828125,53.453125 10.3662109375,56.9443359375 Q 12.93359375,60.435546875 16.435546875,63.013671875 Q 19.9375,65.591796875 24.126953125,67.009765625 Q 28.31640625,68.427734375 32.935546875,68.427734375 Q 37.576171875,68.427734375 41.765625,67.009765625 Q 45.955078125,65.591796875 49.4462890625,63.013671875 Q 52.9375,60.435546875 55.515625,56.9443359375 Q 58.09375,53.453125 59.51171875,49.263671875 Q 60.9296875,45.07421875 60.9296875,40.43359375 Q 60.9296875,35.814453125 59.51171875,31.625 Q 58.09375,27.435546875 55.515625,23.93359375 Q 52.9375,20.431640625 49.4462890625,17.8642578125 Q 45.955078125,15.296875 41.765625,13.87890625 Q 37.576171875,12.4609375 32.935546875,12.4609375 Z M 32.95703125,26.2109375 Q 33.34375,26.2109375 33.6767578125,26.3505859375 Q 34.009765625,26.490234375 34.375,26.876953125 L 43.78515625,36.029296875 Q 44.064453125,36.30859375 44.21484375,36.6201171875 Q 44.365234375,36.931640625 44.365234375,37.318359375 Q 44.365234375,38.048828125 43.849609375,38.54296875 Q 43.333984375,39.037109375 42.603515625,39.037109375 Q 41.765625,39.037109375 41.271484375,38.435546875 L 36.587890625,33.55859375 L 34.76171875,31.646484375 L 34.912109375,35.814453125 L 34.912109375,52.765625 Q 34.912109375,53.5390625 34.33203125,54.09765625 Q 33.751953125,54.65625 32.95703125,54.65625 Q 32.162109375,54.65625 31.5927734375,54.09765625 Q 31.0234375,53.5390625 31.0234375,52.765625 L 31.0234375,35.814453125 L 31.15234375,31.625 L 29.326171875,33.55859375 L 24.642578125,38.435546875 Q 24.1484375,39.037109375 23.2890625,39.037109375 Q 22.537109375,39.037109375 22.04296875,38.54296875 Q 21.548828125,38.048828125 21.548828125,37.318359375 Q 21.548828125,36.931640625 21.69921875,36.6201171875 Q 21.849609375,36.30859375 22.12890625,36.029296875 L 31.560546875,26.876953125 Q 31.92578125,26.490234375 32.2587890625,26.3505859375 Q 32.591796875,26.2109375 32.95703125,26.2109375 Z
+' /></g></svg>
+      </span>
+      Get
+    </a>
+
+    <a class="tab" href="#faq" data-target="faq">
+      <span class="ic">
+        <svg class="o" viewBox="0 0 65.892578125 80.888671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-80.888671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 32.935546875,12.4609375 Q 28.31640625,12.4609375 24.1162109375,13.8681640625 Q 19.916015625,15.275390625 16.4248046875,17.853515625 Q 12.93359375,20.431640625 10.35546875,23.9228515625 Q 7.77734375,27.4140625 6.3701171875,31.6142578125 Q 4.962890625,35.814453125 4.962890625,40.43359375 Q 4.962890625,45.07421875 6.3701171875,49.263671875 Q 7.77734375,53.453125 10.35546875,56.955078125 Q 12.93359375,60.45703125 16.4248046875,63.0244140625 Q 19.916015625,65.591796875 24.1162109375,67.009765625 Q 28.31640625,68.427734375 32.935546875,68.427734375 Q 37.576171875,68.427734375 41.765625,67.009765625 Q 45.955078125,65.591796875 49.45703125,63.0244140625 Q 52.958984375,60.45703125 55.5263671875,56.955078125 Q 58.09375,53.453125 59.51171875,49.263671875 Q 60.9296875,45.07421875 60.9296875,40.43359375 Q 60.9296875,35.814453125 59.51171875,31.6142578125 Q 58.09375,27.4140625 55.5263671875,23.9228515625 Q 52.958984375,20.431640625 49.45703125,17.853515625 Q 45.955078125,15.275390625 41.765625,13.8681640625 Q 37.576171875,12.4609375 32.935546875,12.4609375 Z M 32.935546875,16.45703125 Q 36.91015625,16.45703125 40.5087890625,17.6708984375 Q 44.107421875,18.884765625 47.1044921875,21.0869140625 Q 50.1015625,23.2890625 52.3037109375,26.2861328125 Q 54.505859375,29.283203125 55.708984375,32.87109375 Q 56.912109375,36.458984375 56.912109375,40.43359375 Q 56.912109375,44.408203125 55.708984375,48.0068359375 Q 54.505859375,51.60546875 52.3037109375,54.6025390625 Q 50.1015625,57.599609375 47.1044921875,59.8017578125 Q 44.107421875,62.00390625 40.5087890625,63.20703125 Q 36.91015625,64.41015625 32.935546875,64.41015625 Q 28.9609375,64.41015625 25.373046875,63.20703125 Q 21.78515625,62.00390625 18.7880859375,59.8017578125 Q 15.791015625,57.599609375 13.5888671875,54.6025390625 Q 11.38671875,51.60546875 10.1728515625,48.0068359375 Q 8.958984375,44.408203125 8.958984375,40.43359375 Q 8.958984375,36.458984375 10.1728515625,32.87109375 Q 11.38671875,29.283203125 13.5888671875,26.2861328125 Q 15.791015625,23.2890625 18.7880859375,21.0869140625 Q 21.78515625,18.884765625 25.373046875,17.6708984375 Q 28.9609375,16.45703125 32.935546875,16.45703125 Z M 32.376953125,34.76171875 Q 30.486328125,34.76171875 30.486328125,36.65234375 Q 30.486328125,36.78125 30.486328125,36.91015625 Q 30.486328125,37.0390625 30.486328125,37.16796875 Q 30.486328125,39.123046875 31.4208984375,40.3583984375 Q 32.35546875,41.59375 33.90234375,42.66796875 Q 35.771484375,43.978515625 36.6416015625,44.923828125 Q 37.51171875,45.869140625 37.51171875,47.287109375 Q 37.51171875,48.94140625 36.2978515625,49.9833984375 Q 35.083984375,51.025390625 33.021484375,51.025390625 Q 31.92578125,51.025390625 31.0341796875,50.638671875 Q 30.142578125,50.251953125 29.4765625,49.564453125 Q 28.810546875,48.876953125 28.4453125,47.974609375 L 28.037109375,47.39453125 Q 27.7578125,46.921875 27.3388671875,46.642578125 Q 26.919921875,46.36328125 26.275390625,46.36328125 Q 25.673828125,46.36328125 25.158203125,46.79296875 Q 24.642578125,47.22265625 24.642578125,48.0390625 Q 24.642578125,48.3828125 24.685546875,48.6943359375 Q 24.728515625,49.005859375 24.8359375,49.328125 Q 25.158203125,50.638671875 26.25390625,51.7666015625 Q 27.349609375,52.89453125 29.1005859375,53.58203125 Q 30.8515625,54.26953125 33.171875,54.26953125 Q 35.470703125,54.26953125 37.3935546875,53.474609375 Q 39.31640625,52.6796875 40.4765625,51.154296875 Q 41.63671875,49.62890625 41.63671875,47.48046875 Q 41.63671875,45.138671875 40.43359375,43.69921875 Q 39.23046875,42.259765625 37.16796875,40.90625 Q 35.6640625,39.896484375 34.9765625,39.0263671875 Q 34.2890625,38.15625 34.2890625,36.953125 Q 34.2890625,36.845703125 34.2890625,36.716796875 Q 34.2890625,36.587890625 34.2890625,36.48046875 Q 34.2890625,35.75 33.7841796875,35.255859375 Q 33.279296875,34.76171875 32.376953125,34.76171875 Z M 32.333984375,26.705078125 Q 31.216796875,26.705078125 30.4111328125,27.4892578125 Q 29.60546875,28.2734375 29.60546875,29.34765625 Q 29.60546875,30.443359375 30.4111328125,31.216796875 Q 31.216796875,31.990234375 32.333984375,31.990234375 Q 33.451171875,31.990234375 34.2568359375,31.2275390625 Q 35.0625,30.46484375 35.0625,29.34765625 Q 35.0625,28.251953125 34.24609375,27.478515625 Q 33.4296875,26.705078125 32.333984375,26.705078125 Z
+' /></g></svg>
+        <svg class="f" viewBox="0 0 65.892578125 80.888671875" fill="currentColor" aria-hidden="true"><g transform="scale(1,-1) translate(0,-80.888671875)"><path fill='currentColor' stroke='none' fill-opacity='1.0' stroke-width='1.0' d=' M 32.935546875,12.4609375 Q 28.31640625,12.4609375 24.126953125,13.87890625 Q 19.9375,15.296875 16.435546875,17.8642578125 Q 12.93359375,20.431640625 10.3662109375,23.93359375 Q 7.798828125,27.435546875 6.380859375,31.625 Q 4.962890625,35.814453125 4.962890625,40.43359375 Q 4.962890625,45.07421875 6.380859375,49.263671875 Q 7.798828125,53.453125 10.3662109375,56.9443359375 Q 12.93359375,60.435546875 16.435546875,63.013671875 Q 19.9375,65.591796875 24.126953125,67.009765625 Q 28.31640625,68.427734375 32.935546875,68.427734375 Q 37.576171875,68.427734375 41.765625,67.009765625 Q 45.955078125,65.591796875 49.4462890625,63.013671875 Q 52.9375,60.435546875 55.515625,56.9443359375 Q 58.09375,53.453125 59.51171875,49.263671875 Q 60.9296875,45.07421875 60.9296875,40.43359375 Q 60.9296875,35.814453125 59.51171875,31.625 Q 58.09375,27.435546875 55.515625,23.93359375 Q 52.9375,20.431640625 49.4462890625,17.8642578125 Q 45.955078125,15.296875 41.765625,13.87890625 Q 37.576171875,12.4609375 32.935546875,12.4609375 Z M 32.376953125,34.611328125 Q 33.30078125,34.611328125 33.8271484375,35.126953125 Q 34.353515625,35.642578125 34.353515625,36.39453125 Q 34.353515625,36.501953125 34.353515625,36.630859375 Q 34.353515625,36.759765625 34.353515625,36.8671875 Q 34.353515625,38.11328125 35.0517578125,38.994140625 Q 35.75,39.875 37.296875,40.90625 Q 39.40234375,42.302734375 40.6484375,43.7744140625 Q 41.89453125,45.24609375 41.89453125,47.65234375 Q 41.89453125,49.88671875 40.7021484375,51.4443359375 Q 39.509765625,53.001953125 37.533203125,53.818359375 Q 35.556640625,54.634765625 33.193359375,54.634765625 Q 30.80859375,54.634765625 29.0146484375,53.92578125 Q 27.220703125,53.216796875 26.103515625,52.0673828125 Q 24.986328125,50.91796875 24.642578125,49.564453125 Q 24.53515625,49.2421875 24.4814453125,48.919921875 Q 24.427734375,48.59765625 24.427734375,48.232421875 Q 24.427734375,47.416015625 24.96484375,46.96484375 Q 25.501953125,46.513671875 26.125,46.513671875 Q 26.76953125,46.513671875 27.2099609375,46.8037109375 Q 27.650390625,47.09375 27.951171875,47.56640625 L 28.359375,48.16796875 Q 28.74609375,49.091796875 29.43359375,49.7900390625 Q 30.12109375,50.48828125 31.0234375,50.875 Q 31.92578125,51.26171875 33.04296875,51.26171875 Q 35.126953125,51.26171875 36.373046875,50.208984375 Q 37.619140625,49.15625 37.619140625,47.458984375 Q 37.619140625,46.01953125 36.73828125,45.0419921875 Q 35.857421875,44.064453125 33.923828125,42.732421875 Q 32.35546875,41.615234375 31.388671875,40.3583984375 Q 30.421875,39.1015625 30.421875,37.08203125 Q 30.421875,36.953125 30.421875,36.82421875 Q 30.421875,36.6953125 30.421875,36.56640625 Q 30.421875,35.599609375 30.9375,35.10546875 Q 31.453125,34.611328125 32.376953125,34.611328125 Z M 32.333984375,26.361328125 Q 33.47265625,26.361328125 34.310546875,27.15625 Q 35.1484375,27.951171875 35.1484375,29.068359375 Q 35.1484375,30.20703125 34.310546875,31.001953125 Q 33.47265625,31.796875 32.333984375,31.796875 Q 31.173828125,31.796875 30.3466796875,30.9912109375 Q 29.51953125,30.185546875 29.51953125,29.068359375 Q 29.51953125,27.951171875 30.357421875,27.15625 Q 31.1953125,26.361328125 32.333984375,26.361328125 Z
+' /></g></svg>
+      </span>
+      Help
+    </a>
+
+  </div>
+</nav>
+
+<!-- lightbox -->
 <div class="lb" id="lb">
-  <span class="x" id="lbx">Close ×</span>
+  <div class="close" id="lbclose" aria-label="Close">
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12"/></svg>
+  </div>
   <img id="lbimg" src="" alt="">
 </div>
 
 <script>
-  // reveal on scroll
-  var io = new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, {rootMargin:'-8% 0px -6% 0px', threshold:0.06});
-  document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+(function(){
+  // status bar clock
+  var clock = document.getElementById('clock');
+  function tick(){ var d=new Date(); clock.textContent = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}).replace(/\s?[AP]M/i,''); }
+  tick(); setInterval(tick, 20000);
 
-  // rail counter
-  var rail = document.getElementById('rail');
-  var cnum = document.getElementById('cnum');
-  rail.addEventListener('scroll', function(){
-    var first = rail.querySelector('.shot');
-    var step = first ? first.getBoundingClientRect().width + 22 : 1;
-    var i = Math.min(9, Math.max(1, Math.round(rail.scrollLeft / step) + 1));
-    cnum.textContent = ('0' + i).slice(-2);
+  // nav bar solidity
+  var chrome = document.getElementById('chrome');
+  var onScroll = function(){ chrome.classList.toggle('solid', window.scrollY > 56); };
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // reveal
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {rootMargin:'-6% 0px -8% 0px', threshold:0.05});
+    document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.rv').forEach(function(el){ el.classList.add('in'); });
+  }
+
+  // carousel dots
+  var carousel = document.getElementById('carousel');
+  var dotsBox = document.getElementById('dots');
+  var shots = Array.prototype.slice.call(carousel.querySelectorAll('.shot'));
+  shots.forEach(function(_, i){
+    var d = document.createElement('i');
+    if (i === 0) d.className = 'on';
+    dotsBox.appendChild(d);
+  });
+  var dots = Array.prototype.slice.call(dotsBox.children);
+  carousel.addEventListener('scroll', function(){
+    var mid = carousel.scrollLeft + carousel.clientWidth / 2;
+    var best = 0, bestD = Infinity;
+    shots.forEach(function(s, i){
+      var c = s.offsetLeft + s.offsetWidth / 2;
+      var d = Math.abs(c - mid);
+      if (d < bestD){ bestD = d; best = i; }
+    });
+    dots.forEach(function(d, i){ d.classList.toggle('on', i === best); });
   }, {passive:true});
 
   // lightbox
   var lb = document.getElementById('lb'), lbimg = document.getElementById('lbimg');
-  document.querySelectorAll('.shot img').forEach(function(img){
-    img.addEventListener('click', function(){
-      lbimg.src = img.src; lbimg.alt = img.alt; lb.classList.add('on');
+  shots.forEach(function(s){
+    var img = s.querySelector('img');
+    s.addEventListener('click', function(){ lbimg.src = img.src; lbimg.alt = img.alt; lb.classList.add('on'); });
+  });
+  function closeLb(){ lb.classList.remove('on'); setTimeout(function(){ lbimg.src=''; }, 260); }
+  document.getElementById('lbclose').addEventListener('click', closeLb);
+  lb.addEventListener('click', function(e){ if (e.target === lb) closeLb(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeLb(); });
+
+  // faq accordion
+  document.querySelectorAll('#faqgroup .item').forEach(function(item){
+    var btn = item.querySelector('button');
+    btn.addEventListener('click', function(){
+      var open = item.getAttribute('data-open') === 'true';
+      item.setAttribute('data-open', open ? 'false' : 'true');
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
     });
   });
-  function closeLb(){ lb.classList.remove('on'); lbimg.src=''; }
-  document.getElementById('lbx').addEventListener('click', closeLb);
-  lb.addEventListener('click', function(e){ if(e.target === lb) closeLb(); });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeLb(); });
+
+  // tab bar active state
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var sections = [{id:'top', el:document.querySelector('.hero')},
+                  {id:'screens', el:document.getElementById('screens')},
+                  {id:'get', el:document.getElementById('get')},
+                  {id:'faq', el:document.getElementById('faq')}];
+  function setActive(id){
+    tabs.forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-target') === id); });
+  }
+  window.addEventListener('scroll', function(){
+    var y = window.scrollY + window.innerHeight * 0.42, current = 'top';
+    sections.forEach(function(s){ if (s.el && s.el.offsetTop <= y) current = s.id; });
+    setActive(current);
+  }, {passive:true});
+})();
 </script>
 </body>
 </html>
