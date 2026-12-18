@@ -1341,7 +1341,7 @@
     <string name="music_transfer_paste_hint">Playlist or album link</string>
     <string name="music_transfer_paste_placeholder">https://open.spotify.com/playlist/…</string>
     <string name="music_transfer_paste_action">Paste</string>
-    <string name="music_transfer_paste_footnote">Private playlists can't be read from a link. Spotify links expose the first 100 songs; sign in to Spotify under Integrations to move the whole playlist.</string>
+    <string name="music_transfer_paste_footnote">Private playlists can\'t be read from a link. Spotify links expose the first 100 songs; sign in to Spotify under Integrations to move the whole playlist.</string>
     <string name="music_transfer_read_playlist">Read playlist</string>
     <string name="music_transfer_entry_description">Move a playlist from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud into Apple Music.</string>
     <string name="music_transfer_description">Paste any public playlist or album link. Tracks are matched and reviewed before you choose a local playlist or a playlist in your signed-in YouTube Music account.</string>
