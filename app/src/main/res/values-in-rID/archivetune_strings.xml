@@ -255,7 +255,7 @@
     <string name="app_language">Bahasa aplikasi</string>
     <string name="open_supported_links">Buka tautan yang didukung secara default</string>
     <string name="set_first_lyrics_provider">Penyedia lirik pilihan</string>
-    <string name="audio_quality_max">Maks (beta)</string>
+    <string name="audio_quality_max">Maks</string>
     <string name="percentage_format">%d%%</string>
     <string name="import_online">Impor playlist \"m3u\"</string>
     <string name="import_csv">Impor playlist \"csv\"</string>

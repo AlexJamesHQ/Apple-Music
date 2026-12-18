@@ -383,7 +383,7 @@
     <string name="use_system_language">Use system language</string>
     <string name="open_supported_links">Open supported link by default</string>
     <string name="set_first_lyrics_provider">Preferred lyrics provider</string>
-    <string name="audio_quality_max">Max (beta)</string>
+    <string name="audio_quality_max">Max</string>
     <string name="percentage_format">%d%%</string>
     <string name="import_online">Import a \"m3u\" playlists</string>
     <string name="import_csv">Import a \"csv\" playlists</string>
@@ -472,7 +472,7 @@
         <item quantity="one">1 second</item>
         <item quantity="other">%d seconds</item>
     </plurals>
-    <string name="audio_crossfade_title">Crossfade (Beta)</string>
+    <string name="audio_crossfade_title">Crossfade</string>
     <string name="audio_crossfade_description">Overlap the next song while the current song fades out.</string>
     <string name="audio_crossfade_dialog_title">Crossfade duration</string>
     <string name="audio_crossfade_seconds">%1$s s</string>
@@ -494,7 +494,7 @@
     <string name="stream_sources_web">Web clients</string>
     <string name="stream_sources_native">Native clients</string>
     <string name="stream_sources_creator">Creator clients</string>
-    <string name="stream_sources">Stream sources (beta)</string>
+    <string name="stream_sources">Stream sources</string>
     <string name="stream_sources_description">Extra audio sources tried before YouTube Music, in order. YouTube Music always stays as the fallback.</string>
     <string name="stream_sources_fallback">YouTube Music is always available as the final fallback.</string>
     <string name="check_connection">Check connection</string>
@@ -819,7 +819,6 @@
     <string name="about_position_lrc_red">Synced lyrics provider · Word-timed TTML lyrics API</string>
     <string name="about_position_bot_contributor">Contributor</string>
     <string name="about_position_developers">Developer | Team</string>
-    <string name="about_position_beta_tester_contributor" translatable="false">Beta Tester | Contributor</string>
     <string name="about_position_yuki">dummy reze | Admin</string>
     <string name="about_position_zion_huang">Creator of InnerTune · Foundation for Metrolist, Apple Music, and other forks</string>
     <string name="about_content_desc_github">GitHub</string>
@@ -937,7 +936,7 @@
     <string name="sources_tolerance_value">±%1$d s</string>
     <string name="sources_not_connected">Not connected</string>
     <string name="sources_checking">Checking…</string>
-    <string name="settings_player_sources">Modules (Beta)</string>
+    <string name="settings_player_sources">Modules</string>
     <string name="settings_player_sources_desc">Manage audio modules, their priority and settings</string>
 
     <!-- Module settings fields -->

@@ -107,7 +107,7 @@
     <string name="app_language">Ngôn ngữ ứng dụng</string>
     <string name="open_supported_links">Mở liên kết được hỗ trợ theo mặc định</string>
     <string name="set_first_lyrics_provider">Nhà cung cấp lời bài hát ưa thích</string>
-    <string name="audio_quality_max">Tối đa (beta)</string>
+    <string name="audio_quality_max">Tối đa</string>
     <string name="percentage_format">%d%%</string>
     <string name="import_online">Nhập danh sách phát \"m3u\"</string>
     <string name="import_csv">Nhập danh sách phát \"csv\"</string>

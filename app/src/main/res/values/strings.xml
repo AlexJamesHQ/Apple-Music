@@ -1191,7 +1191,7 @@
     <string name="hide_status_bar_desc">Draw the app edge to edge without the clock and battery row</string>
     <string name="hide_navigation_bar_labels">Hide labels in navigation bar</string>
     <string name="hide_navigation_bar_labels_desc">Show icons only</string>
-    <string name="nav_bar_hide_on_scroll">Hide bar on scroll (Beta)</string>
+    <string name="nav_bar_hide_on_scroll">Hide bar on scroll</string>
     <string name="nav_bar_hide_on_scroll_desc">Hide the bar on scroll down; show it again on scroll up.</string>
     <string name="navigation_bar_dimensions">Dimensions</string>
     <string name="navigation_bar_width">Width</string>

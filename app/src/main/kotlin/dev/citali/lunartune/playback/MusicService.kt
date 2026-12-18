@@ -10061,7 +10061,13 @@ class MusicService :
         const val CROSSFADE_HANDOFF_SPLICE_SAFETY_MS = 8L
         const val CROSSFADE_HANDOFF_SPLICE_DRAIN_TIMEOUT_MS = 1_200L
         const val CROSSFADE_HANDOFF_MAX_DRIFT_MS = 12L
-        const val CROSSFADE_HANDOFF_DURATION_MS = 36L
+        /**
+         * How long the two equal-amplitude halves take to trade places. At 36 ms this was
+         * effectively a cut with a tiny ramp, and the seam was audible as a tick on every
+         * transition; the players carry the same track at this point, so a slightly longer
+         * ramp stays free of phasing as long as the sample-accurate alignment holds.
+         */
+        const val CROSSFADE_HANDOFF_DURATION_MS = 120L
         const val CROSSFADE_HANDOFF_FRAME_MS = 4L
         const val CROSSFADE_HANDOFF_POLL_MS = 4L
         const val CROSSFADE_MIN_BUFFER_BEFORE_START_MS = 5_000L

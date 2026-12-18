@@ -92,7 +92,7 @@
     <string name="app_language">App-Sprache</string>
     <string name="open_supported_links">Unterstützten Link standardmäßig öffnen</string>
     <string name="set_first_lyrics_provider">Bevorzugter Textanbieter</string>
-    <string name="audio_quality_max">Max (Beta)</string>
+    <string name="audio_quality_max">Max</string>
     <string name="percentage_format">%d%%</string>
     <string name="import_online">„m3u“-Playlist importieren</string>
     <string name="import_csv">„CSV“-Playlist importieren</string>
