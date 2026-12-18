@@ -34,6 +34,7 @@ class MusicTransferViewModel
     constructor(
         private val spotifyRepository: SpotifyLibraryRepository,
         private val appleMusicRepository: AppleMusicPlaylistRepository,
+        private val linkImporter: LinkPlaylistImporter,
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(MusicTransferUiState())
         val uiState: StateFlow<MusicTransferUiState> = _uiState.asStateFlow()
@@ -90,7 +91,7 @@ class MusicTransferViewModel
         }
 
         fun loadSpotifyPlaylist(playlistId: String) {
-            if (_uiState.value.loadingSpotifyPlaylistId != null || _uiState.value.isLoadingAppleMusic) return
+            if (_uiState.value.loadingSpotifyPlaylistId != null || _uiState.value.isLoadingLink) return
             val title = _uiState.value.spotifyPlaylists.firstOrNull { it.id == playlistId }?.name.orEmpty()
             _uiState.update { it.copy(loadingSpotifyPlaylistId = playlistId, errorMessage = null) }
             viewModelScope.launch(Dispatchers.IO) {
@@ -120,16 +121,28 @@ class MusicTransferViewModel
             }
         }
 
-        fun loadAppleMusicPlaylist(shareUrl: String) {
-            if (_uiState.value.isLoadingAppleMusic || _uiState.value.loadingSpotifyPlaylistId != null) return
-            _uiState.update { it.copy(isLoadingAppleMusic = true, errorMessage = null) }
+        fun loadAppleMusicPlaylist(shareUrl: String) = importLink(shareUrl)
+
+        /** reads whatever public link was pasted: Spotify, Apple Music, YouTube Music, Deezer or SoundCloud */
+        fun importLink(link: String) {
+            val trimmed = link.trim()
+            if (trimmed.isBlank()) {
+                _uiState.update { it.copy(errorMessage = "Paste a playlist or album link first.") }
+                return
+            }
+            if (_uiState.value.isLoadingLink || _uiState.value.loadingSpotifyPlaylistId != null) return
+            _uiState.update { it.copy(isLoadingLink = true, errorMessage = null, warningMessage = null) }
             viewModelScope.launch(Dispatchers.IO) {
                 try {
-                    val playlist = appleMusicRepository.fetchPlaylist(shareUrl)
-                    val songs = playlist.tracks.mapIndexed { index, track -> track.toTransferSong(index) }
+                    val playlist = linkImporter.fetch(trimmed, appleMusicRepository)
+                    val songs = playlist.tracks.mapIndexedNotNull { index, track -> track.toTransferSong(playlist.service, index) }
+                    if (songs.isEmpty()) {
+                        throw IllegalStateException("That ${playlist.service.label} link has no importable songs.")
+                    }
+                    _uiState.update { it.copy(warningMessage = playlist.warning) }
                     eventChannel.send(
                         MusicTransferEvent.PlaylistReady(
-                            title = playlist.title,
+                            title = playlist.title.ifBlank { "${playlist.service.label} playlist" },
                             songs = songs,
                         ),
                     )
@@ -137,10 +150,10 @@ class MusicTransferViewModel
                     throw error
                 } catch (error: Exception) {
                     _uiState.update {
-                        it.copy(errorMessage = error.message ?: "Apple Music playlist could not be loaded.")
+                        it.copy(errorMessage = error.message ?: "That link could not be read.")
                     }
                 } finally {
-                    _uiState.update { it.copy(isLoadingAppleMusic = false) }
+                    _uiState.update { it.copy(isLoadingLink = false) }
                 }
             }
         }
@@ -162,8 +175,9 @@ data class MusicTransferUiState(
     val spotifyAccountName: String = "",
     val spotifyPlaylists: List<SpotifyPlaylist> = emptyList(),
     val loadingSpotifyPlaylistId: String? = null,
-    val isLoadingAppleMusic: Boolean = false,
+    val isLoadingLink: Boolean = false,
     val errorMessage: String? = null,
+    val warningMessage: String? = null,
 )
 
 sealed interface MusicTransferEvent {
@@ -195,6 +209,32 @@ private fun SpotifyTrack.toTransferSong(index: Int): Song? {
                 thumbnailUrl = album?.images?.maxByOrNull { it.width ?: it.height ?: 0 }?.url,
             ),
         artists = artistEntities,
+    )
+}
+
+private fun LinkTrack.toTransferSong(
+    service: LinkService,
+    index: Int,
+): Song? {
+    val songTitle = title.trim().takeIf(String::isNotBlank) ?: return null
+    val prefix = "transfer_${service.name.lowercase()}"
+    val sourceId = videoId ?: "${prefix}_$index"
+    val artistNames = artists.map(String::trim).filter(String::isNotBlank).ifEmpty { listOf("Unknown artist") }
+    return Song(
+        song =
+            SongEntity(
+                id = "${prefix}_$sourceId",
+                title = songTitle,
+                duration = durationSeconds.coerceAtLeast(0),
+                thumbnailUrl = thumbnailUrl,
+            ),
+        artists =
+            artistNames.mapIndexed { artistIndex, artistName ->
+                ArtistEntity(
+                    id = "${prefix}_artist_${sourceId}_$artistIndex",
+                    name = artistName,
+                )
+            },
     )
 }
 

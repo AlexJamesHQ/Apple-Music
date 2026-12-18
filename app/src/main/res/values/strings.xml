@@ -1335,8 +1335,16 @@
     <string name="remove_all_banners">Remove all banners</string>
 
     <string name="music_transfer_title">Transfer your gems</string>
-    <string name="music_transfer_entry_description">Move a Spotify or Apple Music playlist into Apple Music.</string>
-    <string name="music_transfer_description">Bring a playlist from Spotify or Apple Music into Apple Music. Tracks are matched and reviewed before you choose a local playlist or a playlist in your signed-in YouTube Music account.</string>
+    <string name="music_transfer_link_tab">Paste a link</string>
+    <string name="music_transfer_paste_title">Paste a link</string>
+    <string name="music_transfer_paste_description">Any public playlist or album from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud.</string>
+    <string name="music_transfer_paste_hint">Playlist or album link</string>
+    <string name="music_transfer_paste_placeholder">https://open.spotify.com/playlist/…</string>
+    <string name="music_transfer_paste_action">Paste</string>
+    <string name="music_transfer_paste_footnote">Private playlists can't be read from a link. Spotify links expose the first 100 songs; sign in to Spotify under Integrations to move the whole playlist.</string>
+    <string name="music_transfer_read_playlist">Read playlist</string>
+    <string name="music_transfer_entry_description">Move a playlist from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud into Apple Music.</string>
+    <string name="music_transfer_description">Paste any public playlist or album link. Tracks are matched and reviewed before you choose a local playlist or a playlist in your signed-in YouTube Music account.</string>
     <string name="music_transfer_spotify">Spotify</string>
     <string name="music_transfer_apple_music">Apple Music</string>
     <string name="music_transfer_spotify_connect_description">Connect your Spotify account to browse its playlists.</string>
