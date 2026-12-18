@@ -1001,6 +1001,13 @@ val GitHubTranslationContributorsLastCheckedAtKey = longPreferencesKey("github_t
 val GitHubReleasesEtagKey = stringPreferencesKey("github_releases_etag_v2")
 val GitHubReleasesJsonKey = stringPreferencesKey("github_releases_json_v2")
 
+/**
+ * Which shape of cached release list is in the store. Bumped when the repository changes
+ * identity, so a cache written before the change (with releases that no longer exist, and
+ * compare links to the old name) is thrown away instead of being shown to the user.
+ */
+val GitHubReleasesCacheVersionKey = intPreferencesKey("github_releases_cache_version")
+
 val GitHubReleasesLastCheckedAtKey = longPreferencesKey("github_releases_last_checked_at_v2")
 val GitHubReleasesFingerprintKey = stringPreferencesKey("github_releases_fingerprint_v2")
 

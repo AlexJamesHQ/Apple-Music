@@ -22,6 +22,7 @@ import dev.citali.lunartune.constants.CanaryReleasesEtagKey
 import dev.citali.lunartune.constants.CanaryReleasesFingerprintKey
 import dev.citali.lunartune.constants.CanaryReleasesJsonKey
 import dev.citali.lunartune.constants.CanaryReleasesLastCheckedAtKey
+import dev.citali.lunartune.constants.GitHubReleasesCacheVersionKey
 import dev.citali.lunartune.constants.GitHubReleasesEtagKey
 import dev.citali.lunartune.constants.GitHubReleasesFingerprintKey
 import dev.citali.lunartune.constants.GitHubReleasesJsonKey
@@ -57,6 +58,13 @@ object Updater {
     private const val ArtifactBaseName = "Apple-Music"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
+
+    /**
+     * Version of the cached release list. Bumped when the repository moved to its new name, so
+     * every install drops the list it cached before the move - which still had the deleted
+     * releases on it and pointed its compare links at the old address.
+     */
+    private const val ReleasesCacheVersion = 2
     /**
      * The one repository this build ships from. Nothing else may offer an update.
      * Keep in sync with [dev.citali.lunartune.about.Owner.RepositoryUrl].
@@ -853,8 +861,15 @@ object Updater {
 
         return runCatchingCancellable {
             val now = System.currentTimeMillis()
-            val cachedJson = App.instance.dataStore.getAsync(GitHubReleasesJsonKey)
-            val cachedEtag = App.instance.dataStore.getAsync(GitHubReleasesEtagKey)
+            // A cache written by an older build can list releases that have since been deleted
+            // and compare links to a name the repository no longer has. When the stored version
+            // is not the current one, the cache is treated as absent and refetched.
+            val cacheIsCurrent =
+                App.instance.dataStore.getAsync(GitHubReleasesCacheVersionKey, 0) == ReleasesCacheVersion
+            val cachedJson =
+                if (cacheIsCurrent) App.instance.dataStore.getAsync(GitHubReleasesJsonKey) else null
+            val cachedEtag =
+                if (cacheIsCurrent) App.instance.dataStore.getAsync(GitHubReleasesEtagKey) else null
             val lastCheckedAt = App.instance.dataStore.getAsync(GitHubReleasesLastCheckedAtKey, 0L)
             val cachedFingerprint = App.instance.dataStore.getAsync(GitHubReleasesFingerprintKey)
 
@@ -920,6 +935,7 @@ object Updater {
                             settings[GitHubReleasesJsonKey] = networkBody
                             settings[GitHubReleasesFingerprintKey] = newFingerprint
                         }
+                        settings[GitHubReleasesCacheVersionKey] = ReleasesCacheVersion
                     }
                     lastCheckTime = now
                     releases
