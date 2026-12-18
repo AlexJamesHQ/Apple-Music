@@ -55,9 +55,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-/** Height the search field adds below its 64dp slot: 8dp padding above and below, 56dp field. */
-private val SearchFieldHeightAllowance = 12.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -94,6 +91,9 @@ import dev.citali.lunartune.ui.menu.YouTubePlaylistMenu
 import dev.citali.lunartune.ui.menu.YouTubeSongMenu
 import dev.citali.lunartune.viewmodels.OnlineSearchSort
 import dev.citali.lunartune.viewmodels.OnlineSearchViewModel
+
+/** Height the search field adds below its 64dp slot: 8dp padding above and below, 56dp field. */
+private val SearchFieldHeightAllowance = 12.dp
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
