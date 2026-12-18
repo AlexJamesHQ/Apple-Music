@@ -235,7 +235,12 @@ class ScrobbleManager(
         }
     }
 
-    private suspend fun sendScrobble(item: PendingScrobble): Boolean =
+    private suspend fun sendScrobble(item: PendingScrobble): Boolean {
+        if (LastFM.sessionKey.isNullOrBlank()) return false
+        return sendScrobbleRequest(item)
+    }
+
+    private suspend fun sendScrobbleRequest(item: PendingScrobble): Boolean =
         LastFM
             .scrobble(
                 artist = item.artist,
@@ -251,6 +256,7 @@ class ScrobbleManager(
             }.isSuccess
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
+        if (LastFM.sessionKey.isNullOrBlank()) return
         scope.launch {
             LastFM
                 .updateNowPlaying(

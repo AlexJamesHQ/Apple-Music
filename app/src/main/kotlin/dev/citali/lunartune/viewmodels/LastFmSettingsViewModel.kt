@@ -78,7 +78,7 @@ data class LastFmSettingsUiModel(
         get() = endpointValid
 
     val canEnableScrobbling: Boolean
-        get() = isLoggedIn && endpointValid
+        get() = endpointValid
 
     val credentialsMissing: Boolean
         get() = !serviceConfigured

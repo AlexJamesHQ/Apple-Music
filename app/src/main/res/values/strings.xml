@@ -784,6 +784,7 @@
     <string name="lastfm_login_required_hint">Log in to change these options.</string>
     <string name="lastfm_credentials_required_hint">No API key yet — add one to be able to log in.</string>
     <string name="lastfm_credentials_missing_warning">No Last.fm API key in this build. Add your own in API credentials, otherwise scrobbles will be rejected.</string>
+    <string name="lastfm_api_key_create">Create a free Last.fm API key</string>
     <string name="lastfm_api_key_override">API key</string>
     <string name="lastfm_secret_override">Shared secret</string>
     <string name="lastfm_endpoint_invalid">Enter a valid HTTP or HTTPS endpoint.</string>

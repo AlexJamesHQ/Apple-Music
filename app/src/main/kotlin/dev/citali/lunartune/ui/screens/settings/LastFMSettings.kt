@@ -45,6 +45,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
@@ -602,6 +603,16 @@ private fun LastFmServiceEditorDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     InfoLabel(text = stringResource(R.string.lastfm_api_credentials_hint))
+                    val uriHandler = LocalUriHandler.current
+                    TextButton(
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://www.last.fm/api/account/create") }
+                        },
+                        enabled = !editor.isSaving,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(R.string.lastfm_api_key_create))
+                    }
                 }
 
                 editor.errorMessageResId?.let { messageResId ->
