@@ -690,14 +690,6 @@ object ComposeToImage {
         scale: Float = 1f,
     ) {
         val baseSize = minOf(canvasWidth, canvasHeight).toFloat()
-        val logoSize = (baseSize * 0.055f * scale).toInt().coerceAtLeast(1)
-        // The mark is taller than it is wide, so it is fitted by height inside a
-        // square box and the box's spare width becomes a gap before the name.
-        val markInkWidth = logoSize * MarkInkWidthRatio
-
-        val brand =
-            context.getDrawable(R.drawable.apple_logo)?.toBitmap(logoSize, logoSize)
-                ?: context.getDrawable(R.drawable.small_icon)?.toBitmap(logoSize, logoSize)
 
         val appName = context.getString(R.string.app_name)
         val appNamePaint =
@@ -709,8 +701,17 @@ object ComposeToImage {
                 letterSpacing = 0.02f
             }
 
+        // The mark is set to the name, not the other way round: it is sized from the cap
+        // height of the words beside it and centred on them, so the two read as one lockup.
+        // It used to be a fixed 5.5% of the canvas and stretched into a square box, which left
+        // it both too big and slightly wide next to "Apple Music".
+        val capHeight = appNamePaint.textSize * CapHeightRatio
+        val markHeight = capHeight * MarkHeightVsCapHeight
+        val markWidth = markHeight * MarkInkWidthRatio
+        val baselineY = bottomPadding
+        val logoTop = baselineY - capHeight / 2f - markHeight / 2f
         val logoLeft = padding
-        val logoTop = bottomPadding - logoSize
+
         val bitmapPaint =
             Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
                 if (logoColor != null) {
@@ -718,28 +719,29 @@ object ComposeToImage {
                 }
             }
 
+        // Rendered at its own aspect: the viewport is 814x1000 and the glyph fills it, so a
+        // square bitmap would have widened it as well as enlarged it.
+        val brand =
+            context.getDrawable(R.drawable.apple_logo)?.toBitmap(
+                markWidth.toInt().coerceAtLeast(1),
+                markHeight.toInt().coerceAtLeast(1),
+            )
+                ?: context.getDrawable(R.drawable.small_icon)?.toBitmap(
+                    markHeight.toInt().coerceAtLeast(1),
+                    markHeight.toInt().coerceAtLeast(1),
+                )
+
         brand?.let { source ->
-            // The mark is drawn as-is now. It used to be clipped to a circle
-            // because the brand drawable was a round app icon; the mark is a
-            // rectangular glyph, so a circular clip would shear its corners.
             canvas.drawBitmap(
                 source,
                 null,
-                RectF(
-                    logoLeft - (logoSize - markInkWidth) / 2f,
-                    logoTop,
-                    logoLeft - (logoSize - markInkWidth) / 2f + logoSize,
-                    logoTop + logoSize,
-                ),
+                RectF(logoLeft, logoTop, logoLeft + markWidth, logoTop + markHeight),
                 bitmapPaint,
             )
         }
 
-        // Advance from the ink, not from the box: the drawable carries transparent
-        // margins either side, so using logoSize pushed the name too far right.
-        val textX = padding + markInkWidth + logoSize * 0.30f
-        val textY = logoTop + logoSize / 2f + appNamePaint.textSize * 0.3f
-        canvas.drawText(appName, textX, textY, appNamePaint)
+        val textX = logoLeft + markWidth + markHeight * MarkGapVsHeight
+        canvas.drawText(appName, textX, baselineY, appNamePaint)
     }
 
     /**
@@ -748,6 +750,15 @@ object ComposeToImage {
      * actually covers: the Apple mark's viewport is 814x1000.
      */
     private const val MarkInkWidthRatio = 814f / 1000f
+
+    /** Cap height of the name, as a fraction of its text size. */
+    private const val CapHeightRatio = 0.72f
+
+    /** How tall the mark stands against those caps - a shade taller, never double. */
+    private const val MarkHeightVsCapHeight = 1.34f
+
+    /** Gap between the mark and the name, measured against the mark's own height. */
+    private const val MarkGapVsHeight = 0.34f
 
     /** Story/portrait card geometry: 9:16 and nothing else. */
     private const val PlayerCardWidth = 1080
