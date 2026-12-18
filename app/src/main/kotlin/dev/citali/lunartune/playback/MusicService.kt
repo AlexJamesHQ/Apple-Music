@@ -10064,7 +10064,7 @@ class MusicService :
         const val STALL_RECOVERY_RETRY_TIMEOUT_MS = 45_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
-        const val MODULE_RESOLUTION_TIMEOUT_MS = 12_000L
+        const val MODULE_RESOLUTION_TIMEOUT_MS = 3_000L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L

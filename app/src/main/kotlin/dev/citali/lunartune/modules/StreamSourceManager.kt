@@ -20,9 +20,14 @@ import dev.citali.lunartune.constants.StreamSourceOrderKey
 import dev.citali.lunartune.modules.addon.AddonStore
 import dev.citali.lunartune.utils.PreferenceStore
 import dev.citali.lunartune.utils.dataStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -163,19 +168,69 @@ object StreamSourceManager {
     }
 
     /**
-     * Try every active module in priority order. Returns the first stream found,
-     * or null when no module can serve the track (caller falls back to YouTube).
+     * Ask every active module at once and take the best answer that arrives in time.
+     *
+     * The modules used to be asked one after another, and each one costs a search plus a
+     * request for the stream itself, so a song waited for the whole chain before YouTube Music
+     * was even tried. They do not depend on each other, so they run together now: the caller
+     * gets a stream as soon as the highest-priority module has one, and never later than
+     * [MODULE_BUDGET_MS], after which the song simply plays from YouTube Music.
+     *
+     * Returns null when no module can serve the track.
      */
     suspend fun resolve(track: TrackQuery, mediaId: String? = null): SourceStream? {
         TrackMatcher.toleranceSeconds =
             (PreferenceStore.get(ModuleMatchToleranceKey) ?: DEFAULT_MATCH_TOLERANCE_SECONDS).toFloat()
-        for (module in activeModules()) {
-            val result = runCatching {
-                module.resolve(track, picksFor(module.info.id))
-            }.onFailure { e ->
-                Timber.tag("StreamSource").w(e, "Module %s failed to resolve", module.info.id)
-            }.getOrNull() ?: continue
-            when (result) {
+        val modules = activeModules()
+        if (modules.isEmpty()) return null
+
+        val priority = modules.withIndex().associate { (index, module) -> module to index }
+        val completions = Channel<Pair<SourceModule, ResolveResult?>>(Channel.UNLIMITED)
+        val jobs =
+            modules.map { module ->
+                // lives in its own scope so a module that is still waiting cannot hold the song:
+                // when the budget runs out the caller leaves and the answer is simply dropped,
+                // while whatever the module learned stays in its own cache for the next play
+                backgroundScope.launch {
+                    val result =
+                        runCatching { module.resolve(track, picksFor(module.info.id)) }
+                            .onFailure { e ->
+                                Timber.tag("StreamSource").w(e, "Module %s failed to resolve", module.info.id)
+                            }.getOrNull()
+                    completions.send(module to result)
+                }
+            }
+
+        val results = HashMap<SourceModule, ResolveResult?>()
+        val startedAt = System.currentTimeMillis()
+        var graceEndsAt = 0L
+        try {
+            while (results.size < modules.size) {
+                val now = System.currentTimeMillis()
+                val budgetEnd = startedAt + MODULE_BUDGET_MS
+                val waitUntil = if (graceEndsAt > 0L) minOf(budgetEnd, graceEndsAt) else budgetEnd
+                val remaining = waitUntil - now
+                if (remaining <= 0L) break
+                val completion = withTimeoutOrNull(remaining) { completions.receive() } ?: break
+                results[completion.first] = completion.second
+                if (completion.second is ResolveResult.Found && graceEndsAt == 0L) {
+                    val answeredAt = priority[completion.first] ?: Int.MAX_VALUE
+                    val aboveStillRunning =
+                        modules.any {
+                            (priority[it] ?: Int.MAX_VALUE) < answeredAt && !results.containsKey(it)
+                        }
+                    if (!aboveStillRunning) break
+                    // a module the user ranked higher is a moment away: give it that moment, no more
+                    graceEndsAt = now + PRIORITY_GRACE_MS
+                }
+            }
+        } finally {
+            completions.close()
+            jobs.forEach { job -> if (!job.isCompleted) job.cancel() }
+        }
+
+        for (module in modules) {
+            when (val result = results[module]) {
                 is ResolveResult.Found -> {
                     val stream = result.stream
                     // media id and the service's own id side by side, so a log line can be
@@ -197,6 +252,7 @@ object StreamSourceManager {
                 is ResolveResult.Unavailable -> Timber.tag("StreamSource").d(
                     "Module %s unavailable: %s", module.info.id, result.reason,
                 )
+                null -> Timber.tag("StreamSource").d("Module %s did not answer in time", module.info.id)
             }
         }
         return null
@@ -299,6 +355,15 @@ object StreamSourceManager {
         override val folder: File
             get() = File(context.cacheDir, "modules/$moduleId").apply { mkdirs() }
     }
+
+    /** module calls run here so the song never waits on one that is still waiting itself */
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** the longest a song waits for any module before YouTube Music takes over */
+    private const val MODULE_BUDGET_MS = 2_400L
+
+    /** how long a higher-priority module may take to overtake an answer that already arrived */
+    private const val PRIORITY_GRACE_MS = 300L
 
     /** how soon a failed call has to have failed to be worth retrying at once */
     private const val TransientRetryWindowMs = 1_500L

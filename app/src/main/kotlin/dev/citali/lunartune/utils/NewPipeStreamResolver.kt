@@ -66,7 +66,13 @@ internal object NewPipeStreamResolver {
                 val extractor =
                     ServiceList.YouTube.getStreamExtractor("https://www.youtube.com/watch?v=$videoId")
                 extractor.fetchPage()
-                val stream = selectAudioStream(extractor.audioStreams, audioQuality, videoId)
+                val stream =
+                    selectAudioStream(
+                        progressive = extractor.audioStreams,
+                        adaptive = extractor.audioOnlyStreams,
+                        audioQuality = audioQuality,
+                        videoId = videoId,
+                    )
                 val streamUrl =
                     stream.url?.takeIf { it.isNotBlank() }
                         ?: throw IllegalStateException("NewPipe returned an empty stream URL for $videoId")
@@ -100,21 +106,29 @@ internal object NewPipeStreamResolver {
         }
 
     private fun selectAudioStream(
-        streams: List<AudioStream>,
+        progressive: List<AudioStream>,
+        adaptive: List<AudioStream>,
         audioQuality: AudioQuality,
         videoId: String,
     ): AudioStream {
-        val progressive =
+        // Music uploads usually carry no muxed audio track at all: the audio exists only as a
+        // separate DASH track. That track is still one file behind one plain HTTP URL, so it
+        // plays exactly like a progressive one - refusing it is what made stall recovery fail
+        // with "no progressive audio streams" and left the song buffering.
+        val playable = { streams: List<AudioStream> ->
             streams.filter {
                 it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.url.isNullOrBlank()
             }
-        if (progressive.isEmpty()) {
-            throw IllegalStateException("NewPipe returned no progressive audio streams for $videoId")
         }
-        val pool = progressive.filter { it.averageBitrate > 0 }.ifEmpty { progressive }
+        val fromProgressive = playable(progressive)
+        val muxed = fromProgressive.ifEmpty { playable(adaptive) }
+        if (muxed.isEmpty()) {
+            throw IllegalStateException("NewPipe returned no playable audio streams for $videoId")
+        }
+        val pool = muxed.filter { it.averageBitrate > 0 }.ifEmpty { muxed }
         return when (audioQuality) {
-            AudioQuality.LOW -> pool.minByOrNull { it.averageBitrate } ?: progressive.first()
-            else -> pool.maxByOrNull { it.averageBitrate } ?: progressive.first()
+            AudioQuality.LOW -> pool.minByOrNull { it.averageBitrate } ?: muxed.first()
+            else -> pool.maxByOrNull { it.averageBitrate } ?: muxed.first()
         }
     }
 

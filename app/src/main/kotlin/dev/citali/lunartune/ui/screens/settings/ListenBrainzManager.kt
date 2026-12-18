@@ -92,7 +92,10 @@ object ListenBrainzManager {
             try {
                 val listenedAt = System.currentTimeMillis() / 1000L
                 val duration = song.song.duration
-                val durationMs = (duration * 1000).toLong()
+                // ListenBrainz rejects the whole submission when the length is zero, which is
+                // what a station or a row without a duration would send; leave the field out
+                // instead of sending a number the server will refuse.
+                val durationPart = duration.takeIf { it > 0 }?.let { "\"duration_ms\":${it * 1000}," }.orEmpty()
                 val artistNames =
                     song.artists
                         .map { artist -> extractArtistName(artist) }
@@ -103,7 +106,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     song.title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"position_ms\":$positionMs,\"submission_client\":\"Apple-Music\"}}}"
+                )}\",${releasePart}\"additional_info\":{$durationPart\"position_ms\":$positionMs,\"submission_client\":\"Apple-Music\"}}}"
                 val listensJson = "[$trackMetadata]"
                 val bodyJson = "{\"listen_type\":\"playing_now\",\"payload\":$listensJson}"
                 Timber.tag(logTag).d("submitPlayingNow JSON: %s", bodyJson)
@@ -154,7 +157,10 @@ object ListenBrainzManager {
             try {
                 val listenedAt = endMs / 1000L
                 val duration = song.song.duration
-                val durationMs = (duration * 1000).toLong()
+                // ListenBrainz rejects the whole submission when the length is zero, which is
+                // what a station or a row without a duration would send; leave the field out
+                // instead of sending a number the server will refuse.
+                val durationPart = duration.takeIf { it > 0 }?.let { "\"duration_ms\":${it * 1000}," }.orEmpty()
                 val artistNames =
                     song.artists
                         .map { artist -> extractArtistName(artist) }
@@ -171,7 +177,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     song.title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"Apple-Music\"}}}"
+                )}\",${releasePart}\"additional_info\":{$durationPart\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"Apple-Music\"}}}"
                 val listensJson = "[$trackMetadataSingle]"
                 val bodyJson = "{\"listen_type\":\"single\",\"payload\":$listensJson}"
                 Timber.tag(logTag).d("submitFinished JSON: %s", bodyJson)
