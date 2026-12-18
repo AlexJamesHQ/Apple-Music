@@ -1,7 +1,7 @@
 name: Build APKs
 
-# Push to main  -> builds every variant, publishes a rolling "nightly" pre-release
-# Push a v* tag -> builds every variant, publishes a stable GitHub release
+# Push to main  -> builds, no release: the releases are the stable tags only
+# Push a v* tag -> builds and publishes the stable GitHub release
 # Manual run    -> builds only; tick "publish" to release as well
 on:
   workflow_dispatch:
@@ -150,7 +150,10 @@ jobs:
             echo "mode=stable" >> "$GITHUB_OUTPUT"
             echo "tag=$GH_REF_NAME" >> "$GITHUB_OUTPUT"
             echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif [ "$GH_EVENT" = "push" ] || [ "${DO_PUBLISH:-false}" = "true" ]; then
+          elif [ "${DO_PUBLISH:-false}" = "true" ]; then
+            # A branch push builds and stops. Only a version tag (or a manual run with
+            # publish ticked) puts an APK on the releases page, so there is no rolling
+            # nightly pre-release to keep tidy.
             echo "mode=nightly" >> "$GITHUB_OUTPUT"
             echo "tag=nightly" >> "$GITHUB_OUTPUT"
             echo "publish=true" >> "$GITHUB_OUTPUT"
