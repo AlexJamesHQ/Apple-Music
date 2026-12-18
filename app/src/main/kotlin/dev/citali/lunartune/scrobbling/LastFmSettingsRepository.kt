@@ -107,18 +107,19 @@ data class LastFmServiceConfig(
                     LastFmProvider.CUSTOM -> normalizedCustomEndpoint ?: LastFM.DEFAULT_API_ENDPOINT
                 }
             val endpointValid = provider != LastFmProvider.CUSTOM || normalizedCustomEndpoint != null
+            // A credential the user typed always wins, Last.fm included: builds that ship without
+            // LASTFM_API_KEY/LASTFM_SECRET would otherwise never be able to authenticate, because
+            // Last.fm has no "any key works" mode.
             val apiKey =
                 when (provider) {
-                    LastFmProvider.LASTFM -> defaultApiKey
-
+                    LastFmProvider.LASTFM -> apiKeyOverride.ifBlank { defaultApiKey }
                     LastFmProvider.LIBREFM,
                     LastFmProvider.CUSTOM,
                     -> apiKeyOverride.ifBlank { LastFM.FALLBACK_COMPAT_API_KEY }
                 }
             val secret =
                 when (provider) {
-                    LastFmProvider.LASTFM -> defaultSecret
-
+                    LastFmProvider.LASTFM -> secretOverride.ifBlank { defaultSecret }
                     LastFmProvider.LIBREFM,
                     LastFmProvider.CUSTOM,
                     -> secretOverride.ifBlank { LastFM.FALLBACK_COMPAT_SECRET }
@@ -173,6 +174,8 @@ class LastFmSettingsRepository
         suspend fun logout() {
             context.dataStore.edit { preferences ->
                 clearSession(preferences)
+                preferences[EnableLastFMScrobblingKey] = false
+                preferences[LastFMUseNowPlaying] = false
             }
             LastFM.sessionKey = null
         }

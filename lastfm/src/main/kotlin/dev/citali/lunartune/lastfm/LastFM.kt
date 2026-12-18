@@ -29,8 +29,8 @@ import java.security.MessageDigest
 object LastFM {
     const val DEFAULT_API_ENDPOINT = "https://ws.audioscrobbler.com/2.0/"
     const val LIBREFM_API_ENDPOINT = "https://libre.fm/2.0/"
-    const val FALLBACK_COMPAT_API_KEY = "lunartune"
-    const val FALLBACK_COMPAT_SECRET = "lunartune"
+    const val FALLBACK_COMPAT_API_KEY = "applemusic"
+    const val FALLBACK_COMPAT_SECRET = "applemusic"
 
     data class RuntimeConfig(
         val endpoint: String,
@@ -84,7 +84,7 @@ object LastFM {
         extra: Map<String, String> = emptyMap(),
         format: String = "json",
     ) {
-        headers.append(HttpHeaders.UserAgent, "Apple-Music (https://github.com/rukamori/ArchiveTune)")
+        headers.append(HttpHeaders.UserAgent, "Apple-Music (https://github.com/AlexJamesHQ/Apple-Music)")
         val paramsForSig =
             mutableMapOf(
                 "method" to method,

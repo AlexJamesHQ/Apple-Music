@@ -297,10 +297,11 @@ private fun LastFmSettingsSuccess(
             PreferenceEntry(
                 title = { Text(stringResource(R.string.lastfm_api_credentials)) },
                 description =
-                    if (model.apiKeyOverride.isBlank() && model.secretOverride.isBlank()) {
-                        stringResource(R.string.lastfm_api_credentials_default)
-                    } else {
-                        stringResource(R.string.lastfm_api_credentials_custom)
+                    when {
+                        !model.serviceConfigured -> stringResource(R.string.lastfm_api_credentials_missing)
+                        model.apiKeyOverride.isBlank() && model.secretOverride.isBlank() ->
+                            stringResource(R.string.lastfm_api_credentials_default)
+                        else -> stringResource(R.string.lastfm_api_credentials_custom)
                     },
                 icon = { Icon(painterResource(R.drawable.token), null) },
                 onClick = onOpenServiceEditor,
@@ -317,17 +318,30 @@ private fun LastFmSettingsSuccess(
                         modifier = Modifier.alpha(if (model.isLoggedIn) 1f else 0.5f),
                     )
                 },
-                description = null,
+                description =
+                    if (model.serviceConfigured) {
+                        null
+                    } else {
+                        stringResource(R.string.lastfm_credentials_required_hint)
+                    },
                 icon = { Icon(painterResource(R.drawable.token), null) },
                 trailingContent = {
                     if (model.isLoggedIn) {
                         OutlinedButton(onClick = onLogout, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.action_logout))
                         }
+                    } else if (!model.canLogin) {
+                        // Without an API key Last.fm cannot authenticate at all, so send the user
+                        // straight to the credential editor instead of a dead login button.
+                        OutlinedButton(
+                            onClick = onOpenServiceEditor,
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
+                            Text(stringResource(R.string.lastfm_api_credentials))
+                        }
                     } else {
                         OutlinedButton(
                             onClick = onOpenLoginDialog,
-                            enabled = model.canLogin,
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(R.string.action_login))
@@ -339,10 +353,16 @@ private fun LastFmSettingsSuccess(
     }
 
     PreferenceGroup(title = stringResource(R.string.options)) {
+        if (!model.canEnableScrobbling) {
+            item {
+                InfoLabel(text = stringResource(R.string.lastfm_login_required_hint))
+            }
+        }
+
         item {
             SwitchPreference(
                 title = { Text(stringResource(R.string.enable_scrobbling)) },
-                checked = model.scrobblingEnabled,
+                checked = model.scrobblingEnabled && model.canEnableScrobbling,
                 onCheckedChange = onScrobblingChange,
                 isEnabled = model.canEnableScrobbling,
             )
@@ -351,7 +371,7 @@ private fun LastFmSettingsSuccess(
         item {
             SwitchPreference(
                 title = { Text(stringResource(R.string.lastfm_now_playing)) },
-                checked = model.nowPlayingEnabled,
+                checked = model.nowPlayingEnabled && model.canEnableScrobbling && model.scrobblingEnabled,
                 onCheckedChange = onNowPlayingChange,
                 isEnabled = model.canEnableScrobbling && model.scrobblingEnabled,
             )
@@ -361,7 +381,7 @@ private fun LastFmSettingsSuccess(
             SwitchPreference(
                 title = { Text(stringResource(R.string.lastfm_scrobble_backup)) },
                 description = stringResource(R.string.lastfm_scrobble_backup_desc),
-                checked = backupEnabled,
+                checked = backupEnabled && model.canEnableScrobbling && model.scrobblingEnabled,
                 onCheckedChange = onBackupEnabledChange,
                 isEnabled = model.canEnableScrobbling && model.scrobblingEnabled,
             )
