@@ -1548,7 +1548,7 @@ private fun sliderStyleLabel(sliderStyle: SliderStyle): String =
 @Composable
 private fun AppIconRowMark() {
     Icon(
-        painter = painterResource(R.drawable.lunartune_mark_tintable),
+        painter = painterResource(R.drawable.apple_music_mark_tintable),
         contentDescription = null,
         modifier = Modifier.size(24.dp),
     )

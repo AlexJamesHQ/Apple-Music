@@ -410,7 +410,7 @@ internal fun RecapArtwork(
         // one silhouette; `Image` keeps the art and takes the alpha through a
         // colour filter instead.
         Image(
-            painter = painterResource(R.drawable.lunartune_mark),
+            painter = painterResource(R.drawable.apple_music_mark),
             contentDescription = null,
             colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.5f)),
             contentScale = ContentScale.Fit,

@@ -365,7 +365,7 @@ fun LyricsImageCard(
                         // last place left that still drew it. Set the name in the
                         // card's own font instead, at the size that matches the mark.
                         Image(
-                            painter = painterResource(id = R.drawable.lunartune_mark_tintable),
+                            painter = painterResource(id = R.drawable.apple_music_mark_tintable),
                             contentDescription = null,
                             modifier = Modifier.height(17.dp).aspectRatio(MarkAspect),
                             colorFilter = ColorFilter.tint(colors.secondary),
