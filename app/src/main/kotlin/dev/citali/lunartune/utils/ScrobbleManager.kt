@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import dev.citali.lunartune.lastfm.LastFM
 import dev.citali.lunartune.lastfm.LegacyScrobbler
@@ -41,6 +42,7 @@ class ScrobbleManager(
     private var backupEnabled = false
 
     private var scrobbleJob: Job? = null
+    private var retryJob: Job? = null
     private var scrobbleRemainingMillis: Long = 0L
     private var scrobbleTimerStartedAt: Long = 0L
     private var songStartedAt: Long = 0L
@@ -49,6 +51,8 @@ class ScrobbleManager(
 
     fun destroy() {
         scrobbleJob?.cancel()
+        retryJob?.cancel()
+        retryJob = null
         unregisterNetworkCallback()
         scrobbleRemainingMillis = 0L
         scrobbleTimerStartedAt = 0L
@@ -66,14 +70,33 @@ class ScrobbleManager(
             backupEnabled = enabled
             if (enabled) {
                 registerNetworkCallback()
+                startQueueRetryLoop()
                 scope.launch { flushPending() }
             } else {
                 unregisterNetworkCallback()
+                retryJob?.cancel()
+                retryJob = null
                 // Drain anything already queued so turning the switch off never
                 // silently discards offline plays.
                 scope.launch { flushPending() }
             }
         }
+    }
+
+    /**
+     * A network callback only fires when connectivity changes, so a queue that failed while the
+     * device was already online would otherwise sit there forever. This retries every few
+     * minutes for as long as the queue has something in it.
+     */
+    private fun startQueueRetryLoop() {
+        if (retryJob?.isActive == true) return
+        retryJob =
+            scope.launch {
+                while (isActive) {
+                    delay(QUEUE_RETRY_INTERVAL_MS)
+                    runCatching { flushPending() }
+                }
+            }
     }
 
     private fun registerNetworkCallback() {
@@ -218,6 +241,7 @@ class ScrobbleManager(
     /** Sends every queued scrobble that is still valid, keeping the ones that failed. */
     suspend fun flushPending() {
         if (!isInternetAvailable(context)) return
+        publishQueueState()
         backupStore.edit { pending ->
             if (pending.isEmpty()) return@edit
             val earliest = System.currentTimeMillis() / 1000 - MAX_SCROBBLE_AGE_SECONDS
@@ -234,6 +258,13 @@ class ScrobbleManager(
             pending.addAll(keep)
             Unit
         }
+        publishQueueState()
+    }
+
+    /** Keeps the header's red dot honest: plays still waiting means something is broken. */
+    private suspend fun publishQueueState() {
+        val waiting = runCatching { backupStore.pendingCount() }.getOrDefault(0)
+        HeaderStatus.setScrobblesStuck(waiting > 0)
     }
 
     private suspend fun sendScrobble(item: PendingScrobble): Boolean {
@@ -325,6 +356,7 @@ class ScrobbleManager(
 
     private companion object {
         const val MAX_PENDING_SCROBBLES = 300
+        const val QUEUE_RETRY_INTERVAL_MS = 180_000L
         const val MAX_SCROBBLE_AGE_SECONDS = 14L * 24L * 60L * 60L
     }
 }

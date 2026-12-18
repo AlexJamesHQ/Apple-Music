@@ -3731,6 +3731,7 @@ private fun AccountAvatarButton(
     val playerConnection = LocalPlayerConnection.current
     val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value ?: false
     val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
+    val scrobblesStuck by dev.citali.lunartune.utils.HeaderStatus.scrobblesStuck.collectAsStateWithLifecycle()
 
     // The stamp leads: when the header comes up the connection ring holds this spot for a
     // full 30 seconds, then the avatar gets its 30 seconds, and the two take turns. Updates
@@ -3789,6 +3790,7 @@ private fun AccountAvatarButton(
                         hasError = headerError != null,
                         bluetoothAudio = bluetoothAudioConnected,
                         isPlaying = isPlaying,
+                        scrobblesStuck = scrobblesStuck,
                         size = 42.dp,
                     )
                 } else {

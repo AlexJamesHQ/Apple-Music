@@ -71,6 +71,7 @@ private const val StatusPollIntervalMs = 60_000L
 /** iOS status-bar palette, so the dots read like the system ones. */
 private val IosGreen = Color(0xFF34C759)
 private val IosRed = Color(0xFFFF3B30)
+private val IosOrange = Color(0xFFFF9F0A)
 private val IosBlue = Color(0xFF0A84FF)
 private val IosAmber = Color(0xFFFF9F0A)
 
@@ -252,6 +253,7 @@ fun ConnectionStatusRing(
     hasError: Boolean,
     bluetoothAudio: Boolean = false,
     isPlaying: Boolean = false,
+    scrobblesStuck: Boolean = false,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
 ) {
@@ -271,7 +273,7 @@ fun ConnectionStatusRing(
     val reveal = remember { Animatable(0f) }
     // Slow enough to be watched: the band takes about a second and a half to make its two
     // passes, and the colours settle in the half-second after that.
-    LaunchedEffect(kind, updateAvailable, hasError, bluetoothAudio, isPlaying) {
+    LaunchedEffect(kind, updateAvailable, hasError, bluetoothAudio, isPlaying, scrobblesStuck) {
         reveal.snapTo(0f)
         reveal.animateTo(
             targetValue = 1f,
@@ -291,8 +293,8 @@ fun ConnectionStatusRing(
     //   1. the network - green online, red offline;
     //   2. the sound - violet while Bluetooth carries it, green while a song is playing out of
     //      the phone, red when nothing is playing any more;
-    //   3. the app - blue when an update is waiting, red when something has gone wrong, and
-    //      white when there is nothing to report.
+    //   3. the app - red when plays are queued but cannot be sent, orange when anything else
+    //      has broken, blue when an update is waiting, and white when there is nothing to report.
     val connectionDot = if (online) IosGreen else IosRed
     val audioDot =
         when {
@@ -300,9 +302,15 @@ fun ConnectionStatusRing(
             isPlaying -> IosGreen
             else -> IosRed
         }
+    // One colour per kind of trouble, so the third dot alone says what is wrong:
+    //   red    - plays are queued but cannot be sent (scrobbling, credentials, session)
+    //   orange - something else broke (update check, service, storage)
+    //   blue   - an update is waiting, which is news rather than a fault
+    //   white  - nothing to report
     val healthDot =
         when {
-            hasError -> IosRed
+            scrobblesStuck -> IosRed
+            hasError -> IosOrange
             updateAvailable -> IosBlue
             else -> null
         }

@@ -30,6 +30,18 @@ object HeaderStatus {
     /** The message currently being shown, or null when everything is fine. */
     val error = _error.asStateFlow()
 
+    private val _scrobblesStuck = MutableStateFlow(false)
+
+    /**
+     * True while plays are sitting in the offline queue and cannot be sent - a scrobbling,
+     * session or credential fault rather than a momentary error, so it stays until it clears.
+     */
+    val scrobblesStuck = _scrobblesStuck.asStateFlow()
+
+    fun setScrobblesStuck(stuck: Boolean) {
+        _scrobblesStuck.value = stuck
+    }
+
     fun reportError(message: String) {
         _error.value = message
         clearJob?.cancel()
