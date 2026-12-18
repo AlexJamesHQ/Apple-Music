@@ -54,7 +54,7 @@ private data class ReleasesNetworkResult(
 )
 
 object Updater {
-    private const val ArtifactBaseName = "AppleMusic"
+    private const val ArtifactBaseName = "Apple-Music"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
     /**
@@ -95,9 +95,8 @@ object Updater {
             }
 
     /**
-     * Release assets carry the version: `AppleMusic-2.0-gms-mobile-universal-release.apk`.
-     * Only the tail identifies the variant, so an asset is matched on this suffix and the
-     * version in front of it can be anything.
+     * Older releases carried the variant in the name; the asset is `Apple-Music.apk` now, so
+     * this suffix is only a preference when several APKs hang off one release.
      */
     private fun stableArtifactSuffix(): String =
         "-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release.apk"
@@ -105,14 +104,13 @@ object Updater {
     private fun canaryArtifactSuffix(): String =
         "-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-nightly.apk"
 
-    private fun stableReleaseArtifactName(): String =
-        "$ArtifactBaseName-${BuildConfig.VERSION_NAME}${stableArtifactSuffix()}"
+    // One file name for the APK, with no version in it: the release it hangs off already says
+    // which version it is, and a name that never changes cannot be half-copied by a link.
+    private fun stableReleaseArtifactName(): String = "$ArtifactBaseName.apk"
 
-    private fun canaryReleaseArtifactName(): String =
-        "$ArtifactBaseName-${BuildConfig.VERSION_NAME}${canaryArtifactSuffix()}"
+    private fun canaryReleaseArtifactName(): String = "$ArtifactBaseName-nightly.apk"
 
-    private fun workflowArtifactName(): String =
-        "$ArtifactBaseName-${BuildConfig.VERSION_NAME}-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}"
+    private fun workflowArtifactName(): String = ArtifactBaseName
 
     private fun workflowArtifactDownloadUrl(): String {
         val artifactUrl =

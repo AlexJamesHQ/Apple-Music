@@ -107,12 +107,12 @@ jobs:
             find app/build/outputs -name '*.apk' || true
             exit 1
           fi
-          cp "$apk" "dist/AppleMusic.apk"
+          cp "$apk" "dist/Apple-Music.apk"
           ls -l dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: AppleMusic-${{ steps.version.outputs.value }}-${{ matrix.variant }}
+          name: Apple-Music
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -169,7 +169,7 @@ jobs:
           set -euo pipefail
           cd dist
           if [ "$MODE" = "nightly" ]; then
-            mv AppleMusic.apk AppleMusic-nightly.apk
+            mv Apple-Music.apk Apple-Music-nightly.apk
           fi
           echo "Assets:"; ls -1
           ls -l
