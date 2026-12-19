@@ -94,7 +94,7 @@
 
                 <data
                     android:host="together"
-                    android:scheme="lunartune" />
+                    android:scheme="applemusic" />
             </intent-filter>
 
             <!-- Youtube filter -->

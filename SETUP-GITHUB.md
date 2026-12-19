@@ -43,7 +43,7 @@ GitHub → repo → **Settings → Secrets and variables → Actions → New rep
 |---|---|
 | `KEYSTORE_BASE64` | `~/Apple-Music-signing/keystore.b64` ফাইলের **পুরো এক লাইন** |
 | `STORE_PASSWORD` | `~/Apple-Music-signing/credentials.txt` এর `STORE_PASSWORD=` |
-| `KEY_ALIAS` | একই ফাইলে `lunartune` |
+| `KEY_ALIAS` | একই ফাইলে `KEY_ALIAS=` (keystore-এর alias) |
 | `KEY_PASSWORD` | একই ফাইলে `KEY_PASSWORD=` |
 
 আপনার জন্য একটা নতুন signing key আগেই বানানো আছে (`~/Apple-Music-signing/release.keystore`,

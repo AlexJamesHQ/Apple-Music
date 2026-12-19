@@ -25,7 +25,7 @@ Submodules are required for a build but are never vendored into this repo.
 
 ## 2. App layers (inside `:app`)
 
-`dev.citali.lunartune` follows a plain MVVM + repository split. Roughly:
+The app package (`app/src/main/kotlin/dev/citali/`) follows a plain MVVM + repository split. Roughly:
 
 ```
 ui/            Compose screens + components (245 files) — no business logic

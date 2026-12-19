@@ -44,7 +44,7 @@ class TogetherLinkTest {
     fun legacyDeepLinkDefaultsToLanScheme() {
         val decoded =
             TogetherLink.decode(
-                "lunartune://together?host=192.168.1.8&port=42117&sid=session-id&key=secret-key",
+                "applemusic://together?host=192.168.1.8&port=42117&sid=session-id&key=secret-key",
             )
 
         assertEquals("ws", decoded?.scheme)

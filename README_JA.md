@@ -20,9 +20,9 @@
   </p>
 
   <p align="center">
-    <a href="https://lunartune.koiiverse.cloud"><b>公式サイト</b></a> •
+    <a href="https://github.com/AlexJamesHQ/Apple-Music"><b>公式サイト</b></a> •
     <a href="#features"><b>機能</b></a> •
-    <a href="https://lunartune.koiiverse.cloud/privacy"><b>プライバシー</b></a> •
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/blob/main/PRIVACY.md"><b>プライバシー</b></a> •
     <a href="#download-now"><b>ダウンロード</b></a> •
     <a href="#screenshots"><b>スクリーンショット</b></a> •
     <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>サポート</b></a>

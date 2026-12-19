@@ -33,7 +33,7 @@
 | `app/src/main/res/values/app_name.xml` | `app_name` = Apple-Music (লঞ্চার নাম) |
 | `app/src/debug/res/values/app_name.xml` | `Apple-Music Debug` |
 | `app/build.gradle.kts` (লাইন ৬১–৬৯) | `namespace`, `applicationId`, `versionCode 550`, `versionName 5.5.0` |
-| `app/src/main/kotlin/dev/citali/lunartune/**` | ৬৮৯টা ফাইলে প্যাকেজ নাম `dev.citali.lunartune` |
+| `app/src/main/kotlin/dev/citali/**` | ৬৮৯টা ফাইলে প্যাকেজ নাম upstream-এর লিগ্যাসি আইডি (অপরিবর্তিত) |
 | `app/src/main/res/mipmap-*` | লঞ্চার আইকন (all densities + adaptive) |
 | `assets/apple-music-app-icon.png`, `apple-music-app-icon.png` | README/store আইকন |
 | `README.md`, `README_JA.md` | badge + লিংক সব `AlexJamesHQ/Apple-Music` |
@@ -144,7 +144,7 @@ cd ~/Apple-Music && ./tools/set-owner.sh "আপনার নাম" "https://gi
 | প্রিভিউ শিট | `tools/ios-icons/preview.html` (পুরনো → নতুন পাশাপাশি) |
 
 **কোনগুলো বদলায়নি (ইচ্ছাকৃত):** ব্র্যান্ড/সোর্স আইকন (`discord`, `spotify_icon`, `github`,
-`ic_source_*`, `lunartune_mark_tintable`) আর player screen-এর play/pause/skip (V2–V10-এর নিজস্ব আর্ট),
+`ic_source_*`, মার্ক-টিন্টেবল আইকন) আর player screen-এর play/pause/skip (V2–V10-এর নিজস্ব আর্ট),
 কারণ ওগুলোতে বদলালে মুভমেন্ট/স্টাইল নষ্ট হতে পারে। বললে ওইগুলোও করা যাবে।
 
 **নতুন আইকন যোগ করতে:** `tools/ios_icons.py`-তে `MAPPING`-এ `"আপনার_নাম": "ionicon-name-outline"`
@@ -194,14 +194,14 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 
 | কী | আগে | এখন |
 |---|---|---|
-| applicationId | `dev.citali.lunartune` (upstream-এর সাথে একই) | **`com.alexjames.lunartune`** |
+| applicationId | upstream-এর নিজের আইডি | **`com.alexjames.applemusic`** |
 | release asset | `app-gms-mobile-universal-release.apk` | **`Apple-Music-2.0-gms-mobile-universal-release.apk`** |
 | nightly asset | `app-...-nightly.apk` | **`Apple-Music-2.0-...-nightly.apk`** |
 | Actions artifact | `apk-gms-mobile-universal` | `Apple-Music-2.0-gms-mobile-universal` |
 
 - **অন্য কারো Apple-Music-এর সাথে আর সংঘর্ষ হবে না**: প্যাকেজ আইডি আলাদা, তাই ওটা ইনস্টল থাকলেও
   আমাদের APK পাশাপাশি ইনস্টল হয় — "App not installed"/আপডেট প্রম্পট আসে না, আর ওই অ্যাপও আমাদের
-  APK-কে নিজের আপডেট ভাবে না। (namespace `dev.citali.lunartune`-ই আছে — শুধু প্যাকেজ আইডি আলাদা,
+  APK-কে নিজের আপডেট ভাবে না। (namespace upstream-এর নিজেরটাই আছে — শুধু প্যাকেজ আইডি আলাদা,
   তাই কোড/আর-ক্লাস অপরিবর্তিত।)
 - **Updater ঠিক আছে**: `Updater.kt` এখন suffix দিয়ে asset মেলায় (`-gms-mobile-universal-release.apk`),
   তাই সামনের যেকোনো version-নাম কাজ করবে। `toolbar shortcuts`-এর targetPackage-ও নতুন আইডিতে বদলানো।
@@ -218,7 +218,7 @@ PlayerComponents, Home-এর quick picks) ব্যবহার হচ্ছি
 | README/store আইকন | `assets/apple-music-app-icon.png`, `fastlane/.../icon.png` নতুন আইকনে |
 | রিলিজ | `Apple-Music-2.0-*.apk` পুনরায় বিল্ড হয়েছে; APK-র ভেতরের ১৯২px launcher icon যাচাই — Apple Music squircle ✔ |
 
-**আপডেট প্রম্পট প্রসঙ্গে:** প্যাকেজ আইডি `com.alexjames.lunartune` — upstream `dev.citali.lunartune` থেকে সম্পূর্ণ আলাদা,
+**আপডেট প্রম্পট প্রসঙ্গে:** প্যাকেজ আইডি `com.alexjames.applemusic` — upstream-এর আইডি থেকে সম্পূর্ণ আলাদা,
 তাই (ক) ওটা ইনস্টল থাকলেও আমাদের APK পাশাপাশি বসবে, (খ) একটার আপডেট প্রম্পট অন্যটায় আসবে না।
 আমাদের apdater শুধু `AlexJamesHQ/Apple-Music-main`-এর release দেখে; ইনস্টল করা 2.0 = রিলিজ 2.0, তাই কোনো
 "আপডেট আছে" দেখাবে না। (পুরনো Apple-Music অ্যাপটা নিজে অবশ্য cognitiveshadows03-এর আপডেট চাইতে পারে — ওটা ওই অ্যাপের ব্যাপার।)
