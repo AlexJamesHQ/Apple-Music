@@ -80,12 +80,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.withTimeoutOrNull
 import dev.citali.lunartune.LocalDatabase
 import dev.citali.lunartune.LocalPlayerConnection
 import dev.citali.lunartune.R
 import moe.rukamori.archivetune.innertube.YouTube
-import moe.rukamori.archivetune.innertube.models.YouTubeClient
 import moe.rukamori.archivetune.innertube.models.MediaInfo
 import dev.citali.lunartune.ui.component.LocalBottomSheetPageState
 
@@ -123,15 +121,11 @@ fun ShowMediaInfo(videoId: String) {
     val playerConnection = LocalPlayerConnection.current
     val song by database.song(videoId).collectAsState(initial = null)
     val currentFormat by database.format(videoId).collectAsState(initial = null)
-    var infoLoad by remember(videoId) { mutableStateOf<MediaInfoLoad>(MediaInfoLoad.Loading) }
-    var retryCount by remember(videoId) { mutableStateOf(0) }
+    var info by remember(videoId) { mutableStateOf<MediaInfo?>(null) }
     var selectedTab by rememberSaveable(videoId) { mutableStateOf(MediaInfoTab.Information) }
 
     val unknownText = stringResource(R.string.unknown)
     val pleaseWaitText = stringResource(R.string.please_wait)
-    val retryText = stringResource(R.string.retry)
-    val unavailableText = stringResource(R.string.media_info_unavailable)
-    val noFormatText = stringResource(R.string.media_info_no_format)
     val copyText = stringResource(R.string.copy)
     val shareText = stringResource(R.string.share)
     val closeText = stringResource(R.string.close)
@@ -152,43 +146,34 @@ fun ShowMediaInfo(videoId: String) {
 
     val mediaUrl = remember(videoId) { "https://music.youtube.com/watch?v=$videoId" }
 
-    // The request used to be fire-and-forget: if it failed or hung, every tab that
-    // depends on it kept its spinner forever. Bound it, and keep the outcome so the
-    // sheet can say something useful instead of waiting for a reply that never comes.
-    LaunchedEffect(videoId, retryCount) {
-        infoLoad = MediaInfoLoad.Loading
-        infoLoad = fetchMediaInfo(videoId)?.let { MediaInfoLoad.Ready(it) } ?: MediaInfoLoad.Failed
+    LaunchedEffect(videoId) {
+        info = YouTube.getMediaInfo(videoId).getOrNull()
     }
 
-    val info = (infoLoad as? MediaInfoLoad.Ready)?.value
-    val isLoading = infoLoad is MediaInfoLoad.Loading
-
-    val localArtistNames =
-        remember(song) {
-            song?.artists
-                ?.map { it.name }
-                ?.filter { it.isNotBlank() }
-                ?.takeIf { it.isNotEmpty() }
-                ?.joinToString { it }
-        }
-
-    val heroTitle = song?.title?.takeIf { it.isNotBlank() } ?: info?.title ?: videoId
-    val heroSubtitle = localArtistNames ?: info?.author ?: unknownText
+    val heroTitle = song?.title ?: info?.title ?: videoId
+    val heroSubtitle =
+        song
+            ?.artists
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString { it.name }
+            ?: info?.author
+            ?: unknownText
     val artworkModel = song?.thumbnailUrl ?: info?.authorThumbnail
     val playbackVolume = playerConnection?.let { "${(it.player.volume * 100).toInt()}%" }
 
     val overviewDetails =
         buildList {
-            add(
-                MediaInfoDetail(
-                    label = songTitleLabel,
-                    value = song?.title?.takeIf { it.isNotBlank() } ?: info?.title ?: unknownText,
-                ),
-            )
+            add(MediaInfoDetail(label = songTitleLabel, value = song?.title ?: info?.title ?: unknownText))
             add(
                 MediaInfoDetail(
                     label = songArtistsLabel,
-                    value = localArtistNames ?: info?.author ?: unknownText,
+                    value =
+                        song
+                            ?.artists
+                            ?.takeIf { it.isNotEmpty() }
+                            ?.joinToString { it.name }
+                            ?: info?.author
+                            ?: unknownText,
                 ),
             )
             add(MediaInfoDetail(label = mediaIdLabel, value = videoId))
@@ -260,16 +245,16 @@ fun ShowMediaInfo(videoId: String) {
                 ?.let { add(MediaInfoQuickFact(iconRes = R.drawable.person, text = it)) }
         }
 
-    // Show the numbers that arrived instead of a wall of Unknown rows: the player route has the
-    // view count but not the rating, and the rating route has the rating but may not answer.
     val metrics =
-        buildList {
-            info?.subscribers?.takeIf { it.isNotBlank() }?.let {
-                add(MediaInfoMetric(R.string.subscribers, it))
-            }
-            info?.viewCount?.let { add(MediaInfoMetric(R.string.views, numberFormatter(it))) }
-            info?.like?.let { add(MediaInfoMetric(R.string.likes, numberFormatter(it))) }
-            info?.dislike?.let { add(MediaInfoMetric(R.string.dislikes, numberFormatter(it))) }
+        if (info != null) {
+            listOf(
+                MediaInfoMetric(R.string.subscribers, info?.subscribers ?: unknownText),
+                MediaInfoMetric(R.string.views, info?.viewCount?.let(::numberFormatter) ?: unknownText),
+                MediaInfoMetric(R.string.likes, info?.like?.let(::numberFormatter) ?: unknownText),
+                MediaInfoMetric(R.string.dislikes, info?.dislike?.let(::numberFormatter) ?: unknownText),
+            )
+        } else {
+            emptyList()
         }
 
     LazyColumn(
@@ -284,7 +269,7 @@ fun ShowMediaInfo(videoId: String) {
                 subtitle = heroSubtitle,
                 artworkModel = artworkModel,
                 sectionLabel = informationLabel,
-                isLoading = isLoading,
+                isLoading = info == null,
                 loadingText = pleaseWaitText,
                 closeText = closeText,
                 onClose = bottomSheetPageState::dismiss,
@@ -441,17 +426,10 @@ fun ShowMediaInfo(videoId: String) {
 
                         MediaInfoTab.Details -> {
                             if (technicalDetails.isEmpty()) {
-                                if (isLoading) {
-                                    MediaInfoPendingCard(
-                                        title = detailsLabel,
-                                        message = pleaseWaitText,
-                                    )
-                                } else {
-                                    MediaInfoMessageCard(
-                                        title = detailsLabel,
-                                        message = noFormatText,
-                                    )
-                                }
+                                MediaInfoPendingCard(
+                                    title = detailsLabel,
+                                    message = pleaseWaitText,
+                                )
                             } else {
                                 MediaInfoDetailCard(
                                     items = technicalDetails,
@@ -463,19 +441,10 @@ fun ShowMediaInfo(videoId: String) {
 
                         MediaInfoTab.Numbers -> {
                             if (metrics.isEmpty()) {
-                                if (isLoading) {
-                                    MediaInfoPendingCard(
-                                        title = numbersLabel,
-                                        message = pleaseWaitText,
-                                    )
-                                } else {
-                                    MediaInfoMessageCard(
-                                        title = numbersLabel,
-                                        message = unavailableText,
-                                        actionLabel = retryText,
-                                        onAction = { retryCount++ },
-                                    )
-                                }
+                                MediaInfoPendingCard(
+                                    title = numbersLabel,
+                                    message = pleaseWaitText,
+                                )
                             } else {
                                 MediaInfoMetricsGrid(metrics = metrics)
                             }
@@ -743,96 +712,6 @@ private fun MediaInfoMetricsGrid(metrics: List<MediaInfoMetric>) {
 
                 if (rowMetrics.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-/**
- * Two independent routes to the same answers.
- *
- * The watch-page look-up is the only one that carries the description and the rating, but it
- * sends two requests behind a single Result: when the rating service is unreachable from the
- * device, the whole call fails even though the page itself answered. The player reply is what
- * playback already needs, so it answers on networks where the first route does not, and it
- * still carries the title, the channel and the view count. Ask for both and keep every field
- * either one managed to return.
- */
-private suspend fun fetchMediaInfo(videoId: String): MediaInfo? {
-    val fromWatchPage =
-        withTimeoutOrNull(MEDIA_INFO_TIMEOUT_MS) {
-            YouTube.getMediaInfo(videoId).getOrNull()
-        }
-    if (fromWatchPage?.description?.isNotBlank() == true) return fromWatchPage
-
-    val fromPlayer =
-        withTimeoutOrNull(MEDIA_INFO_TIMEOUT_MS) {
-            YouTube.player(videoId = videoId, client = YouTubeClient.WEB_REMIX).getOrNull()?.videoDetails
-        }
-
-    if (fromWatchPage == null && fromPlayer == null) return null
-
-    return MediaInfo(
-        videoId = videoId,
-        title = fromWatchPage?.title ?: fromPlayer?.title,
-        author = fromWatchPage?.author ?: fromPlayer?.author,
-        authorId = fromWatchPage?.authorId ?: fromPlayer?.channelId,
-        authorThumbnail = fromWatchPage?.authorThumbnail,
-        description = fromWatchPage?.description,
-        uploadDate = fromWatchPage?.uploadDate,
-        subscribers = fromWatchPage?.subscribers,
-        viewCount = fromWatchPage?.viewCount ?: fromPlayer?.viewCount?.toIntOrNull(),
-        like = fromWatchPage?.like,
-        dislike = fromWatchPage?.dislike,
-    )
-}
-
-private sealed interface MediaInfoLoad {
-    data object Loading : MediaInfoLoad
-
-    data class Ready(val value: MediaInfo) : MediaInfoLoad
-
-    data object Failed : MediaInfoLoad
-}
-
-/** 12 seconds: long enough for a slow link, short enough that nothing spins forever. */
-private const val MEDIA_INFO_TIMEOUT_MS = 12_000L
-
-@Composable
-private fun MediaInfoMessageCard(
-    title: String,
-    message: String,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors =
-            CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (actionLabel != null && onAction != null) {
-                FilledTonalButton(onClick = onAction) {
-                    Text(text = actionLabel)
                 }
             }
         }

@@ -3419,12 +3419,28 @@ class MusicService :
                     incomingPlayer.playbackParameters = player.playbackParameters
                     incomingPlayer.playWhenReady = crossfadePlaybackRequested
                     if (crossfadePlaybackRequested) {
+                        // Run the incoming pipeline silently for a moment before it has to be
+                        // heard. The buffer being complete says nothing about the audio output
+                        // itself: the track, the sink and the mixer slot are opened when playback
+                        // starts, and doing that exactly as the fade begins is what a listener
+                        // hears as a stumble at the top of every song. The fade window is taken
+                        // out of the outgoing tail so it still ends with the song.
                         incomingPlayer.play()
+                        delay(CROSSFADE_PREROLL_MS)
                     }
+                    val fadeWindowMs =
+                        (remainingDurationMs - CROSSFADE_PREROLL_MS).coerceAtLeast(MIN_CROSSFADE_DURATION_MS)
+                    Timber.tag(TAG).d(
+                        "Crossfade: preroll %dms, fade %dms out of %dms remaining, incoming position %dms",
+                        CROSSFADE_PREROLL_MS,
+                        fadeWindowMs,
+                        remainingDurationMs,
+                        incomingPlayer.currentPosition,
+                    )
 
                     var elapsedMs = 0L
                     var lastTickMs = android.os.SystemClock.elapsedRealtime()
-                    while (isActive && elapsedMs < remainingDurationMs) {
+                    while (isActive && elapsedMs < fadeWindowMs) {
                         if (player.currentMediaItem?.mediaId != outgoingMediaId) {
                             cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
                             scheduleCrossfade()
@@ -3438,9 +3454,9 @@ class MusicService :
                         val nowMs = android.os.SystemClock.elapsedRealtime()
                         if (crossfadePlaybackRequested) {
                             incomingPlayer.playWhenReady = true
-                            elapsedMs = (elapsedMs + (nowMs - lastTickMs)).coerceAtMost(remainingDurationMs)
+                            elapsedMs = (elapsedMs + (nowMs - lastTickMs)).coerceAtMost(fadeWindowMs)
                             crossfadeProgress =
-                                (elapsedMs.toFloat() / remainingDurationMs.toFloat()).coerceIn(0f, 1f)
+                                (elapsedMs.toFloat() / fadeWindowMs.toFloat()).coerceIn(0f, 1f)
                             crossfadeBaseVolume = currentEffectivePlayerVolumeForMediaId(outgoingMediaId)
                             crossfadeIncomingBaseVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
                             applyCrossfadeVolumes(
@@ -3506,6 +3522,12 @@ class MusicService :
         }
 
         val incomingPosition = incomingPlayer.currentPosition.coerceAtLeast(0L)
+        Timber.tag(TAG).d(
+            "Crossfade: handing over at %dms; primary buffered to %dms of %dms",
+            incomingPosition,
+            localPlayer.bufferedPosition,
+            localPlayer.duration,
+        )
         val shouldContinuePlayback = crossfadePlaybackRequested
 
         var handoffCompleted = false
@@ -3552,7 +3574,15 @@ class MusicService :
                     return
                 }
 
-                if (!performCrossfadeHandoff(targetIndex, incomingPlayer)) {
+                val handoffRamped = performCrossfadeHandoff(targetIndex, incomingPlayer)
+                Timber.tag(TAG).d(
+                    "Crossfade: handoff %s after %dms; primary state=%d playing=%s",
+                    if (handoffRamped) "ramped" else "not ramped",
+                    crossfadeHandoffProgress.toLong(),
+                    player.playbackState,
+                    player.isPlaying,
+                )
+                if (!handoffRamped) {
                     if (crossfadePlaybackRequested && player.currentMediaItemIndex == targetIndex) {
                         completeFallbackHandoffFromSecondary(
                             targetIndex = targetIndex,
@@ -10099,6 +10129,9 @@ class MusicService :
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
+
+        /** how long the incoming side runs silently before it has to be heard */
+        const val CROSSFADE_PREROLL_MS = 120L
 
         /** how long the faded-out pipeline idles silently before it is released */
         const val SECONDARY_HANDOFF_RELEASE_DELAY_MS = 1_500L

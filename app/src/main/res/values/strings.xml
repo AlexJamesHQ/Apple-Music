@@ -249,8 +249,6 @@
     <string name="player_volume_bar_v7_v8_only">Available only with V7 and V8 player styles</string>
     <string name="file_size">File size</string>
     <string name="unknown">Unknown</string>
-    <string name="media_info_unavailable">Could not load this from YouTube Music. Check the connection and try again.</string>
-    <string name="media_info_no_format">No stream details yet. Play the song for a moment, then open this again.</string>
     <string name="copied">Copied to clipboard</string>
     <string name="search_lyrics">Search lyrics</string>
     <string name="lyrics_back_to_player">Back to player</string>
