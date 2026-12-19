@@ -257,18 +257,6 @@ fun ConnectionStatusRing(
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
 ) {
-    val dotPulse by
-        rememberInfiniteTransition(label = "statusDot").animateFloat(
-            initialValue = 0.45f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(durationMillis = 1300),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-            label = "statusDotAlpha",
-        )
-
     // 0 = all dots white, 1 = everything that has something to say is coloured.
     val reveal = remember { Animatable(0f) }
     // Slow enough to be watched: the band takes about a second and a half to make its two
@@ -314,14 +302,37 @@ fun ConnectionStatusRing(
             updateAvailable -> IosBlue
             else -> null
         }
+
+    // Motion is for news, not for decoration: the stamp breathes only while one of its dots has
+    // something to report (the network is down, or the health dot is coloured). When everything
+    // is fine nothing animates at all - and because the transition is only created inside this
+    // branch, a calm stamp also costs no frames to keep alive.
+    val attentionPulse =
+        if (!online || healthDot != null) {
+            rememberInfiniteTransition(label = "statusDot")
+                .animateFloat(
+                    initialValue = 0.55f,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse,
+                        ),
+                    label = "statusDotAlpha",
+                ).value
+        } else {
+            1f
+        }
+    // (colour, goal brightness). A dot that has nothing to say sits at full strength, so a
+    // healthy green/white/green row reads at full colour instead of a faded wash.
     val dots =
         listOf(
-            // connection
-            Triple(connectionDot, true, if (online) dotPulse else 1f),
-            // sound
-            Triple(audioDot, true, dotPulse),
-            // app health
-            Triple(healthDot ?: Color.White, healthDot != null, dotPulse),
+            // connection - steady green while online, breathing red while the network is down
+            Triple(connectionDot, !online, if (online) 1f else attentionPulse),
+            // sound - always a steady statement: green playing, violet Bluetooth, red idle
+            Triple(audioDot, false, 1f),
+            // app health - white and still when there is nothing to report, breathing otherwise
+            Triple(healthDot ?: Color.White, healthDot != null, if (healthDot == null) 1f else attentionPulse),
         )
 
     Canvas(modifier = modifier.size(size)) {
@@ -390,10 +401,13 @@ fun ConnectionStatusRing(
         // Left to right on screen: connection, update, error. Screen y grows downwards,
         // so the leftmost dot is the larger angle.
         val dotAngles = floatArrayOf(112f, 90f, 68f)
-        dots.forEachIndexed { index, (color, active, alpha) ->
+        dots.forEachIndexed { index, dot ->
+            val (color, _, goalBrightness) = dot
             val step = ((reveal.value - (0.55f + index * 0.08f)) / 0.29f).coerceIn(0f, 1f)
-            val paint = if (active) lerp(Color.White, color, step) else Color.White
-            val opacity = if (active) lerpFloat(0.70f, alpha, step) else 0.62f
+            val paint = lerp(Color.White, color, step)
+            // Each dot fades in with the band, then keeps whatever brightness it is meant to hold:
+            // full for a quiet dot, the pulse for one with news.
+            val opacity = lerpFloat(0.70f, goalBrightness, step)
             val radians = Math.toRadians(dotAngles[index].toDouble())
             drawCircle(
                 color = paint,
