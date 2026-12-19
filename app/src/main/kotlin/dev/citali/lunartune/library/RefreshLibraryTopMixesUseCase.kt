@@ -30,6 +30,7 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import dev.citali.lunartune.models.MediaMetadata
 import dev.citali.lunartune.models.toMediaMetadata
 import dev.citali.lunartune.repository.LibraryTopMixRepository
+import dev.citali.lunartune.utils.HeaderStatus
 import dev.citali.lunartune.utils.dataStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -48,6 +49,17 @@ class RefreshLibraryTopMixesUseCase
         private val repository: LibraryTopMixRepository,
     ) {
         suspend operator fun invoke(): RefreshLibraryTopMixesResult {
+            // The stamp has a dot for a running AI pass, so the run announces itself here and
+            // clears itself however the pass ends - success, an early exit, or a crash.
+            HeaderStatus.setAiMixesRunning(true)
+            return try {
+                generate()
+            } finally {
+                HeaderStatus.setAiMixesRunning(false)
+            }
+        }
+
+        private suspend fun generate(): RefreshLibraryTopMixesResult {
             val config = readAiConfig()
             if (!config.canCallApi || isAiValidationFailed()) {
                 return RefreshLibraryTopMixesResult.Failure(TopMixGenerationFailure.AI_NOT_CONFIGURED)
@@ -71,6 +83,7 @@ class RefreshLibraryTopMixesUseCase
                     RefreshLibraryTopMixesResult.Success
                 }
             }.getOrElse { throwable ->
+                HeaderStatus.flashAiMixesError()
                 RefreshLibraryTopMixesResult.Failure(
                     reason = TopMixGenerationFailure.AI_REQUEST_FAILED,
                     cause = throwable,

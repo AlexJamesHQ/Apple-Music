@@ -361,8 +361,6 @@ private data class StatusDot(
     val color: Color,
     /** True only for a dot with a fault, so a calm stamp costs no frames. */
     val breathing: Boolean = false,
-    /** Drawn as a ringed dot rather than a solid one - the log dot's own shape. */
-    val hollow: Boolean = false,
     /** Below 1 for a dot that reports a state rather than news, so news still reads first. */
     val dim: Float = 1f,
 )
@@ -401,10 +399,12 @@ private fun stampPlan(count: Int): StampPlan =
  *   3. the app - red when plays are queued but cannot be sent, orange when anything else has
  *      broken, blue when an update is waiting, white when there is nothing to report;
  *   4. Music Together - pink while a session is joined;
- *   5. AI Top Mixes - indigo while a run is in flight, red when one failed;
- *   6. the log - a hollow red ring while an error is sitting in it.
+ *   5. AI Top Mixes - indigo while a run is in flight, red when one failed.
  *
- * Dots 4 to 6 only appear when they have something to say, and the ring opens its gap as they
+ * Every other note the app has - an update, a broken feature, a logged error - is said by the
+ * third dot alone, so the log never gets a dot of its own and a fresh fault simply flashes it.
+ *
+ * Dots 4 and 5 only appear when they have something to say, and the ring opens its gap as they
  * arrive (96 to 116 degrees) while the dots shrink a little, so the two never touch.
  *
  * While the phone is charging an iPhone-style bolt stands in the middle instead of the link.
@@ -425,7 +425,6 @@ fun ConnectionStatusRing(
     togetherConnected: Boolean = false,
     aiMixWorking: Boolean = false,
     aiMixError: Boolean = false,
-    logError: Boolean = false,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
 ) {
@@ -444,13 +443,24 @@ fun ConnectionStatusRing(
         togetherConnected,
         aiMixWorking,
         aiMixError,
-        logError,
     ) {
         reveal.snapTo(0f)
         reveal.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
         )
+    }
+
+    // One light, one colour per meaning: the third dot flashes when a fault lands, so the
+    // flash - not a sixth dot - is what says "this is news".
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(hasError) {
+        if (hasError) {
+            flash.snapTo(1f)
+            flash.animateTo(targetValue = 0f, animationSpec = tween(durationMillis = 900))
+        } else {
+            flash.snapTo(0f)
+        }
     }
 
     // The bolt comes in the way iOS brings a charging glyph in: a short overshoot-scaled pop,
@@ -494,7 +504,6 @@ fun ConnectionStatusRing(
                 if (togetherConnected) add(StatusDot(color = IosPink, dim = 0.86f))
                 if (aiMixWorking) add(StatusDot(color = IosIndigo, breathing = true))
                 if (aiMixError) add(StatusDot(color = IosRed, breathing = true))
-                if (logError) add(StatusDot(color = IosRed, breathing = true, hollow = true))
             }
             .take(6)
 
@@ -606,6 +615,7 @@ fun ConnectionStatusRing(
         // Screen y grows downwards, so the leftmost dot is the larger angle.
         val middle = (dotCount - 1) / 2f
         val staggerGap = (dotCount - 1).coerceAtLeast(1)
+        val flashValue = flash.value
         dots.forEachIndexed { index, dot ->
             val appearAt = 0.55f + 0.35f * index / staggerGap
             val step = ((reveal.value - appearAt) / 0.10f).coerceIn(0f, 1f)
@@ -614,26 +624,28 @@ fun ConnectionStatusRing(
             // full for a quiet dot, the pulse for one with news.
             val goal = if (dot.breathing) attentionPulse else 1f
             val opacity = lerpFloat(0.70f, goal * dot.dim, step)
+            // 0 at both ends, full in the middle: the dot swells once and settles back.
+            val swell = if (index == 2) 1f + 0.34f * sin(Math.PI * flashValue).toFloat() else 1f
             val radians = Math.toRadians((90f + (middle - index) * plan.pitchDegrees).toDouble())
             val dotCenter =
                 Offset(
                     center.x + (radius * cos(radians)).toFloat(),
                     center.y + (radius * sin(radians)).toFloat(),
                 )
-            if (dot.hollow) {
+            drawCircle(
+                color = paint,
+                radius = dotRadius * swell,
+                center = dotCenter,
+                alpha = opacity,
+            )
+            // The flare: a ring that grows out of the dot as the flash fades.
+            if (index == 2 && flashValue > 0.01f) {
                 drawCircle(
                     color = paint,
-                    radius = dotRadius * 0.70f,
+                    radius = dotRadius * (1f + 2.3f * (1f - flashValue)) * swell,
                     center = dotCenter,
-                    alpha = opacity,
-                    style = Stroke(width = dotRadius * 0.55f),
-                )
-            } else {
-                drawCircle(
-                    color = paint,
-                    radius = dotRadius,
-                    center = dotCenter,
-                    alpha = opacity,
+                    alpha = 0.55f * flashValue,
+                    style = Stroke(width = dotRadius * 0.30f),
                 )
             }
         }

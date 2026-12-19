@@ -3737,6 +3737,9 @@ private fun AccountAvatarButton(
     val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value ?: false
     val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
     val scrobblesStuck by dev.citali.lunartune.utils.HeaderStatus.scrobblesStuck.collectAsStateWithLifecycle()
+    val togetherConnected by dev.citali.lunartune.utils.HeaderStatus.togetherConnected.collectAsStateWithLifecycle()
+    val aiMixesRunning by dev.citali.lunartune.utils.HeaderStatus.aiMixesRunning.collectAsStateWithLifecycle()
+    val aiMixesError by dev.citali.lunartune.utils.HeaderStatus.aiMixesError.collectAsStateWithLifecycle()
 
     // The stamp leads: when the header comes up the connection ring holds this spot for a
     // full 30 seconds, then the avatar gets its 30 seconds, and the two take turns. Updates
@@ -3798,6 +3801,9 @@ private fun AccountAvatarButton(
                         isPlaying = isPlaying,
                         scrobblesStuck = scrobblesStuck,
                         charging = isCharging,
+                        togetherConnected = togetherConnected,
+                        aiMixWorking = aiMixesRunning,
+                        aiMixError = aiMixesError,
                         size = 42.dp,
                     )
                 } else {

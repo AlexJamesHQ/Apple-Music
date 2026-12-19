@@ -42,6 +42,41 @@ object HeaderStatus {
         _scrobblesStuck.value = stuck
     }
 
+    private val _togetherConnected = MutableStateFlow(false)
+
+    /** True while a Music Together session is joined, so the stamp can show its own dot. */
+    val togetherConnected = _togetherConnected.asStateFlow()
+
+    fun setTogetherConnected(connected: Boolean) {
+        _togetherConnected.value = connected
+    }
+
+    private val _aiMixesRunning = MutableStateFlow(false)
+
+    /** True while an AI Top Mixes pass is in flight. */
+    val aiMixesRunning = _aiMixesRunning.asStateFlow()
+
+    private val _aiMixesError = MutableStateFlow(false)
+
+    /** True for a short while after an AI Top Mixes pass failed. */
+    val aiMixesError = _aiMixesError.asStateFlow()
+
+    fun setAiMixesRunning(running: Boolean) {
+        _aiMixesRunning.value = running
+    }
+
+    fun flashAiMixesError() {
+        _aiMixesError.value = true
+        aiMixesErrorClearJob?.cancel()
+        aiMixesErrorClearJob =
+            scope.launch {
+                delay(ErrorLifetimeMs)
+                _aiMixesError.value = false
+            }
+    }
+
+    private var aiMixesErrorClearJob: Job? = null
+
     fun reportError(message: String) {
         _error.value = message
         clearJob?.cancel()
