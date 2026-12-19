@@ -467,7 +467,7 @@ private fun RecentCommitsCard(commits: List<GitCommit>) {
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "${commit.sha} · ${rememberReleaseDate(commit.date)}",
+                            text = "${commit.sha} · ${formatReleaseDate(commit.date)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
