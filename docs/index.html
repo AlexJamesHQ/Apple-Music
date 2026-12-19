@@ -849,8 +849,16 @@
     var target = id ? document.getElementById(id) : null;
     if (!target) return;
     e.preventDefault();
-    target.scrollIntoView({behavior:'smooth', block:'start'});
-    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    // A preview frame can refuse history access and refuse smooth scrolling; neither may stop
+    // the jump itself, so both are best effort and the plain scroll is the fallback.
+    try {
+      target.scrollIntoView({behavior:'smooth', block:'start'});
+    } catch (_) {
+      window.scrollTo(0, target.getBoundingClientRect().top + window.pageYOffset - 8);
+    }
+    try {
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    } catch (_) {}
   });
 
   // tab bar active state
