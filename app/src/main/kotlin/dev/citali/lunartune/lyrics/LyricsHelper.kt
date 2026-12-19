@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import dev.citali.lunartune.constants.LyricsProviderOrderKey
 import dev.citali.lunartune.constants.PreferredLyricsProvider
 import dev.citali.lunartune.constants.deserializeLyricsProviderOrder
@@ -51,6 +53,14 @@ class LyricsHelper
                 YouTubeSubtitleLyricsProvider,
                 YouTubeLyricsProvider,
             )
+
+        /**
+         * Providers that keep failing (timeouts, DNS, HTML layout changes) are taken out of the
+         * race for [PROVIDER_COOLDOWN_MS] after [PROVIDER_FAILURE_THRESHOLD] consecutive failures.
+         * A provider that simply has no lyrics for a song is not a failure and never trips this.
+         */
+        private val providerFailureStreaks = ConcurrentHashMap<String, AtomicInteger>()
+        private val providerCooldownUntilMs = ConcurrentHashMap<String, Long>()
 
         private val cache = LruCache<String, List<LyricsResult>>(MAX_CACHE_SIZE)
         private val singleLyricsCache = LruCache<String, String>(MAX_CACHE_SIZE)
@@ -102,7 +112,10 @@ class LyricsHelper
                 return LyricsFetchResult(REMOTE_CACHE_SOURCE, LYRICS_NOT_FOUND)
             }
 
-            val ordered = orderedProviders().filter { it.isEnabled(context) }
+            val ordered =
+                orderedProviders()
+                    .filter { it.isEnabled(context) }
+                    .filterNot { provider -> isOnCooldown(provider) }
             val providers = if (preferredProviderOnly) ordered.take(1) else ordered
             val result = fetchPriorityLyrics(providers, mediaMetadata)
             if (result != null && isMeaningfulLyrics(result.lyrics)) {
@@ -173,23 +186,40 @@ class LyricsHelper
             if (providers.isEmpty()) return null
 
             val artist = mediaMetadata.artists.joinToString { it.name }
-            val results =
-                supervisorScope {
+            // Every provider used to be awaited before anything was shown, so one slow scraper
+            // held the lyrics screen for its full timeout even when a synced result had already
+            // come back from LrcLib. The race now returns the first synced result and cancels the
+            // stragglers; the slowest provider only delays the answer when nothing better exists.
+            return supervisorScope {
+                val remaining =
                     providers
                         .map { provider ->
-                            async(Dispatchers.IO) {
-                                fetchProviderLyrics(provider, mediaMetadata, artist)
-                            }
-                        }.mapNotNull { it.await() }
+                            async(Dispatchers.IO) { fetchProviderLyrics(provider, mediaMetadata, artist) }
+                        }.toMutableList()
+                var best: LyricsResult? = null
+
+                while (remaining.isNotEmpty()) {
+                    val finished: Deferred<LyricsResult?> =
+                        select {
+                            remaining.forEach { deferred -> deferred.onAwait { deferred } }
+                        }
+                    remaining.remove(finished)
+                    val result = finished.await() ?: continue
+                    if (LyricsUtils.hasWordSyncedLyrics(result.lyrics)) {
+                        best = result
+                        break
+                    }
+                    val currentBest = best
+                    if (currentBest == null ||
+                        (LyricsUtils.isLineSyncedLrc(result.lyrics) && !LyricsUtils.isLineSyncedLrc(currentBest.lyrics))
+                    ) {
+                        best = result
+                    }
                 }
 
-            if (results.isEmpty()) return null
-
-            val selected =
-                results.firstOrNull { LyricsUtils.hasWordSyncedLyrics(it.lyrics) }
-                    ?: results.firstOrNull { LyricsUtils.isLineSyncedLrc(it.lyrics) }
-                    ?: results.first()
-            return LyricsFetchResult(selected.providerName, selected.lyrics)
+                remaining.forEach { it.cancel() }
+                best?.let { LyricsFetchResult(it.providerName, it.lyrics) }
+            }
         }
 
         private suspend fun fetchProviderLyrics(
@@ -207,12 +237,16 @@ class LyricsHelper
                         mediaMetadata.duration,
                     ).fold(
                         onSuccess = { lyrics ->
+                            // The provider answered. Whether it had the song or not, it is
+                            // healthy, so its failure streak is cleared.
+                            noteProviderAnswered(provider.name)
                             LyricsUtils
                                 .lyricsOrNotFound(lyrics)
                                 .takeIf { it != LYRICS_NOT_FOUND }
                                 ?.let { LyricsResult(provider.name, it) }
                         },
                         onFailure = {
+                            noteProviderFailed(provider.name)
                             reportException(it)
                             null
                         },
@@ -220,9 +254,34 @@ class LyricsHelper
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                noteProviderFailed(provider.name)
                 reportException(e)
                 null
             }
+
+        private fun noteProviderAnswered(providerName: String) {
+            providerFailureStreaks.remove(providerName)
+            providerCooldownUntilMs.remove(providerName)
+        }
+
+        private fun noteProviderFailed(providerName: String) {
+            val streak = providerFailureStreaks.computeIfAbsent(providerName) { AtomicInteger(0) }.incrementAndGet()
+            if (streak < PROVIDER_FAILURE_THRESHOLD) return
+            providerFailureStreaks.remove(providerName)
+            providerCooldownUntilMs[providerName] = System.currentTimeMillis() + PROVIDER_COOLDOWN_MS
+            GlobalLog.append(
+                Log.WARN,
+                "LyricsHelper",
+                "Provider $providerName failed $streak times in a row; pausing it for ${PROVIDER_COOLDOWN_MS / 60_000} min",
+            )
+        }
+
+        private fun isOnCooldown(provider: LyricsProvider): Boolean {
+            val until = providerCooldownUntilMs[provider.name] ?: return false
+            if (until > System.currentTimeMillis()) return true
+            providerCooldownUntilMs.remove(provider.name)
+            return false
+        }
 
         private suspend fun orderedProviders(): List<LyricsProvider> {
             val orderStr = context.dataStore.data.first()[LyricsProviderOrderKey]
@@ -271,6 +330,8 @@ class LyricsHelper
 
         companion object {
             private const val MAX_CACHE_SIZE = 16
+            private const val PROVIDER_FAILURE_THRESHOLD = 3
+            private const val PROVIDER_COOLDOWN_MS = 10 * 60 * 1000L
         }
     }
 

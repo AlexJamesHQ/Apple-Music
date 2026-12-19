@@ -35,6 +35,28 @@ import java.util.concurrent.ConcurrentHashMap
 object AppleMusicProvider {
     // ── Logging ──────────────────────────────────────────────────────────────────────
 
+    /**
+     * Apple's public web token is baked into the APK and the catalog refuses it with 401 once it
+     * has been retired. Without this, every single song asked the API again, so a dead token cost
+     * one failed request per track - each one a full round-trip on the main flow of a song change.
+     * A 401 or 403 now parks the whole provider for [AUTH_COOLDOWN_MS] and every lookup returns
+     * "no canvas" instantly in the meantime. Canvas is decoration; nothing else depends on it.
+     */
+    @Volatile private var authCooldownUntilMs = 0L
+
+    private const val AUTH_COOLDOWN_MS = 60 * 60 * 1000L
+
+    private fun isAuthCoolingDown(): Boolean = authCooldownUntilMs > System.currentTimeMillis()
+
+    private fun noteAuthRejected(status: HttpStatusCode) {
+        if (status != HttpStatusCode.Unauthorized && status != HttpStatusCode.Forbidden) return
+        val wasCoolingDown = isAuthCoolingDown()
+        authCooldownUntilMs = System.currentTimeMillis() + AUTH_COOLDOWN_MS
+        if (!wasCoolingDown) {
+            Log.w("catalog returned $status; pausing canvas lookups for ${AUTH_COOLDOWN_MS / 60_000} min")
+        }
+    }
+
     private object Log {
         fun d(msg: String) = println("AppleMusicCanvas: D: $msg")
 
@@ -162,6 +184,7 @@ object AppleMusicProvider {
         type: String, // "albums" or "songs"
         forceRefresh: Boolean = false,
     ): CanvasArtwork? {
+        if (isAuthCoolingDown()) return null
         return runCatching {
             Log.d("searching for $type: $term (album: $album) in $storefront")
             var query = if (term.contains(artist, ignoreCase = true)) term else "$artist $term"
@@ -183,6 +206,7 @@ object AppleMusicProvider {
                 }
             if (response.status != HttpStatusCode.OK) {
                 Log.w("search failed with status ${response.status}")
+                noteAuthRejected(response.status)
                 return@runCatching null
             }
 
@@ -272,6 +296,7 @@ object AppleMusicProvider {
             Log.d("fetchMotionArtwork: ignoring playlist id $albumId")
             return null
         }
+        if (isAuthCoolingDown()) return null
         return runCatching {
             Log.d("fetching album $albumId")
             val albumUrl = "$AMP_BASE_URL/v1/catalog/$storefront/albums/$albumId"
@@ -286,6 +311,7 @@ object AppleMusicProvider {
                 }
             if (response.status != HttpStatusCode.OK) {
                 Log.w("album fetch failed for $albumId: ${response.status}")
+                noteAuthRejected(response.status)
                 return@runCatching null
             }
 

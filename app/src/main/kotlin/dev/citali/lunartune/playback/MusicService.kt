@@ -3435,6 +3435,7 @@ class MusicService :
 
                     var elapsedMs = 0L
                     var lastTickMs = android.os.SystemClock.elapsedRealtime()
+                    var ticksSinceVolumeRefresh = 0
                     while (isActive && elapsedMs < fadeWindowMs) {
                         if (player.currentMediaItem?.mediaId != outgoingMediaId) {
                             cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
@@ -3448,12 +3449,19 @@ class MusicService :
 
                         val nowMs = android.os.SystemClock.elapsedRealtime()
                         if (crossfadePlaybackRequested) {
-                            incomingPlayer.playWhenReady = true
+                            // playWhenReady is already true for the whole fade; writing it on
+                            // every frame was a redundant ExoPlayer call on the player thread.
                             elapsedMs = (elapsedMs + (nowMs - lastTickMs)).coerceAtMost(fadeWindowMs)
                             crossfadeProgress =
                                 (elapsedMs.toFloat() / fadeWindowMs.toFloat()).coerceIn(0f, 1f)
-                            crossfadeBaseVolume = currentEffectivePlayerVolumeForMediaId(outgoingMediaId)
-                            crossfadeIncomingBaseVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
+                            // The base volumes only change when the user moves the volume slider or
+                            // focus gain changes, so they are re-read a few times a second instead
+                            // of every frame; the mix gains themselves are still per-frame.
+                            if (ticksSinceVolumeRefresh == 0) {
+                                crossfadeBaseVolume = currentEffectivePlayerVolumeForMediaId(outgoingMediaId)
+                                crossfadeIncomingBaseVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
+                            }
+                            ticksSinceVolumeRefresh = (ticksSinceVolumeRefresh + 1) % CROSSFADE_VOLUME_REFRESH_TICKS
                             applyCrossfadeVolumes(
                                 crossfadeProgress,
                                 crossfadeBaseVolume,
@@ -10220,6 +10228,7 @@ class MusicService :
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
+        const val CROSSFADE_VOLUME_REFRESH_TICKS = 8
 
 
         /** how long the faded-out pipeline idles silently before it is released */

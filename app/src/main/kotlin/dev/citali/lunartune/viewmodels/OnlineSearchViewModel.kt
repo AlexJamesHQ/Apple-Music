@@ -41,7 +41,11 @@ import dev.citali.lunartune.ui.screens.search.decodeOnlineSearchQuery
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.reportException
+import timber.log.Timber
 import javax.inject.Inject
+
+private const val SEARCH_LOG_TAG = "OnlineSearch"
+private const val SEARCH_LOG_TOP_ITEMS = 5
 
 enum class OnlineSearchSort {
     DEFAULT,
@@ -104,6 +108,12 @@ class OnlineSearchViewModel
                 YouTube
                     .searchSummary(query)
                     .onSuccess {
+                        Timber.tag(SEARCH_LOG_TAG).i(
+                            "summary query=%s summaries=%d items=%d",
+                            query,
+                            it.summaries.size,
+                            it.summaries.sumOf { summary -> summary.items.size },
+                        )
                         val aiContentFilterPolicy = loadAiContentFilterPolicy()
                         val contentFilteredPage =
                             it
@@ -119,6 +129,7 @@ class OnlineSearchViewModel
                                     },
                             )
                     }.onFailure {
+                        Timber.tag(SEARCH_LOG_TAG).w(it, "summary failed query=%s", query)
                         reportException(it)
                     }
             } finally {
@@ -135,22 +146,41 @@ class OnlineSearchViewModel
                     .search(query, filter)
                     .onSuccess { result ->
                         val aiContentFilterPolicy = loadAiContentFilterPolicy()
+                        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+                        val hideVideo = context.dataStore.get(HideVideoKey, false)
+                        val filteredItems =
+                            filterAiContent(
+                                result.items
+                                    .distinctBy { it.id }
+                                    .filterExplicit(hideExplicit)
+                                    .filterVideo(hideVideo),
+                                aiContentFilterPolicy,
+                            )
+                        // Search is the one screen where "nothing found" is indistinguishable from
+                        // "the request failed" or "our own filters ate it". Log the query, what the
+                        // API returned, what each filter removed, and the shape of what survived so
+                        // a log from the phone can answer the question without a debug build.
+                        Timber.tag(SEARCH_LOG_TAG).i(
+                            "search query=%s filter=%s raw=%d unique=%d final=%d hideExplicit=%s hideVideo=%s continuation=%s top=%s",
+                            query,
+                            filterKey,
+                            result.items.size,
+                            result.items.distinctBy { it.id }.size,
+                            filteredItems.size,
+                            hideExplicit,
+                            hideVideo,
+                            result.continuation != null,
+                            filteredItems.take(SEARCH_LOG_TOP_ITEMS).joinToString(separator = " | ") { item ->
+                                "${item.javaClass.simpleName}:${item.title}"
+                            },
+                        )
                         viewStateMap[filterKey] =
                             ItemsPage(
-                                filterAiContent(
-                                    result.items
-                                        .distinctBy { it.id }
-                                        .filterExplicit(
-                                            context.dataStore.get(
-                                                HideExplicitKey,
-                                                false,
-                                            ),
-                                        ).filterVideo(context.dataStore.get(HideVideoKey, false)),
-                                    aiContentFilterPolicy,
-                                ),
+                                filteredItems,
                                 result.continuation,
                             )
                     }.onFailure {
+                        Timber.tag(SEARCH_LOG_TAG).w(it, "search failed query=%s filter=%s", query, filterKey)
                         reportException(it)
                     }
             } finally {
@@ -166,7 +196,11 @@ class OnlineSearchViewModel
                 val continuation = viewState.continuation
                 if (continuation != null) {
                     val searchResult =
-                        YouTube.searchContinuation(continuation).getOrNull() ?: return@launch
+                        YouTube.searchContinuation(continuation).getOrNull()
+                            ?: run {
+                                Timber.tag(SEARCH_LOG_TAG).w("continuation failed query=%s filter=%s", query, filter)
+                                return@launch
+                            }
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val continuedItems =
                         filterAiContent(
