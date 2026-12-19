@@ -9,3 +9,5 @@ December 20, 2026
 - The ring opens its gap as dots arrive, so two dots never touch.
 - Nothing animates while everything is healthy - only a fault breathes.
 - Wired headphones get their own cyan dot, apart from Bluetooth.
+- The update check no longer offers the build you already have.
+- Release notes read as one heading with one date, and every commit is credited to the app's own account.

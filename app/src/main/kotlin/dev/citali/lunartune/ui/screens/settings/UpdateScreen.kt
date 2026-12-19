@@ -214,7 +214,7 @@ fun UpdateScreen(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(
-                text = updateSheetVersion ?: "",
+                text = Updater.withReleaseName(updateSheetVersion),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -291,7 +291,7 @@ fun UpdateScreen(
                         .onSuccess { release ->
                             val version = Updater.getReleaseVersionName(release)
                             latestVersion = version
-                            updateSheetNotes = Updater.cleanReleaseNotes(release.body)
+                            updateSheetNotes = release.body
                             updateSheetIsSameVersion = !Updater.isUpdateAvailable(version, BuildConfig.VERSION_NAME)
                             updateSheetVersion = version
 
@@ -854,7 +854,11 @@ private fun UpdateStatusPanel(
     val supportingText =
         when {
             latestVersion == null -> stringResource(R.string.updates_status_checking)
-            isUpdateAvailable -> stringResource(R.string.latest_version_format, latestVersion)
+            isUpdateAvailable ->
+                stringResource(
+                    R.string.latest_version_format,
+                    Updater.withReleaseName(latestVersion),
+                )
             else -> stringResource(R.string.updates_status_current)
         }
     val statusContainerColor =

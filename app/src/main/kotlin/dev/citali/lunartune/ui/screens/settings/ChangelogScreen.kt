@@ -304,7 +304,7 @@ private fun LatestReleaseCard(release: ReleaseInfo) {
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = changeHeading(release),
+                            text = release.name.ifBlank { release.tagName },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -331,6 +331,13 @@ private fun LatestReleaseCard(release: ReleaseInfo) {
                     )
                 }
             }
+
+            val heading = changeHeading(release)
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
 
             val notes = remember(release.body) { Updater.cleanReleaseNotes(release.body) }
             if (!notes.isNullOrBlank()) {

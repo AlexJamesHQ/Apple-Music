@@ -317,9 +317,6 @@ object Updater {
         }
     }
 
-    private fun preferredReleaseVersionNameOrNull(release: ReleaseInfo): String? =
-        parseReleaseSemVerOrNull(release)?.normalizedName()
-
     /** Matches a date written the way the release notes write it: `December 20, 2026`. */
     private val noteDateFormat =
         Regex(
@@ -335,6 +332,13 @@ object Updater {
      * A tag such as `v2.3-build230-colours` is a git address, not something to put in front of
      * a reader, so only the number part survives.
      */
+    /** The name every release is published under, so the screens never show a tag. */
+    private const val ReleaseDisplayName = "Apple-Music"
+
+    /** `Apple-Music 2.3` - the one label the update screens print. */
+    internal fun withReleaseName(version: String?): String =
+        listOfNotNull(ReleaseDisplayName, version?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" ")
+
     internal fun versionLabel(release: ReleaseInfo): String =
         versionNumber.find(getReleaseVersionName(release))?.value.orEmpty()
 
@@ -368,8 +372,18 @@ object Updater {
         return kept.ifBlank { null }
     }
 
-    internal fun getReleaseVersionName(release: ReleaseInfo): String =
-        preferredReleaseVersionNameOrNull(release) ?: release.name.ifBlank { release.tagName }
+    internal fun getReleaseVersionName(release: ReleaseInfo): String {
+        // A canary tag carries the date and nothing else, so it is shown as it is.
+        if (canaryTagRegex.containsMatchIn(release.tagName)) {
+            return release.name.ifBlank { release.tagName }
+        }
+        // Otherwise the number part wins, from the tag first: `v2.3-build230-r2` is version 2.3,
+        // and the build suffix must never be read as part of the version - an update check that
+        // compares `Apple-Music` against `2.3` offers the same build forever.
+        return versionNumber.find(release.tagName)?.value
+            ?: versionNumber.find(release.name)?.value
+            ?: release.name.ifBlank { release.tagName }
+    }
 
     private fun parseReleasesJson(
         json: String,
@@ -533,18 +547,12 @@ object Updater {
                         val commitObj = jsonArray.getJSONObject(i)
                         val commit = commitObj.getJSONObject("commit")
                         val authorObj = commit.optJSONObject("author")
-                        val githubAuthorObj = commitObj.optJSONObject("author")
-                        val authorName = authorObj?.optString("name", "Unknown") ?: "Unknown"
-                        // Commits pushed before the account change carry a noreply address
-                        // that GitHub links to an older, unrelated profile, so the row would
-                        // show a stranger's picture. The author name is ours, so the owner's
-                        // portrait wins in that case.
-                        val authorAvatarUrl =
-                            if (authorName == Owner.Name) {
-                                Owner.AvatarUrl
-                            } else {
-                                githubAuthorObj?.optString("avatar_url")?.takeIf { it.isNotBlank() }
-                            }
+                        // One project, one account: every row carries the app's own name and
+                        // portrait. Some history was pushed from an address GitHub links to an
+                        // unrelated profile, and a row with a stranger's picture on it reads as
+                        // a stranger's commit - so the owner's identity is used for all of them.
+                        val authorName = Owner.Name
+                        val authorAvatarUrl = Owner.AvatarUrl
                         commits.add(
                             GitCommit(
                                 sha = commitObj.optString("sha", "").take(7),
