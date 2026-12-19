@@ -8,7 +8,9 @@
 package dev.citali.lunartune.together
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TogetherLinkTest {
@@ -38,6 +40,34 @@ class TogetherLinkTest {
         assertNotNull(decoded)
         assertEquals("wss", decoded?.scheme)
         assertEquals("wss://music.example:443/together", decoded?.toWebSocketUrl())
+    }
+
+    @Test
+    fun generatedLinkUsesCurrentScheme() {
+        val link =
+            TogetherLink.encode(
+                TogetherJoinInfo(
+                    host = "192.168.1.8",
+                    port = 42117,
+                    sessionId = "session-id",
+                    sessionKey = "secret-key",
+                ),
+            )
+
+        assertTrue(link.startsWith("applemusic://together?"))
+        assertFalse(link.contains("lunartune"))
+    }
+
+    @Test
+    fun oldSchemeLinkStillJoins() {
+        val decoded =
+            TogetherLink.decode(
+                "lunartune://together?host=192.168.1.8&port=42117&sid=session-id&key=secret-key",
+            )
+
+        assertNotNull(decoded)
+        assertEquals("192.168.1.8", decoded?.host)
+        assertEquals("ws://192.168.1.8:42117/together", decoded?.toWebSocketUrl())
     }
 
     @Test

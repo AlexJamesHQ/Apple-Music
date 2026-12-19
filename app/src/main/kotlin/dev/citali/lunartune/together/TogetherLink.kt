@@ -37,11 +37,26 @@ data class TogetherJoinInfo(
             ).joinToString("&") { (k, v) ->
                 "${URLEncoder.encode(k, charset)}=${URLEncoder.encode(v, charset)}"
             }
-        return "applemusic://together?$q"
+        return "${TogetherLink.SCHEME}://together?$q"
     }
 }
 
 object TogetherLink {
+    /** Scheme written into every generated link. */
+    const val SCHEME = "applemusic"
+
+    /**
+     * Legacy scheme accepted on incoming links only, so a device on an older build (or a link
+     * shared before the rename) can still be joined. Never emitted.
+     */
+    const val LEGACY_SCHEME = "lunartune"
+
+    /** True when [rawScheme] is a scheme this app answers to, new or legacy. */
+    fun matchesScheme(rawScheme: String?): Boolean {
+        val normalized = rawScheme?.lowercase() ?: return false
+        return normalized == SCHEME || normalized == LEGACY_SCHEME
+    }
+
     fun encode(joinInfo: TogetherJoinInfo): String = joinInfo.toDeepLink()
 
     fun decode(raw: String): TogetherJoinInfo? {
@@ -59,7 +74,7 @@ object TogetherLink {
     }
 
     private fun decodeDeepLink(uri: URI): TogetherJoinInfo? {
-        if (!uri.scheme.equals("applemusic", ignoreCase = true)) return null
+        if (!TogetherLink.matchesScheme(uri.scheme)) return null
         val authority = uri.host?.lowercase() ?: uri.authority?.lowercase() ?: return null
         if (authority != "together") return null
 

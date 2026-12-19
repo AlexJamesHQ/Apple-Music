@@ -349,6 +349,7 @@ import dev.citali.lunartune.ui.utils.appBarScrollBehavior
 import dev.citali.lunartune.ui.utils.AppMotion
 import dev.citali.lunartune.ui.utils.backToMain
 import dev.citali.lunartune.ui.utils.resetHeightOffset
+import dev.citali.lunartune.together.TogetherLink
 import dev.citali.lunartune.utils.MotionFrames
 import dev.citali.lunartune.utils.PreferenceStore
 import dev.citali.lunartune.utils.SyncUtils
@@ -2995,14 +2996,14 @@ class MainActivity : FragmentActivity() {
         val coroutineScope = lifecycleScope
 
         val authority = uri.authority?.lowercase()
-        if (uri.scheme.equals("applemusic", ignoreCase = true) && authority == "together") {
+        if (TogetherLink.matchesScheme(uri.scheme) && authority == "together") {
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()
             return
         }
 
-        if (uri.scheme.equals("applemusic", ignoreCase = true) && authority == "login") {
+        if (TogetherLink.matchesScheme(uri.scheme) && authority == "login") {
             navController.navigate(buildLoginRoute(uri.getQueryParameter(LOGIN_URL_ARGUMENT)))
             return
         }

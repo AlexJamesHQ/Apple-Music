@@ -95,6 +95,10 @@
                 <data
                     android:host="together"
                     android:scheme="applemusic" />
+                <!-- Legacy scheme kept for links shared by older builds. -->
+                <data
+                    android:host="together"
+                    android:scheme="lunartune" />
             </intent-filter>
 
             <!-- Youtube filter -->
