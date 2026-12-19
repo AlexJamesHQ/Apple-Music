@@ -305,6 +305,7 @@ import dev.citali.lunartune.ui.component.PrimaryTabsHost
 import dev.citali.lunartune.ui.component.ConnectionKind
 import dev.citali.lunartune.ui.component.ConnectionStatusRing
 import dev.citali.lunartune.ui.component.rememberBluetoothAudioConnected
+import dev.citali.lunartune.ui.component.rememberWiredAudioConnected
 import dev.citali.lunartune.ui.component.rememberConnectionKind
 import dev.citali.lunartune.ui.component.rememberPrimaryRootDepthState
 import dev.citali.lunartune.ui.component.DISMISSED_ANCHOR
@@ -3729,6 +3730,7 @@ private fun AccountAvatarButton(
 
     val connectionKind = rememberConnectionKind()
     val bluetoothAudioConnected = rememberBluetoothAudioConnected()
+    val wiredAudioConnected = rememberWiredAudioConnected()
     val playerConnection = LocalPlayerConnection.current
     val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value ?: false
     val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
@@ -3790,6 +3792,7 @@ private fun AccountAvatarButton(
                         updateAvailable = updateAvailable,
                         hasError = headerError != null,
                         bluetoothAudio = bluetoothAudioConnected,
+                        wiredAudio = wiredAudioConnected,
                         isPlaying = isPlaying,
                         scrobblesStuck = scrobblesStuck,
                         size = 42.dp,

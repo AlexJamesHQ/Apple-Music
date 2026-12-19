@@ -78,6 +78,9 @@ private val IosAmber = Color(0xFFFF9F0A)
 /** Bluetooth audio is leaving the phone: a colour of its own, so it is not read as Wi-Fi. */
 private val IosViolet = Color(0xFFBF5AF2)
 
+/** Wired audio - the headphone jack or a USB-C headset. Kept apart from both green and violet. */
+private val IosCyan = Color(0xFF32ADE6)
+
 /**
  * Reads the live connection state straight from the platform: polled every 30 seconds,
  * plus once whenever the app comes back to the foreground.
@@ -212,6 +215,59 @@ private fun readBluetoothAudioConnected(context: Context): Boolean {
     }
 }
 
+/** The device types that mean "a cable is in the socket", not a radio link. */
+private fun isWiredOutput(type: Int): Boolean =
+    type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+        type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+        type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+        type == AudioDeviceInfo.TYPE_USB_DEVICE
+
+private fun readWiredAudioConnected(context: Context): Boolean {
+    val audio =
+        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+    return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { device ->
+        isWiredOutput(device.type)
+    }
+}
+
+/**
+ * True while the sound is going out over a cable - the headphone jack, or a USB-C headset.
+ *
+ * Same sources as [rememberBluetoothAudioConnected] and the same device callback, so plugging
+ * the earphones in shows on the sound dot at once instead of waiting for the next tick.
+ */
+@Composable
+internal fun rememberWiredAudioConnected(): Boolean {
+    val context = LocalContext.current
+    var connected by remember { mutableStateOf(readWiredAudioConnected(context)) }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+
+    DisposableEffect(context) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val callback =
+            object : AudioDeviceCallback() {
+                override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+                    connected = readWiredAudioConnected(context)
+                }
+
+                override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+                    connected = readWiredAudioConnected(context)
+                }
+            }
+        audio?.registerAudioDeviceCallback(callback, handler)
+        onDispose { runCatching { audio?.unregisterAudioDeviceCallback(callback) } }
+    }
+
+    LaunchedEffect(context) {
+        while (true) {
+            connected = readWiredAudioConnected(context)
+            delay(StatusPollIntervalMs)
+        }
+    }
+
+    return connected
+}
+
 private fun readConnectionKind(context: Context): ConnectionKind {
     val manager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -252,6 +308,7 @@ fun ConnectionStatusRing(
     updateAvailable: Boolean,
     hasError: Boolean,
     bluetoothAudio: Boolean = false,
+    wiredAudio: Boolean = false,
     isPlaying: Boolean = false,
     scrobblesStuck: Boolean = false,
     modifier: Modifier = Modifier,
@@ -261,7 +318,7 @@ fun ConnectionStatusRing(
     val reveal = remember { Animatable(0f) }
     // Slow enough to be watched: the band takes about a second and a half to make its two
     // passes, and the colours settle in the half-second after that.
-    LaunchedEffect(kind, updateAvailable, hasError, bluetoothAudio, isPlaying, scrobblesStuck) {
+    LaunchedEffect(kind, updateAvailable, hasError, bluetoothAudio, wiredAudio, isPlaying, scrobblesStuck) {
         reveal.snapTo(0f)
         reveal.animateTo(
             targetValue = 1f,
@@ -279,14 +336,16 @@ fun ConnectionStatusRing(
 
     // Three dots, three jobs, left to right:
     //   1. the network - green online, red offline;
-    //   2. the sound - violet while Bluetooth carries it, green while a song is playing out of
-    //      the phone, red when nothing is playing any more;
+    //   2. the sound - violet while Bluetooth carries it, cyan while a cable does (jack or
+    //      USB-C), green while a song plays out of the phone's own speaker, red when nothing is
+    //      playing any more;
     //   3. the app - red when plays are queued but cannot be sent, orange when anything else
     //      has broken, blue when an update is waiting, and white when there is nothing to report.
     val connectionDot = if (online) IosGreen else IosRed
     val audioDot =
         when {
             bluetoothAudio -> IosViolet
+            wiredAudio -> IosCyan
             isPlaying -> IosGreen
             else -> IosRed
         }
@@ -329,7 +388,7 @@ fun ConnectionStatusRing(
         listOf(
             // connection - steady green while online, breathing red while the network is down
             Triple(connectionDot, !online, if (online) 1f else attentionPulse),
-            // sound - always a steady statement: green playing, violet Bluetooth, red idle
+            // sound - always steady: violet Bluetooth, cyan wired, green speaker, red idle
             Triple(audioDot, false, 1f),
             // app health - white and still when there is nothing to report, breathing otherwise
             Triple(healthDot ?: Color.White, healthDot != null, if (healthDot == null) 1f else attentionPulse),
