@@ -192,6 +192,6 @@ jobs:
             notes=/tmp/notes.md
           fi
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Apple-Music" --notes-file "$notes" --latest
+            gh release create "$TAG" --title "Apple Music" --notes-file "$notes" --latest
           gh release upload "$TAG" dist/*.apk --clobber
-          gh release edit "$TAG" --title "Apple-Music" --latest --notes-file "$notes"
+          gh release edit "$TAG" --title "Apple Music" --latest --notes-file "$notes"

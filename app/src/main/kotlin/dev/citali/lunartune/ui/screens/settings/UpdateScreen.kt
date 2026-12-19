@@ -725,7 +725,7 @@ fun UpdateScreen(
             },
             text = {
                 Text(
-                    text = updateSheetVersion ?: BuildConfig.VERSION_NAME,
+                    text = Updater.withReleaseName(updateSheetVersion ?: BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
@@ -859,7 +859,11 @@ private fun UpdateStatusPanel(
                     R.string.latest_version_format,
                     Updater.withReleaseName(latestVersion),
                 )
-            else -> stringResource(R.string.updates_status_current)
+            else ->
+                stringResource(
+                    R.string.latest_version_format,
+                    Updater.withReleaseName(latestVersion ?: BuildConfig.VERSION_NAME),
+                )
         }
     val statusContainerColor =
         if (isUpdateAvailable) {

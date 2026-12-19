@@ -333,11 +333,17 @@ object Updater {
      * a reader, so only the number part survives.
      */
     /** The name every release is published under, so the screens never show a tag. */
-    private const val ReleaseDisplayName = "Apple-Music"
+    private const val ReleaseDisplayName = "Apple Music"
 
-    /** `Apple-Music 2.3` - the one label the update screens print. */
+    /** The one name the update screens print, without a version. */
+    internal fun releaseDisplayName(): String = ReleaseDisplayName
+
+    /** `Apple Music v2.3` - the one label the update screens print. */
     internal fun withReleaseName(version: String?): String =
-        listOfNotNull(ReleaseDisplayName, version?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" ")
+        listOfNotNull(
+            ReleaseDisplayName,
+            version?.trim()?.takeIf { it.isNotEmpty() }?.let { "v$it" },
+        ).joinToString(" ")
 
     internal fun versionLabel(release: ReleaseInfo): String =
         versionNumber.find(getReleaseVersionName(release))?.value.orEmpty()
@@ -363,7 +369,7 @@ object Updater {
             text
                 .lineSequence()
                 .filterNot { line ->
-                    val trimmed = line.replace("*", "").trim().removePrefix("#").trim()
+                    val trimmed = line.replace("*", "").trim().trimStart('#').trim()
                     trimmed.startsWith("What changed in", ignoreCase = true) ||
                         trimmed.startsWith("Full changelog", ignoreCase = true) ||
                         noteDateFormat.matches(trimmed)

@@ -304,7 +304,7 @@ private fun LatestReleaseCard(release: ReleaseInfo) {
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = release.name.ifBlank { release.tagName },
+                            text = Updater.releaseDisplayName(),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
