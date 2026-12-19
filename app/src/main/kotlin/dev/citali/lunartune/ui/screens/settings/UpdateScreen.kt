@@ -951,11 +951,6 @@ private fun UpdateStatusPanel(
                         }
                     }
                     Text(
-                        text = currentVersion,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
                         text = supportingText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
