@@ -7,17 +7,22 @@
 
 package dev.citali.lunartune.ui.component
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Network
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,12 +44,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp as lerpFloat
 import androidx.compose.ui.unit.dp
@@ -80,6 +87,15 @@ private val IosViolet = Color(0xFFBF5AF2)
 
 /** Wired audio - the headphone jack or a USB-C headset. Kept apart from both green and violet. */
 private val IosCyan = Color(0xFF32ADE6)
+
+/** Sound out of the phone's own speaker while a song plays: amber, so it is not read as the network. */
+private val IosYellow = Color(0xFFFFD60A)
+
+/** Music Together is joined: pink - a hue no other dot uses, so it reads at a glance. */
+private val IosPink = Color(0xFFFF375F)
+
+/** An AI Top Mixes run is in flight: indigo, apart from the sound violet and the update blue. */
+private val IosIndigo = Color(0xFF5E5CE6)
 
 /**
  * Reads the live connection state straight from the platform: polled every 30 seconds,
@@ -288,16 +304,110 @@ private fun readConnectionKind(context: Context): ConnectionKind {
 }
 
 /**
+ * True while the phone is plugged in and taking charge.
+ *
+ * The stamp swaps its link glyph for an iPhone-style bolt while it charges, so this follows the
+ * battery broadcast instead of polling: plugging the cable in shows at once.
+ */
+@Composable
+internal fun rememberIsCharging(): Boolean {
+    val context = LocalContext.current
+    var charging by remember { mutableStateOf(readIsCharging(context)) }
+
+    DisposableEffect(context) {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                    val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                    charging =
+                        status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                            status == BatteryManager.BATTERY_STATUS_FULL
+                }
+            }
+        val registered =
+            runCatching {
+                ContextCompat.registerReceiver(
+                    context,
+                    receiver,
+                    IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+            }.isSuccess
+        onDispose { if (registered) runCatching { context.unregisterReceiver(receiver) } }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    charging = readIsCharging(context)
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    return charging
+}
+
+private fun readIsCharging(context: Context): Boolean {
+    val battery = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager ?: return false
+    return battery.isCharging
+}
+
+/** One dot on the stamp: its colour, whether it is carrying news, and how it is drawn. */
+private data class StatusDot(
+    val color: Color,
+    /** True only for a dot with a fault, so a calm stamp costs no frames. */
+    val breathing: Boolean = false,
+    /** Drawn as a ringed dot rather than a solid one - the log dot's own shape. */
+    val hollow: Boolean = false,
+    /** Below 1 for a dot that reports a state rather than news, so news still reads first. */
+    val dim: Float = 1f,
+)
+
+/**
+ * How the ring's gap, the dot size and the spacing change as dots are added.
+ *
+ * The gap has to open as the row grows and the dots have to shrink a little with it, otherwise
+ * a full stamp would either crowd the ring or let two dots touch.
+ */
+private class StampPlan(
+    val mouthDegrees: Float,
+    val dotScale: Float,
+    val pitchDegrees: Float,
+)
+
+private fun stampPlan(count: Int): StampPlan =
+    when {
+        count <= 3 -> StampPlan(mouthDegrees = 96f, dotScale = 0.050f, pitchDegrees = 22.5f)
+        count == 4 -> StampPlan(mouthDegrees = 100f, dotScale = 0.047f, pitchDegrees = 20.5f)
+        count == 5 -> StampPlan(mouthDegrees = 108f, dotScale = 0.043f, pitchDegrees = 18.5f)
+        else -> StampPlan(mouthDegrees = 116f, dotScale = 0.0395f, pitchDegrees = 17.0f)
+    }
+
+/**
  * The header's connection stamp, drawn the way the iPhone Duo status indicator is: a single
  * open circle with the live connection glyph in the middle and the state dots strung along the
  * bottom curve, inside the ring's gap - so the whole thing is one circle, the same one the
  * avatar occupies.
  *
- * The dots arrive the way that icon's do: they show up white, a band of light sweeps twice
- * around the ring, and then they take their colours - network, sound, app, left to right. Each
- * one is live: the network dot follows the Wi-Fi switch at once, the sound dot says whether
- * Bluetooth or the phone speaker is carrying playback, and the last dot only colours when an
- * update is waiting or something has broken.
+ * Every dot has one job and one colour of its own, so a glance says which one is speaking:
+ *
+ *   1. the network - green online, red offline;
+ *   2. the sound - violet while Bluetooth carries it, cyan while a cable does (jack or USB-C),
+ *      amber while a song plays out of the phone's own speaker, red when nothing is playing;
+ *   3. the app - red when plays are queued but cannot be sent, orange when anything else has
+ *      broken, blue when an update is waiting, white when there is nothing to report;
+ *   4. Music Together - pink while a session is joined;
+ *   5. AI Top Mixes - indigo while a run is in flight, red when one failed;
+ *   6. the log - a hollow red ring while an error is sitting in it.
+ *
+ * Dots 4 to 6 only appear when they have something to say, and the ring opens its gap as they
+ * arrive (96 to 116 degrees) while the dots shrink a little, so the two never touch.
+ *
+ * While the phone is charging an iPhone-style bolt stands in the middle instead of the link.
  *
  * Ring, glyph and dots are all drawn from one canvas at one scale, so growing `size` grows the
  * whole stamp - nothing shrinks into a corner the way a fixed-size icon does.
@@ -311,6 +421,11 @@ fun ConnectionStatusRing(
     wiredAudio: Boolean = false,
     isPlaying: Boolean = false,
     scrobblesStuck: Boolean = false,
+    charging: Boolean = false,
+    togetherConnected: Boolean = false,
+    aiMixWorking: Boolean = false,
+    aiMixError: Boolean = false,
+    logError: Boolean = false,
     modifier: Modifier = Modifier,
     size: Dp = 42.dp,
 ) {
@@ -318,13 +433,34 @@ fun ConnectionStatusRing(
     val reveal = remember { Animatable(0f) }
     // Slow enough to be watched: the band takes about a second and a half to make its two
     // passes, and the colours settle in the half-second after that.
-    LaunchedEffect(kind, updateAvailable, hasError, bluetoothAudio, wiredAudio, isPlaying, scrobblesStuck) {
+    LaunchedEffect(
+        kind,
+        updateAvailable,
+        hasError,
+        bluetoothAudio,
+        wiredAudio,
+        isPlaying,
+        scrobblesStuck,
+        togetherConnected,
+        aiMixWorking,
+        aiMixError,
+        logError,
+    ) {
         reveal.snapTo(0f)
         reveal.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
         )
     }
+
+    // The bolt comes in the way iOS brings a charging glyph in: a short overshoot-scaled pop,
+    // then it holds still. Nothing loops.
+    val bolt by
+        animateFloatAsState(
+            targetValue = if (charging) 1f else 0f,
+            animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
+            label = "chargeBolt",
+        )
 
     val online = kind != ConnectionKind.OFFLINE
     val ink =
@@ -334,26 +470,14 @@ fun ConnectionStatusRing(
             else -> MaterialTheme.colorScheme.onSurface
         }
 
-    // Three dots, three jobs, left to right:
-    //   1. the network - green online, red offline;
-    //   2. the sound - violet while Bluetooth carries it, cyan while a cable does (jack or
-    //      USB-C), green while a song plays out of the phone's own speaker, red when nothing is
-    //      playing any more;
-    //   3. the app - red when plays are queued but cannot be sent, orange when anything else
-    //      has broken, blue when an update is waiting, and white when there is nothing to report.
     val connectionDot = if (online) IosGreen else IosRed
     val audioDot =
         when {
             bluetoothAudio -> IosViolet
             wiredAudio -> IosCyan
-            isPlaying -> IosGreen
+            isPlaying -> IosYellow
             else -> IosRed
         }
-    // One colour per kind of trouble, so the third dot alone says what is wrong:
-    //   red    - plays are queued but cannot be sent (scrobbling, credentials, session)
-    //   orange - something else broke (update check, service, storage)
-    //   blue   - an update is waiting, which is news rather than a fault
-    //   white  - nothing to report
     val healthDot =
         when {
             scrobblesStuck -> IosRed
@@ -362,12 +486,23 @@ fun ConnectionStatusRing(
             else -> null
         }
 
+    val dots =
+        buildList<StatusDot> {
+                add(StatusDot(color = connectionDot, breathing = !online))
+                add(StatusDot(color = audioDot))
+                add(StatusDot(color = healthDot ?: Color.White, breathing = healthDot != null))
+                if (togetherConnected) add(StatusDot(color = IosPink, dim = 0.86f))
+                if (aiMixWorking) add(StatusDot(color = IosIndigo, breathing = true))
+                if (aiMixError) add(StatusDot(color = IosRed, breathing = true))
+                if (logError) add(StatusDot(color = IosRed, breathing = true, hollow = true))
+            }
+            .take(6)
+
     // Motion is for news, not for decoration: the stamp breathes only while one of its dots has
-    // something to report (the network is down, or the health dot is coloured). When everything
-    // is fine nothing animates at all - and because the transition is only created inside this
-    // branch, a calm stamp also costs no frames to keep alive.
+    // something to report. When everything is fine nothing animates at all - and because the
+    // transition is only created inside this branch, a calm stamp costs no frames to keep alive.
     val attentionPulse =
-        if (!online || healthDot != null) {
+        if (dots.any { it.breathing }) {
             rememberInfiniteTransition(label = "statusDot")
                 .animateFloat(
                     initialValue = 0.55f,
@@ -382,17 +517,8 @@ fun ConnectionStatusRing(
         } else {
             1f
         }
-    // (colour, goal brightness). A dot that has nothing to say sits at full strength, so a
-    // healthy green/white/green row reads at full colour instead of a faded wash.
-    val dots =
-        listOf(
-            // connection - steady green while online, breathing red while the network is down
-            Triple(connectionDot, !online, if (online) 1f else attentionPulse),
-            // sound - always steady: violet Bluetooth, cyan wired, green speaker, red idle
-            Triple(audioDot, false, 1f),
-            // app health - white and still when there is nothing to report, breathing otherwise
-            Triple(healthDot ?: Color.White, healthDot != null, if (healthDot == null) 1f else attentionPulse),
-        )
+
+    val plan = stampPlan(dots.size)
 
     Canvas(modifier = modifier.size(size)) {
         val unit = this.size.minDimension
@@ -410,11 +536,16 @@ fun ConnectionStatusRing(
         // the band is running, otherwise white on white would hide the whole thing.
         val sweep = (reveal.value / 0.62f).coerceIn(0f, 1f)
 
-        // The ring, open at the bottom: 76 degrees of air where the dots live.
+        // The gap at the bottom: 96 degrees for the three everyday dots, and it opens further
+        // as the other dots arrive so the row never crowds the ring.
+        val mouth = plan.mouthDegrees
+        val arcStart = 90f + mouth / 2f
+        val arcSweep = 360f - mouth
+
         drawArc(
             color = ink.copy(alpha = 0.40f + 0.60f * sweep),
-            startAngle = 128f,
-            sweepAngle = 284f,
+            startAngle = arcStart,
+            sweepAngle = arcSweep,
             useCenter = false,
             topLeft = ringBox,
             size = ringSize,
@@ -425,8 +556,8 @@ fun ConnectionStatusRing(
             rotate(degrees = 720f * sweep, pivot = center) {
                 drawArc(
                     color = lerp(IosBlue, ink, sweep).copy(alpha = 1f - 0.85f * sweep),
-                    startAngle = 128f,
-                    sweepAngle = 76f,
+                    startAngle = arcStart,
+                    sweepAngle = mouth,
                     useCenter = false,
                     topLeft = ringBox,
                     size = ringSize,
@@ -437,47 +568,74 @@ fun ConnectionStatusRing(
 
         val glyphBase = center.y + unit * 0.095f
         val glyphStroke = unit * 0.066f
-        when (kind) {
-            ConnectionKind.WIFI -> drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
-            ConnectionKind.CELLULAR -> drawBars(ink, center.x, glyphBase, unit)
-            ConnectionKind.OFFLINE -> {
-                drawWifi(ink, center.x, glyphBase, unit, glyphStroke)
-                drawLine(
-                    color = ink,
-                    start = Offset(center.x - unit * 0.20f, glyphBase - unit * 0.22f),
-                    end = Offset(center.x + unit * 0.20f, glyphBase + unit * 0.02f),
-                    strokeWidth = glyphStroke,
-                    cap = StrokeCap.Round,
-                )
+        // The link glyph stays put and fades out under the bolt, so charging reads as one
+        // change of the middle rather than two icons fighting for the same spot.
+        if (bolt < 1f) {
+            val linkInk = ink.copy(alpha = 1f - bolt)
+            when (kind) {
+                ConnectionKind.WIFI -> drawWifi(linkInk, center.x, glyphBase, unit, glyphStroke)
+                ConnectionKind.CELLULAR -> drawBars(linkInk, center.x, glyphBase, unit)
+                ConnectionKind.OFFLINE -> {
+                    drawWifi(linkInk, center.x, glyphBase, unit, glyphStroke)
+                    drawLine(
+                        color = linkInk,
+                        start = Offset(center.x - unit * 0.20f, glyphBase - unit * 0.22f),
+                        end = Offset(center.x + unit * 0.20f, glyphBase + unit * 0.02f),
+                        strokeWidth = glyphStroke,
+                        cap = StrokeCap.Round,
+                    )
+                }
             }
+        }
+        if (bolt > 0f) {
+            drawBolt(
+                color = ink.copy(alpha = bolt),
+                center = center,
+                unit = unit,
+                // 0.80 to 1.12: the pop that tells the eye something just changed.
+                scale = 0.80f + 0.32f * bolt,
+            )
         }
 
         // Three dots under the ring - the iPhone Duo stamp puts its signal dots below the
         // circle, not inside it. White first, then coloured one after another.
         // Three dots along the bottom curve, sitting on the ring's own radius inside its gap,
         // so they read as the arc continuing as dots - the iPhone Duo arrangement.
-        val dotRadius = unit * 0.052f
-        // Left to right on screen: connection, update, error. Screen y grows downwards,
-        // so the leftmost dot is the larger angle.
-        val dotAngles = floatArrayOf(112f, 90f, 68f)
+        val dotRadius = unit * plan.dotScale
+        val dotCount = dots.size
+        // Screen y grows downwards, so the leftmost dot is the larger angle.
+        val middle = (dotCount - 1) / 2f
+        val staggerGap = (dotCount - 1).coerceAtLeast(1)
         dots.forEachIndexed { index, dot ->
-            val (color, _, goalBrightness) = dot
-            val step = ((reveal.value - (0.55f + index * 0.08f)) / 0.29f).coerceIn(0f, 1f)
-            val paint = lerp(Color.White, color, step)
+            val appearAt = 0.55f + 0.35f * index / staggerGap
+            val step = ((reveal.value - appearAt) / 0.10f).coerceIn(0f, 1f)
+            val paint = lerp(Color.White, dot.color, step)
             // Each dot fades in with the band, then keeps whatever brightness it is meant to hold:
             // full for a quiet dot, the pulse for one with news.
-            val opacity = lerpFloat(0.70f, goalBrightness, step)
-            val radians = Math.toRadians(dotAngles[index].toDouble())
-            drawCircle(
-                color = paint,
-                radius = dotRadius,
-                center =
-                    Offset(
-                        center.x + (radius * cos(radians)).toFloat(),
-                        center.y + (radius * sin(radians)).toFloat(),
-                    ),
-                alpha = opacity,
-            )
+            val goal = if (dot.breathing) attentionPulse else 1f
+            val opacity = lerpFloat(0.70f, goal * dot.dim, step)
+            val radians = Math.toRadians((90f + (middle - index) * plan.pitchDegrees).toDouble())
+            val dotCenter =
+                Offset(
+                    center.x + (radius * cos(radians)).toFloat(),
+                    center.y + (radius * sin(radians)).toFloat(),
+                )
+            if (dot.hollow) {
+                drawCircle(
+                    color = paint,
+                    radius = dotRadius * 0.70f,
+                    center = dotCenter,
+                    alpha = opacity,
+                    style = Stroke(width = dotRadius * 0.55f),
+                )
+            } else {
+                drawCircle(
+                    color = paint,
+                    radius = dotRadius,
+                    center = dotCenter,
+                    alpha = opacity,
+                )
+            }
         }
     }
 }
@@ -524,4 +682,27 @@ private fun DrawScope.drawBars(
             cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
         )
     }
+}
+
+/**
+ * An iPhone-style charging bolt, sized from the canvas like the other glyphs so it fills the
+ * ring the same way. Six points, drawn as one filled shape.
+ */
+private fun DrawScope.drawBolt(
+    color: Color,
+    center: Offset,
+    unit: Float,
+    scale: Float,
+) {
+    val s = unit / 260f * scale
+    val points = floatArrayOf(7f, -46f, -26f, 4f, -3f, 4f, -9f, 46f, 25f, -7f, 3f, -7f)
+    val path = Path()
+    path.moveTo(center.x + points[0] * s, center.y + points[1] * s)
+    var index = 2
+    while (index < points.size) {
+        path.lineTo(center.x + points[index] * s, center.y + points[index + 1] * s)
+        index += 2
+    }
+    path.close()
+    drawPath(path = path, color = color)
 }
