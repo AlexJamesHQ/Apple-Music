@@ -10147,7 +10147,7 @@ class MusicService :
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 1024 * 1024L
         const val PLAYER_CACHE_FRAGMENT_SIZE = 128 * 1024L
-        private const val PLAYBACK_FORMAT_ID_METADATA_KEY = "lunartune_itag"
+        private const val PLAYBACK_FORMAT_ID_METADATA_KEY = "applemusic_itag"
         val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"

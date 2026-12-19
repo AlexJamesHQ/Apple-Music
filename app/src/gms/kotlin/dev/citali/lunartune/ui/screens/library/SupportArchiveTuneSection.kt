@@ -51,7 +51,7 @@ internal fun SupportAppleMusicSection(
     viewModel: SupportAppleMusicViewModel = hiltViewModel(),
 ) {
     val state by viewModel.screenState.collectAsStateWithLifecycle()
-    val failureMessage = stringResource(R.string.support_lunartune_failed)
+    val failureMessage = stringResource(R.string.support_applemusic_failed)
     val openSupportPage = remember(viewModel) { viewModel::onSupportAppleMusicClick }
 
     LaunchedEffect(viewModel, onMessage, failureMessage) {
@@ -88,19 +88,19 @@ private fun SupportAppleMusicCard(
     val description =
         when (state) {
             is SupportAppleMusicScreenState.Loading -> {
-                stringResource(R.string.support_lunartune_preparing)
+                stringResource(R.string.support_applemusic_preparing)
             }
 
             is SupportAppleMusicScreenState.Success -> {
-                stringResource(R.string.support_lunartune_description)
+                stringResource(R.string.support_applemusic_description)
             }
 
             is SupportAppleMusicScreenState.Empty -> {
-                stringResource(R.string.support_lunartune_unavailable)
+                stringResource(R.string.support_applemusic_unavailable)
             }
 
             is SupportAppleMusicScreenState.Error -> {
-                stringResource(R.string.support_lunartune_retry)
+                stringResource(R.string.support_applemusic_retry)
             }
         }
 
@@ -147,7 +147,7 @@ private fun SupportAppleMusicCard(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = stringResource(R.string.support_lunartune_title),
+                    text = stringResource(R.string.support_applemusic_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

@@ -525,8 +525,8 @@
     <string name="about_content_desc_telegram">Telegram</string>
     <string name="about_content_desc_donate">Donar</string>
     <string name="aod_customize_sample_title">Archivos Midnight</string>
-    <string name="player_stream_client_lunartune_extractor_desc">Utiliza el extractor del backend Apple-Music para las transmisiones de reproducción. Se recomienda seleccionar «Audio de alta calidad automático».</string>
-    <string name="player_stream_client_lunartune_extractor">Extractor de Apple-Music</string>
+    <string name="player_stream_client_applemusic_extractor_desc">Utiliza el extractor del backend Apple-Music para las transmisiones de reproducción. Se recomienda seleccionar «Audio de alta calidad automático».</string>
+    <string name="player_stream_client_applemusic_extractor">Extractor de Apple-Music</string>
     <string name="unblock_artist">Desbloquear artista</string>
     <string name="block_artist">bloqueo artístico o creativo</string>
     <string name="suggestions">Sugerencias</string>
@@ -563,7 +563,7 @@
     <string name="storage_cache_clear_warning">Mantén Apple-Music abierto mientras se eliminan los archivos de caché.</string>
     <string name="history_duration_desc">Tiempo mínimo de reproducción para que una canción se considere escuchada</string>
     <string name="history_duration_seconds">%1$s s</string>
-    <string name="player_stream_client_lunartune_extractor_login_required">Debes iniciar sesión usando tu cuenta de Google y PoToken en Configuración para usar esto</string>
+    <string name="player_stream_client_applemusic_extractor_login_required">Debes iniciar sesión usando tu cuenta de Google y PoToken en Configuración para usar esto</string>
     <string name="top_albums">Mejores álbumes</string>
     <string name="stats_top_songs">Mejores canciones</string>
     <string name="stats_show_all_songs">Mostrar todas las canciones %1$d</string>

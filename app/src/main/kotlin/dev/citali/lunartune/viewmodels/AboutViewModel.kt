@@ -377,7 +377,7 @@ class AboutViewModel
                         TeamMember(
                             avatarUrl = ForkBaseAvatarUrl,
                             name = ForkBaseName,
-                            positionResId = R.string.about_position_lunartune_base,
+                            positionResId = R.string.about_position_applemusic_base,
                             profileUrl = ForkBaseUrl,
                             links = AboutLinkCollection.Empty,
                         ),

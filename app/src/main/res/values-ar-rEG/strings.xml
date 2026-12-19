@@ -447,8 +447,8 @@
     <string name="corner_radius">نص قطر الزاوية: %1$d</string>
     <string name="adjust_radius">ظبط نص قطر الزاوية</string>
     <string name="custom_radius">تعديل نص قطر زاوية الصورة</string>
-    <string name="lunartune_canvas">خلفية متحركة (Apple-Music Canvas)</string>
-    <string name="lunartune_canvas_desc">تحريك غلاف الألبوم وقت التشغيل (بواسطة BetterLyrics)</string>
+    <string name="applemusic_canvas">خلفية متحركة (Apple-Music Canvas)</string>
+    <string name="applemusic_canvas_desc">تحريك غلاف الألبوم وقت التشغيل (بواسطة BetterLyrics)</string>
     <string name="player_background_style_v8_v9_desc">مش متاح مع تصميم المشغل V8 و V9</string>
     <string name="show_button1_description">تبديل رؤية الزر 1 في حالة حضور Discord</string>
     <string name="show_button2_description">تبديل رؤية الزر 2 في حالة حضور Discord</string>

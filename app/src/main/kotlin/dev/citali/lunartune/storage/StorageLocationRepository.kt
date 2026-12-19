@@ -962,4 +962,4 @@ private const val ExternalStorageRootDirectoryName = "Apple-Music"
 private const val AppRestartDelayMillis = 3_000L
 private const val StorageCopyBufferSizeBytes = 64 * 1024
 private const val CanvasArtworkCacheFileName = "canvas_artwork_cache.json"
-private const val SavedArtworkCacheFileName = "lunartune_saved_artworks.json"
+private const val SavedArtworkCacheFileName = "applemusic_saved_artworks.json"

@@ -24,7 +24,7 @@ data class SavedArtwork(
 )
 
 object ArtworkStorage {
-    private const val FILENAME = "lunartune_saved_artworks.json"
+    private const val FILENAME = "applemusic_saved_artworks.json"
     private val json =
         Json {
             prettyPrint = true

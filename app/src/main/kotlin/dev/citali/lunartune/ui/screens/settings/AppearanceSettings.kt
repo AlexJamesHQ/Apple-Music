@@ -884,8 +884,8 @@ fun AppearanceSettings(navController: NavController) {
 
                 item {
                     SwitchPreference(
-                        title = { Text(stringResource(R.string.lunartune_canvas)) },
-                        description = stringResource(R.string.lunartune_canvas_desc),
+                        title = { Text(stringResource(R.string.applemusic_canvas)) },
+                        description = stringResource(R.string.applemusic_canvas_desc),
                         icon = { Icon(painterResource(R.drawable.motion_photos_on), null) },
                         checked = archiveTuneCanvasEnabled,
                         onCheckedChange = onAppleMusicCanvasEnabledChange,

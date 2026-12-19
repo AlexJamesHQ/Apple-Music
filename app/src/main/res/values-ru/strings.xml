@@ -291,8 +291,8 @@
     <string name="contrast">Контраст</string>
     <string name="brightness">Яркость</string>
     <string name="custom_value">Пользовательское</string>
-    <string name="lunartune_canvas">Apple-Music Canvas</string>
-    <string name="lunartune_canvas_desc">Анимировать обложку альбома при воспроизведении (С помощью BetterLyrics)</string>
+    <string name="applemusic_canvas">Apple-Music Canvas</string>
+    <string name="applemusic_canvas_desc">Анимировать обложку альбома при воспроизведении (С помощью BetterLyrics)</string>
     <string name="show_button1_description">Включить видимость кнопки 1 в Discord Rich Presence</string>
     <string name="show_button2_description">Включить видимость кнопки 2 в Discord Rich Presence</string>
     <string name="discord_activity_type">Тип активности</string>

@@ -282,8 +282,8 @@
     <string name="contrast">Kontras</string>
     <string name="brightness">Kecerahan</string>
     <string name="custom_value">Nilai khusus</string>
-    <string name="lunartune_canvas">Kanvas Apple-Music</string>
-    <string name="lunartune_canvas_desc">Menganimasikan sampul album saat diputer (Didukung oleh BetterLyrics)</string>
+    <string name="applemusic_canvas">Kanvas Apple-Music</string>
+    <string name="applemusic_canvas_desc">Menganimasikan sampul album saat diputer (Didukung oleh BetterLyrics)</string>
     <string name="show_button1_description">Alihkan visibilitas tombol 1 di Discord Rich Presence</string>
     <string name="show_button2_description">Alihkan visibilitas tombol 2 di Discord Rich Presence</string>
     <string name="discord_activity_type">Jenis aktivitas</string>
