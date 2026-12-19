@@ -482,8 +482,8 @@
     <string name="crossfade_manual_skip_description">Also crossfade when you press next/previous, instead of only at the end of a track</string>
     <string name="crossfade_curve_title">Crossfade curve</string>
     <string name="crossfade_curve_entry_equal_power">Equal power</string>
-    <string name="crossfade_curve_entry_ease_out_quad">Ease out (quad)</string>
-    <string name="crossfade_curve_entry_ease_out_cubic">Ease out (cubic)</string>
+    <string name="crossfade_curve_entry_ease_out_quad">Ease out quadratic</string>
+    <string name="crossfade_curve_entry_ease_out_cubic">Ease out cubic</string>
     <string name="crossfade_curve_entry_smoothstep">Smoothstep</string>
     <string name="crossfade_curve_preview_outgoing">Outgoing</string>
     <string name="crossfade_curve_preview_incoming">Incoming</string>

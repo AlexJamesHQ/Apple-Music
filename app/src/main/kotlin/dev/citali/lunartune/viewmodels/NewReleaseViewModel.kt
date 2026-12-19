@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -81,14 +82,24 @@ class NewReleaseViewModel
 
         private fun load() {
             viewModelScope.launch(Dispatchers.IO) {
-                _uiState.value = NewReleaseUiState.Loading
+                // What was last loaded is shown at once, so opening the page again is instant
+                // while the network fills in anything new behind it.
+                val remembered = lastContent
+                if (remembered != null) {
+                    _uiState.value = NewReleaseUiState.Success(remembered)
+                } else {
+                    _uiState.value = NewReleaseUiState.Loading
+                }
                 try {
+                    // The artist ranking comes from the library and can be gathered while the
+                    // request is out; it used to run after it, one wait behind the other.
+                    val artistsByPlayTime = async { database.allArtistsByPlayTime().first() }
                     val albums = YouTube.newReleaseAlbums().getOrThrow()
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val artistRanks: MutableMap<String, Int> = mutableMapOf()
                     val favouriteArtistRanks: MutableMap<String, Int> = mutableMapOf()
-                    database.allArtistsByPlayTime().first().let { list ->
+                    artistsByPlayTime.await().let { list ->
                         var favIndex = 0
                         for ((artistsIndex, artist) in list.withIndex()) {
                             artistRanks[artist.id] = artistsIndex
@@ -114,17 +125,23 @@ class NewReleaseViewModel
                             aiContentFilterPolicy,
                         ).distinctBy { it.id }
                     val content = filtered.toNewReleaseContent()
-                    _uiState.value =
-                        if (content.isEmpty) {
-                            NewReleaseUiState.Empty
-                        } else {
-                            NewReleaseUiState.Success(content)
-                        }
+                    if (content.isEmpty) {
+                        // an empty answer is not worth remembering over a good list
+                        if (remembered == null) _uiState.value = NewReleaseUiState.Empty
+                    } else {
+                        lastContent = content
+                        _uiState.value = NewReleaseUiState.Success(content)
+                    }
                 } catch (t: Throwable) {
                     reportException(t)
-                    _uiState.value = NewReleaseUiState.Error
+                    if (remembered == null) _uiState.value = NewReleaseUiState.Error
                 }
             }
+        }
+
+        private companion object {
+            /** the last list that loaded, kept for the life of the process */
+            private var lastContent: NewReleaseContent? = null
         }
 
         private fun List<AlbumItem>.toNewReleaseContent(): NewReleaseContent =

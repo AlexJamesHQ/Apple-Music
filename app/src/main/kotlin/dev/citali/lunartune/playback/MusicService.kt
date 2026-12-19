@@ -3419,20 +3419,15 @@ class MusicService :
                     incomingPlayer.playbackParameters = player.playbackParameters
                     incomingPlayer.playWhenReady = crossfadePlaybackRequested
                     if (crossfadePlaybackRequested) {
-                        // Run the incoming pipeline silently for a moment before it has to be
-                        // heard. The buffer being complete says nothing about the audio output
-                        // itself: the track, the sink and the mixer slot are opened when playback
-                        // starts, and doing that exactly as the fade begins is what a listener
-                        // hears as a stumble at the top of every song. The fade window is taken
-                        // out of the outgoing tail so it still ends with the song.
                         incomingPlayer.play()
-                        delay(CROSSFADE_PREROLL_MS)
                     }
-                    val fadeWindowMs =
-                        (remainingDurationMs - CROSSFADE_PREROLL_MS).coerceAtLeast(MIN_CROSSFADE_DURATION_MS)
+                    // The fade starts on the song and ends with the outgoing tail. A preroll was
+                    // tried here to warm the incoming audio output, but it played the first
+                    // hundred-odd milliseconds of every song at zero gain, so the track lost its
+                    // attack and the listener heard a stumble instead of a start.
+                    val fadeWindowMs = remainingDurationMs
                     Timber.tag(TAG).d(
-                        "Crossfade: preroll %dms, fade %dms out of %dms remaining, incoming position %dms",
-                        CROSSFADE_PREROLL_MS,
+                        "Crossfade: fade %dms out of %dms remaining, incoming position %dms",
                         fadeWindowMs,
                         remainingDurationMs,
                         incomingPlayer.currentPosition,
@@ -3842,6 +3837,7 @@ class MusicService :
     ): Boolean {
         var startedAtMs = android.os.SystemClock.elapsedRealtime()
         var lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
+        var alignedAgainstRepeat = false
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             if (!crossfadePlaybackRequested || !player.playWhenReady) {
                 incomingPlayer.pause()
@@ -3855,6 +3851,31 @@ class MusicService :
                 lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
                 startedAtMs = android.os.SystemClock.elapsedRealtime()
                 continue
+            }
+
+            // The primary needs a moment to open its audio output after the seek, and the
+            // second pipeline keeps running through it - so by the time the newer player is
+            // heard it is behind by however long that took. Overlapping from behind plays the
+            // same moment of the song twice, which is exactly what a listener describes as the
+            // next song starting twice. Put it ahead instead: skipping forward a fraction is
+            // hidden by the fade, a repeat is not.
+            if (!alignedAgainstRepeat) {
+                alignedAgainstRepeat = true
+                val primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
+                val secondPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
+                val behindByMs = secondPositionMs - primaryPositionMs
+                if (behindByMs > CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS) {
+                    val alignToMs = secondPositionMs + CROSSFADE_HANDOFF_REPEAT_GUARD_MS
+                    Timber.tag(TAG).d(
+                        "Crossfade: newer player was %dms behind; seeking ahead to %dms so nothing is heard twice",
+                        behindByMs,
+                        alignToMs,
+                    )
+                    primaryGainAndSyncProcessor.clearPendingSkip()
+                    player.seekTo(targetIndex, alignToMs)
+                    if (!awaitPrimaryPositionAdvance(targetIndex, alignToMs)) return false
+                    startedAtMs = android.os.SystemClock.elapsedRealtime()
+                }
             }
 
             val elapsedMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
@@ -10097,6 +10118,12 @@ class MusicService :
          * transition; the players carry the same track at this point, so a slightly longer
          * ramp stays free of phasing as long as the sample-accurate alignment holds.
          */
+        /**
+         * How far ahead of the other pipeline the newer one is placed when it fell behind, so a
+         * shared moment can never be heard twice.
+         */
+        const val CROSSFADE_HANDOFF_REPEAT_GUARD_MS = 90L
+
         const val CROSSFADE_HANDOFF_DURATION_MS = 120L
         const val CROSSFADE_HANDOFF_FRAME_MS = 4L
         const val CROSSFADE_HANDOFF_POLL_MS = 4L
@@ -10130,8 +10157,6 @@ class MusicService :
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
 
-        /** how long the incoming side runs silently before it has to be heard */
-        const val CROSSFADE_PREROLL_MS = 120L
 
         /** how long the faded-out pipeline idles silently before it is released */
         const val SECONDARY_HANDOFF_RELEASE_DELAY_MS = 1_500L
