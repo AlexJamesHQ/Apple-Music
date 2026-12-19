@@ -962,6 +962,7 @@
     <string name="updates_recent_commits_count">%1$d recent commits</string>
     <string name="updates_no_commits">No recent commits found</string>
     <string name="changelog">Changelog</string>
+    <string name="what_changed_in">What changed in %1$s</string>
     <string name="view_changelog">View Changelog</string>
     <string name="check_for_update">Check for Update</string>
     <string name="error_loading_changelog">Error loading changelog</string>

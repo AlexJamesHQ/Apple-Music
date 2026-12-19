@@ -150,27 +150,18 @@ jobs:
             echo "mode=stable" >> "$GITHUB_OUTPUT"
             echo "tag=$GH_REF_NAME" >> "$GITHUB_OUTPUT"
             echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif [ "${DO_PUBLISH:-false}" = "true" ]; then
-            # A branch push builds and stops. Only a version tag (or a manual run with
-            # publish ticked) puts an APK on the releases page, so there is no rolling
-            # nightly pre-release to keep tidy.
-            echo "mode=nightly" >> "$GITHUB_OUTPUT"
-            echo "tag=nightly" >> "$GITHUB_OUTPUT"
-            echo "publish=true" >> "$GITHUB_OUTPUT"
           else
+            # A branch push builds and stops. Only a v* tag puts an APK on the releases
+            # page: there is no rolling nightly release to keep tidy, and nothing to
+            # publish by hand.
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Rename assets
+      - name: Check assets
         if: steps.mode.outputs.publish == 'true'
-        env:
-          MODE: ${{ steps.mode.outputs.mode }}
         run: |
           set -euo pipefail
           cd dist
-          if [ "$MODE" = "nightly" ]; then
-            mv Apple-Music.apk Apple-Music-nightly.apk
-          fi
           echo "Assets:"; ls -1
           ls -l
 
@@ -179,39 +170,28 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.mode.outputs.tag }}
-          MODE: ${{ steps.mode.outputs.mode }}
         run: |
           set -euo pipefail
-          if [ "$MODE" = "stable" ]; then
-            # Write the notes ourselves: GitHub's generated ones are often a bare compare
-            # link, and the in-app changelog has nothing to show when that happens.
+          # One release name for every build, so the releases page, the update sheet and the
+          # in-app changelog all say the same thing: Apple-Music. The tag stays what it is -
+          # a git address - and is never shown to a reader.
+          version=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          notes=".github/release-notes/Apple-Music-v${version}.md"
+          if [ ! -f "$notes" ]; then
+            # No hand-written notes for this version: fall back to the commits themselves,
+            # with the project prefix trimmed so the lines read like a changelog.
             previous_tag=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
-            if [ -n "$previous_tag" ]; then
-              range="$previous_tag..$TAG"
-              compare="Full changelog: https://github.com/${GITHUB_REPOSITORY}/compare/${previous_tag}...${TAG}"
-            else
-              range="$TAG"
-              compare=""
-            fi
+            if [ -n "$previous_tag" ]; then range="$previous_tag..$TAG"; else range="$TAG"; fi
             {
-              echo "### What changed in ${TAG}"
+              echo "### What changed in v${version}"
               echo ""
-              git log --no-merges --reverse --pretty=format:'- %s' "$range"
+              git log --no-merges --reverse --pretty=format:'- %s' "$range" \
+                | sed 's/^- Apple-Music: /- /'
               echo ""
-              if [ -n "$compare" ]; then
-                echo ""
-                echo "$compare"
-              fi
-            } > notes.md
-            gh release view "$TAG" >/dev/null 2>&1 || \
-              gh release create "$TAG" --title "$TAG" --notes-file notes.md --latest
-            gh release upload "$TAG" dist/*.apk --clobber
-            gh release edit "$TAG" --latest
-            gh release edit "$TAG" --notes-file notes.md
-          else
-            gh release view nightly >/dev/null 2>&1 || \
-              gh release create nightly --title "Nightly build" \
-                --notes "Rolling build of \`main\`. Updated on every push." --prerelease
-            gh release upload nightly dist/*.apk --clobber
+            } > /tmp/notes.md
+            notes=/tmp/notes.md
           fi
-          echo "Published: $(gh release view "$TAG" --json url -q .url)"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "Apple-Music" --notes-file "$notes" --latest
+          gh release upload "$TAG" dist/*.apk --clobber
+          gh release edit "$TAG" --title "Apple-Music" --latest --notes-file "$notes"

@@ -291,7 +291,7 @@ fun UpdateScreen(
                         .onSuccess { release ->
                             val version = Updater.getReleaseVersionName(release)
                             latestVersion = version
-                            updateSheetNotes = release.body
+                            updateSheetNotes = Updater.cleanReleaseNotes(release.body)
                             updateSheetIsSameVersion = !Updater.isUpdateAvailable(version, BuildConfig.VERSION_NAME)
                             updateSheetVersion = version
 

@@ -65,7 +65,7 @@ fun ChangelogScreen(
                 // GitHub's generated notes are often nothing but a compare link. When that is
                 // the case the screen falls back to the commit history, so there is always
                 // something that actually says what changed.
-                if (r.firstOrNull()?.let { notesArePlaceholder(it.body) } != false) {
+                if (r.firstOrNull()?.let { notesArePlaceholder(Updater.cleanReleaseNotes(it.body)) } != false) {
                     commits = Updater.getCommitHistory(count = 20).getOrDefault(emptyList())
                 } else {
                     commits = emptyList()
@@ -217,7 +217,7 @@ fun ChangelogScreen(
                         itemsIndexed(releases) { index, release ->
                             if (index == 0) {
                                 LatestReleaseCard(release = release)
-                                if (notesArePlaceholder(release.body) && commits.isNotEmpty()) {
+                                if (notesArePlaceholder(Updater.cleanReleaseNotes(release.body)) && commits.isNotEmpty()) {
                                     RecentCommitsCard(commits = commits)
                                 }
                             } else {
@@ -234,16 +234,36 @@ fun ChangelogScreen(
 }
 
 @Composable
-private fun rememberReleaseDate(publishedAt: String): String {
-    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
-    val displayDateFormat = remember { SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()) }
-    return remember(publishedAt) {
-        try {
-            val date = dateFormat.parse(publishedAt.substring(0, 10))
-            date?.let { displayDateFormat.format(it) } ?: publishedAt
-        } catch (e: Exception) {
-            publishedAt
-        }
+private fun rememberReleaseDate(release: ReleaseInfo): String {
+    // The date the notes carry wins: it is the date the release is meant to be read under,
+    // while the API's timestamp is whenever the runner happened to finish.
+    val fromNotes = remember(release.body) { Updater.noteDateOrNull(release.body) }
+    val fromApi = remember(release.publishedAt) { formatReleaseDate(release.publishedAt) }
+    return fromNotes ?: fromApi
+}
+
+private fun formatReleaseDate(publishedAt: String): String {
+    val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val displayDateFormat = SimpleDateFormat("MMMM d, yyyy", Locale.getDefault())
+    return try {
+        val date = dateFormat.parse(publishedAt.substring(0, 10))
+        date?.let { displayDateFormat.format(it) } ?: publishedAt
+    } catch (e: Exception) {
+        publishedAt
+    }
+}
+
+/**
+ * The card's heading, always "What changed in v2.3" - the tag it hangs off is a git address and
+ * has no business on a screen the reader is looking at.
+ */
+@Composable
+private fun changeHeading(release: ReleaseInfo): String {
+    val version = remember(release) { Updater.versionLabel(release) }
+    return if (version.isBlank()) {
+        stringResource(R.string.changelog)
+    } else {
+        stringResource(R.string.what_changed_in, "v$version")
     }
 }
 
@@ -251,7 +271,7 @@ private fun rememberReleaseDate(publishedAt: String): String {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LatestReleaseCard(release: ReleaseInfo) {
-    val formattedDate = rememberReleaseDate(release.publishedAt)
+    val formattedDate = rememberReleaseDate(release)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -284,7 +304,7 @@ private fun LatestReleaseCard(release: ReleaseInfo) {
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = release.name.ifBlank { release.tagName },
+                            text = changeHeading(release),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -312,9 +332,10 @@ private fun LatestReleaseCard(release: ReleaseInfo) {
                 }
             }
 
-            if (!release.body.isNullOrBlank()) {
+            val notes = remember(release.body) { Updater.cleanReleaseNotes(release.body) }
+            if (!notes.isNullOrBlank()) {
                 MarkdownText(
-                    markdown = release.body,
+                    markdown = notes,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -326,7 +347,7 @@ private fun LatestReleaseCard(release: ReleaseInfo) {
 /** Everything older is a compact row with a leading accent rail, iOS list style. */
 @Composable
 private fun ReleaseRow(release: ReleaseInfo) {
-    val formattedDate = rememberReleaseDate(release.publishedAt)
+    val formattedDate = rememberReleaseDate(release)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -358,7 +379,7 @@ private fun ReleaseRow(release: ReleaseInfo) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = release.name.ifBlank { release.tagName },
+                        text = changeHeading(release),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -371,9 +392,10 @@ private fun ReleaseRow(release: ReleaseInfo) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!release.body.isNullOrBlank()) {
+                val notes = remember(release.body) { Updater.cleanReleaseNotes(release.body) }
+                if (!notes.isNullOrBlank()) {
                     MarkdownText(
-                        markdown = release.body,
+                        markdown = notes,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

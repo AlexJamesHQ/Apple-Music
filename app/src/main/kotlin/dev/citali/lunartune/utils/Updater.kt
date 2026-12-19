@@ -320,6 +320,54 @@ object Updater {
     private fun preferredReleaseVersionNameOrNull(release: ReleaseInfo): String? =
         parseReleaseSemVerOrNull(release)?.normalizedName()
 
+    /** Matches a date written the way the release notes write it: `December 20, 2026`. */
+    private val noteDateFormat =
+        Regex(
+            "\\b(January|February|March|April|May|June|July|August|September|October|" +
+                "November|December) \\d{1,2}, \\d{4}\\b",
+        )
+
+    private val versionNumber = Regex("\\d+(?:\\.\\d+)*")
+
+    /**
+     * The version as the app should say it - `2.3`.
+     *
+     * A tag such as `v2.3-build230-colours` is a git address, not something to put in front of
+     * a reader, so only the number part survives.
+     */
+    internal fun versionLabel(release: ReleaseInfo): String =
+        versionNumber.find(getReleaseVersionName(release))?.value.orEmpty()
+
+    /** The date the release notes carry, if they carry one. */
+    internal fun noteDateOrNull(body: String?): String? =
+        body
+            ?.lineSequence()
+            ?.map { it.replace("*", "").trim() }
+            ?.firstOrNull { noteDateFormat.matches(it) }
+
+    /**
+     * The notes as the app should print them.
+     *
+     * GitHub's page wants a heading naming the tag and a compare link between two tags; the
+     * screen prints its own heading and a reader holding the app has no use for a link full of
+     * version numbers. Both are dropped, along with the date line, which the card shows on its
+     * own. Old releases written the old way come out clean through the same door.
+     */
+    internal fun cleanReleaseNotes(body: String?): String? {
+        val text = body ?: return null
+        val kept =
+            text
+                .lineSequence()
+                .filterNot { line ->
+                    val trimmed = line.replace("*", "").trim().removePrefix("#").trim()
+                    trimmed.startsWith("What changed in", ignoreCase = true) ||
+                        trimmed.startsWith("Full changelog", ignoreCase = true) ||
+                        noteDateFormat.matches(trimmed)
+                }.joinToString("\n")
+                .trim()
+        return kept.ifBlank { null }
+    }
+
     internal fun getReleaseVersionName(release: ReleaseInfo): String =
         preferredReleaseVersionNameOrNull(release) ?: release.name.ifBlank { release.tagName }
 
