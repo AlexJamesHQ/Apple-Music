@@ -58,7 +58,11 @@ internal fun calculateCrossfadeMixGains(
  * equal-power curves produce on correlated signals.
  */
 internal fun calculateCorrelatedHandoffGains(progress: Float): CrossfadeGainPair {
-    val t = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    val raw = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    // Ease the ends of the seam. The two gains still add up to exactly one, so nothing drops out
+    // or doubles up in level, but neither side jumps away from or into full volume in a straight
+    // line, which is what made the change of player feel like a switch being flicked.
+    val t = raw * raw * (3f - 2f * raw)
     return CrossfadeGainPair(
         outgoingGain = 1f - t,
         incomingGain = t,
