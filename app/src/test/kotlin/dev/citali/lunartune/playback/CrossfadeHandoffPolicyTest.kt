@@ -180,23 +180,32 @@ class CrossfadeHandoffPolicyTest {
     }
 
     @Test
-    fun seamLength_staysFullOnlyWhileTheAlignmentHolds() {
+    fun seamAlignment_leavesATinyOffsetAlone_insteadOfRepairingIt() {
         assertEquals(
-            48L,
-            crossfadeHandoffRampMs(
-                residualDriftMs = 2L,
+            CrossfadeHandoffAlignment.SMALL_DRIFT,
+            crossfadeHandoffAlignment(
+                driftMs = 12L,
                 seamToleranceMs = 3L,
-                fullRampMs = 48L,
-                tightRampMs = 16L,
+                maximumSkipMs = 2_500L,
+                smallDriftMs = 40L,
             ),
         )
         assertEquals(
-            16L,
-            crossfadeHandoffRampMs(
-                residualDriftMs = -7L,
+            CrossfadeHandoffAlignment.SMALL_DRIFT,
+            crossfadeHandoffAlignment(
+                driftMs = -38L,
                 seamToleranceMs = 3L,
-                fullRampMs = 48L,
-                tightRampMs = 16L,
+                maximumSkipMs = 2_500L,
+                smallDriftMs = 40L,
+            ),
+        )
+        assertEquals(
+            CrossfadeHandoffAlignment.DROP_FRAMES,
+            crossfadeHandoffAlignment(
+                driftMs = 120L,
+                seamToleranceMs = 3L,
+                maximumSkipMs = 2_500L,
+                smallDriftMs = 40L,
             ),
         )
     }
