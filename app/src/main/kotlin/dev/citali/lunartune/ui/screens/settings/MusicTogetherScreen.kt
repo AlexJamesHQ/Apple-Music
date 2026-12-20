@@ -413,9 +413,14 @@ private fun MusicTogetherDialogs(
                 placeholder = { Text(text = stringResource(dialog.placeholderResId)) },
                 singleLine = false,
                 maxLines = 8,
+                // Emptying the field is the only way to take a saved link back, so the Done
+                // button has to stay live once something is stored. Without this the guard
+                // refused the blank input and the link could never be removed.
                 isInputValid = {
-                    if (dialog.onlineMode) {
-                        it.trim().isNotBlank()
+                    if (it.trim().isBlank()) {
+                        dialog.initialValue.isNotBlank()
+                    } else if (dialog.onlineMode) {
+                        true
                     } else {
                         dev.citali.lunartune.together.TogetherLink
                             .decode(it) != null
