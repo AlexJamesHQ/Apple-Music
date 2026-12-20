@@ -30,6 +30,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  notify-start:
+    name: Announce commit
+    # A push is the only event with a head commit to describe. A manual run has no
+    # commit card to post, so it goes straight to the build.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Commit card -> GitHub Logs topic
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TG_THREAD: ${{ secrets.TELEGRAM_THREAD_LOGS }}
+          AUTHOR: ${{ github.event.head_commit.author.name }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ] || [ -z "${TG_THREAD:-}" ]; then
+            echo "::warning::Telegram secrets are missing - skipping the commit card."
+            exit 0
+          fi
+          subject=$(printf '%s' "$MESSAGE" | head -n 1)
+          text=$(printf 'Commit by: %s\n\nCommit message: %s\n\nCommit hash: #%s\n\nI am building it now and will send the APK in the Artifact topic within ~9 mins if the build succeeds.\n\n%s' \
+            "$AUTHOR" "$subject" "${SHA::7}" "$RUN_URL")
+          code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "message_thread_id=${TG_THREAD}" \
+            --data-urlencode "text=${text}" \
+            --data-urlencode "disable_web_page_preview=true" \
+            "https://api.telegram.org/bot${TG_TOKEN}/sendMessage")
+          echo "telegram HTTP $code"
+          cat /tmp/tg.json
+          [ "$code" = "200" ]
+
   build:
     name: Build ${{ matrix.variant }}
     runs-on: ubuntu-latest
@@ -116,6 +151,66 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # The artifact above needs a GitHub login to download. The group is where the
+      # build is actually passed around, so the same file goes there too.
+      - name: Send APK -> Artifact topic
+        if: success()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TG_THREAD: ${{ secrets.TELEGRAM_THREAD_ARTIFACT }}
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ] || [ -z "${TG_THREAD:-}" ]; then
+            echo "::warning::Telegram secrets are missing - the APK stays on the artifact only."
+            exit 0
+          fi
+          apk=dist/Apple-Music.apk
+          size=$(stat -c%s "$apk")
+          mb=$(awk "BEGIN{printf \"%.1f\", $size/1048576}")
+          # The supported Android version is read from the build file, never typed by hand.
+          minsdk=$(grep -oP 'minSdk\s*=\s*\K[0-9]+' app/build.gradle.kts)
+          case "$minsdk" in
+            26|27) av="8" ;;  28) av="9" ;;   29) av="10" ;;  30) av="11" ;;
+            31|32) av="12" ;; 33) av="13" ;;  34) av="14" ;;  35) av="15" ;;
+            36) av="16" ;;    *)  av="API $minsdk" ;;
+          esac
+          # gms-mobile-universal -> device "mobile", abi "universal"
+          device=$(echo "$VARIANT" | cut -d- -f2)
+          abi=$(echo "$VARIANT" | cut -d- -f3)
+          files=$(find dist -maxdepth 1 -name '*.apk' | wc -l)
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          caption=$(printf 'Commit by: %s\nCommit message: %s\nCommit hash: #%s\nDevice: %s\nABI: %s\nFiles: %s\nVersion: Android >= %s\nSize: %s MB\nsha256: %s' \
+            "$(git log -1 --pretty=%an)" "$(git log -1 --pretty=%s)" "${GITHUB_SHA::7}" \
+            "$device" "$abi" "$files" "$av" "$mb" "${sha:0:16}")
+          code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
+            -F "chat_id=${TG_CHAT}" \
+            -F "message_thread_id=${TG_THREAD}" \
+            -F "document=@${apk}" \
+            --form-string "caption=${caption}" \
+            "https://api.telegram.org/bot${TG_TOKEN}/sendDocument")
+          echo "telegram HTTP $code"
+          cat /tmp/tg.json
+          [ "$code" = "200" ] || echo "::warning::Telegram refused the APK (HTTP $code) - the artifact is still available."
+
+      - name: Build failed notice
+        if: failure()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TG_THREAD: ${{ secrets.TELEGRAM_THREAD_ARTIFACT }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ] || [ -z "${TG_THREAD:-}" ]; then exit 0; fi
+          text=$(printf 'Build failed, so there is no APK this time.\n%s' "$RUN_URL")
+          curl -sS -o /dev/null -w 'telegram HTTP %{http_code}\n' \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "message_thread_id=${TG_THREAD}" \
+            --data-urlencode "text=${text}" \
+            "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" || true
 
   release:
     name: Publish release
