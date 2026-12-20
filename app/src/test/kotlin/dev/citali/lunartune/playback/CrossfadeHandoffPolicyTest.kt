@@ -75,11 +75,12 @@ class CrossfadeHandoffPolicyTest {
     fun equalPowerMixGains_matchConstantLoudnessMidpointLaw() {
         val mid = calculateCrossfadeMixGains(CrossfadeCurve.EQUAL_POWER, 0.5f)
         // The loudness law alone would put both players at 0.5955 here, and their sum (1.19)
-        // would clip the sink on any coincident transient. The peak guard pulls the pair down
-        // to a sum of exactly full scale, so the midpoint sits at 0.5 instead.
-        assertEquals(0.5f, mid.outgoingGain, 0.002f)
-        assertEquals(0.5f, mid.incomingGain, 0.002f)
-        assertTrue(mid.outgoingGain + mid.incomingGain <= 1.0005f)
+        // would hard clip the sink on any coincident transient. The peak guard trims the pair to
+        // the 1.10 ceiling instead, which costs about 0.7 dB rather than the 3 dB a cap at full
+        // scale cost - the difference between a fade that sags and one that does not.
+        assertEquals(0.55f, mid.outgoingGain, 0.006f)
+        assertEquals(0.55f, mid.incomingGain, 0.006f)
+        assertTrue(mid.outgoingGain + mid.incomingGain <= CROSSFADE_PEAK_SUM_CEILING + 0.0005f)
     }
 
     @Test

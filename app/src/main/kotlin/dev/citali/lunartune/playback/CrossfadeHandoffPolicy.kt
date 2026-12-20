@@ -19,6 +19,16 @@ import kotlin.math.sqrt
  */
 internal const val CROSSFADE_OVERLAP_COUPLING = 0.41f
 
+/**
+ * Ceiling for the sum of the two handoff gains. Both hands land on the same sink, so their sum is
+ * the worst case a coincident transient can reach. Capping it at exactly full scale removes every
+ * clipped sample, but it also drags the pair 3 dB below the loudness law in the middle of every
+ * fade, and a fade that sags and then steps back up at the switch is heard as a bump rather than
+ * a blend. A little headroom above full scale costs a hair of soft clipping on the very loudest
+ * coincidences only and keeps the level steady.
+ */
+internal const val CROSSFADE_PEAK_SUM_CEILING = 1.10f
+
 internal data class CrossfadeGainPair(
     val outgoingGain: Float,
     val incomingGain: Float,
@@ -48,12 +58,12 @@ internal fun calculateCrossfadeMixGains(
         }
     // Loudness is not the only ceiling. Two independent tracks add sample by sample, so a
     // transient in each track at the same instant reaches the mix at the sum of the two gains -
-    // 1.19x full scale in the middle of an equal-power fade - and the sink hard-clips that,
-    // which is heard as a crunchy seam right where the songs overlap. Scaling the pair so their
-    // sum never passes full scale removes the clipping; it costs at most a fraction of a dB of
-    // loudness, and only while the two tracks are actually audible together.
+    // 1.19x full scale in the middle of an equal-power fade. Scaling the pair so their sum stays
+    // inside CROSSFADE_PEAK_SUM_CEILING keeps that out of the hard clip while leaving the
+    // constant-loudness law almost untouched, so the fade no longer sags in the middle and then
+    // steps back up when the players swap.
     val peakSum = (rawOut * attenuation) + (rawIn * attenuation)
-    val peakGuard = if (peakSum > 1f) 1f / peakSum else 1f
+    val peakGuard = if (peakSum > CROSSFADE_PEAK_SUM_CEILING) CROSSFADE_PEAK_SUM_CEILING / peakSum else 1f
     return CrossfadeGainPair(
         outgoingGain = (rawOut * attenuation * peakGuard).coerceIn(0f, 1f),
         incomingGain = (rawIn * attenuation * peakGuard).coerceIn(0f, 1f),
