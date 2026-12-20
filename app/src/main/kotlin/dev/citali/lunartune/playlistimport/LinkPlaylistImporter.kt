@@ -139,7 +139,13 @@ class LinkPlaylistImporter
             appleMusic: AppleMusicPlaylistRepository,
         ): LinkPlaylist {
             val lower = link.lowercase(Locale.ROOT)
-            val trackId = APPLE_TRACK_ID_REGEX.find(link)?.groupValues?.get(1)
+            // A song is shared either as an album page with ?i=<track>, or - the shape the share
+            // sheet produces for a single track - as /song/<slug>/<id>. Only the first one used
+            // to be recognised, so a one-song link fell through to the playlist reader and came
+            // back as "that link doesn't look like an Apple Music playlist".
+            val trackId =
+                APPLE_TRACK_ID_REGEX.find(link)?.groupValues?.get(1)
+                    ?: APPLE_SONG_PATH_REGEX.find(link)?.groupValues?.get(1)
             val albumId =
                 APPLE_ALBUM_ID_REGEX.find(link)?.groupValues?.get(1)
                     ?: APPLE_ALBUM_OLD_ID_REGEX.find(link)?.groupValues?.get(1)
@@ -624,6 +630,7 @@ class LinkPlaylistImporter
             val YT_BROWSE_REGEX = Regex("""music\.youtube\.com/(?:browse|playlist)/((?:VL|MPREb_)?[A-Za-z0-9_-]+)""")
             val YT_VIDEO_REGEX = Regex("""(?:youtu\.be/|[?&]v=|music\.youtube\.com/watch\?v=)([A-Za-z0-9_-]{11})""")
             val APPLE_TRACK_ID_REGEX = Regex("""[?&]i=(\d+)""")
+            val APPLE_SONG_PATH_REGEX = Regex("""/song/[^/?#]+/(\d+)""")
             val APPLE_ALBUM_ID_REGEX = Regex("""/album/[^/?#]*/(\d+)""")
             val APPLE_ALBUM_OLD_ID_REGEX = Regex("""/album/id(\d+)""")
             val SOUNDCLOUD_TRACK_REGEX = Regex("""soundcloud\.com/([^/?#]+)/([^/?#]+)""")
