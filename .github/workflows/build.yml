@@ -11,7 +11,9 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
+    # main is the released line; dev is where a change is built and shown in the group
+    # before it is promoted. Both build, only a v* tag publishes a release.
+    branches: [main, dev]
     tags: ['v*']
     paths-ignore:
       - '**.md'
@@ -45,20 +47,23 @@ jobs:
           AUTHOR: ${{ github.event.head_commit.author.name }}
           MESSAGE: ${{ github.event.head_commit.message }}
           SHA: ${{ github.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ] || [ -z "${TG_THREAD:-}" ]; then
             echo "::warning::Telegram secrets are missing - skipping the commit card."
             exit 0
           fi
-          subject=$(printf '%s' "$MESSAGE" | head -n 1)
-          text=$(printf 'Commit by: %s\n\nCommit message: %s\n\nCommit hash: #%s\n\nI am building it now and will send the APK in the Artifact topic within ~9 mins if the build succeeds.\n\n%s' \
-            "$AUTHOR" "$subject" "${SHA::7}" "$RUN_URL")
+          # The commit text is escaped for HTML: a subject with & or < would otherwise
+          # make Telegram reject the whole card.
+          subject=$(printf '%s' "$MESSAGE" | head -n 1 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+          author=$(printf '%s' "$AUTHOR" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+          text=$(printf '<b>A new commit has been merged to the repository by %s.</b>\n\n<b>What has changed:</b>\n<blockquote>%s</blockquote>\n\nI am currently building it and will send the APK here within ~9 mins if the build is successful.\n\n#%s' \
+            "$author" "$subject" "${SHA::7}")
           code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
             --data-urlencode "chat_id=${TG_CHAT}" \
             --data-urlencode "message_thread_id=${TG_THREAD}" \
             --data-urlencode "text=${text}" \
+            --data-urlencode "parse_mode=HTML" \
             --data-urlencode "disable_web_page_preview=true" \
             "https://api.telegram.org/bot${TG_TOKEN}/sendMessage")
           echo "telegram HTTP $code"
@@ -168,8 +173,6 @@ jobs:
             exit 0
           fi
           apk=dist/Apple-Music.apk
-          size=$(stat -c%s "$apk")
-          mb=$(awk "BEGIN{printf \"%.1f\", $size/1048576}")
           # The supported Android version is read from the build file, never typed by hand.
           minsdk=$(grep -oP 'minSdk\s*=\s*\K[0-9]+' app/build.gradle.kts)
           case "$minsdk" in
@@ -181,10 +184,9 @@ jobs:
           device=$(echo "$VARIANT" | cut -d- -f2)
           abi=$(echo "$VARIANT" | cut -d- -f3)
           files=$(find dist -maxdepth 1 -name '*.apk' | wc -l)
-          sha=$(sha256sum "$apk" | cut -d' ' -f1)
-          caption=$(printf 'Commit by: %s\nCommit message: %s\nCommit hash: #%s\nDevice: %s\nABI: %s\nFiles: %s\nVersion: Android >= %s\nSize: %s MB\nsha256: %s' \
+          caption=$(printf 'Commit by: %s\nCommit message: %s\nCommit hash: #%s\nDevice: %s\nABI: %s\nFiles: %s\nVersion: Android >= %s' \
             "$(git log -1 --pretty=%an)" "$(git log -1 --pretty=%s)" "${GITHUB_SHA::7}" \
-            "$device" "$abi" "$files" "$av" "$mb" "${sha:0:16}")
+            "$device" "$abi" "$files" "$av")
           # --form-string for the two ids on purpose: curl reads a value that starts
           # with "@" as a filename, so a chat id like @GroupName with -F would be
           # taken for a local file and the upload would never start.
@@ -208,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${TG_TOKEN:-}" ] || [ -z "${TG_CHAT:-}" ] || [ -z "${TG_THREAD:-}" ]; then exit 0; fi
-          text=$(printf 'Build failed, so there is no APK this time.\n%s' "$RUN_URL")
+          text=$(printf 'Build failed. No APK this time.\n%s' "$RUN_URL")
           curl -sS -o /dev/null -w 'telegram HTTP %{http_code}\n' \
             --data-urlencode "chat_id=${TG_CHAT}" \
             --data-urlencode "message_thread_id=${TG_THREAD}" \
