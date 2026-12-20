@@ -38,7 +38,10 @@ import moe.rukamori.archivetune.innertube.models.filterVideo
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.reportException
+import timber.log.Timber
 import javax.inject.Inject
+
+private const val PLAYLIST_LOG_TAG = "OnlinePlaylist"
 
 @HiltViewModel
 class OnlinePlaylistViewModel
@@ -133,6 +136,8 @@ class OnlinePlaylistViewModel
 
             viewModelScope.launch(Dispatchers.IO) {
                 _error.value = null
+                val startedAt = System.currentTimeMillis()
+                Timber.tag(PLAYLIST_LOG_TAG).i("playlist %s: fetch start", playlistId)
 
                 YouTube
                     .playlist(playlistId)
@@ -142,11 +147,19 @@ class OnlinePlaylistViewModel
                                 .filterVideo(context.dataStore.get(HideVideoKey, false))
                                 .filterBlockedArtists(database.getBlockedArtistIds().toSet())
                                 .distinctByPlaylistEntry()
+                        Timber.tag(PLAYLIST_LOG_TAG).i(
+                            "playlist %s: %d/%d tracks visible in %d ms",
+                            playlistId,
+                            visibleSongs.size,
+                            playlistPage.songs.size,
+                            System.currentTimeMillis() - startedAt,
+                        )
                         _playlist.value = playlistPage.playlist
                         _playlistSongs.value = visibleSongs
                         continuation = playlistPage.songsContinuation ?: playlistPage.continuation
                         prefetchViewCounts(visibleSongs.map { song -> song.id })
                     }.onFailure { throwable ->
+                        Timber.tag(PLAYLIST_LOG_TAG).w(throwable, "playlist %s: fetch failed", playlistId)
                         _error.value = throwable.message ?: "Failed to load playlist"
                         reportException(throwable)
                     }

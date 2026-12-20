@@ -1248,6 +1248,23 @@ private fun YouTubeGridItemWrapper(
                 .focusable()
                 .combinedClickable(
                     onClick = {
+                        // Which card was tapped and where it was meant to lead. A card that
+                        // does nothing is otherwise invisible in a log: this line says whether
+                        // the tap was even delivered and which route it picked.
+                        timber.log.Timber
+                            .tag("Home")
+                            .i(
+                                "home tap %s \"%s\" (%s) -> %s",
+                                item::class.simpleName,
+                                item.title,
+                                item.id,
+                                when (item) {
+                                    is SongItem -> "radio"
+                                    is AlbumItem -> "album"
+                                    is ArtistItem -> "artist"
+                                    else -> "online_playlist"
+                                },
+                            )
                         when (item) {
                             is SongItem -> {
                                 playerConnection.playQueue(

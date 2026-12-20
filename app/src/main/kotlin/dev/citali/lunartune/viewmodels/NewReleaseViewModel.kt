@@ -10,6 +10,8 @@ package dev.citali.lunartune.viewmodels
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -60,6 +62,9 @@ sealed interface NewReleaseUiState {
     data object Error : NewReleaseUiState
 }
 
+private const val NEW_RELEASE_LOG_TAG = "NewRelease"
+private const val NEW_RELEASE_TIMEOUT_MS = 15_000L
+
 @HiltViewModel
 class NewReleaseViewModel
     @Inject
@@ -94,7 +99,22 @@ class NewReleaseViewModel
                     // The artist ranking comes from the library and can be gathered while the
                     // request is out; it used to run after it, one wait behind the other.
                     val artistsByPlayTime = async { database.allArtistsByPlayTime().first() }
-                    val albums = YouTube.newReleaseAlbums().getOrThrow()
+                    val fetchStartedAt = System.currentTimeMillis()
+                    val albums =
+                        withTimeoutOrNull(NEW_RELEASE_TIMEOUT_MS) {
+                            YouTube.newReleaseAlbums().getOrThrow()
+                        } ?: run {
+                            Timber.tag(NEW_RELEASE_LOG_TAG).w(
+                                "new releases: no answer within %d ms, showing the previous list",
+                                NEW_RELEASE_TIMEOUT_MS,
+                            )
+                            emptyList()
+                        }
+                    Timber.tag(NEW_RELEASE_LOG_TAG).i(
+                        "new releases: %d albums in %d ms",
+                        albums.size,
+                        System.currentTimeMillis() - fetchStartedAt,
+                    )
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val artistRanks: MutableMap<String, Int> = mutableMapOf()
@@ -125,6 +145,14 @@ class NewReleaseViewModel
                             aiContentFilterPolicy,
                         ).distinctBy { it.id }
                     val content = filtered.toNewReleaseContent()
+                    Timber.tag(NEW_RELEASE_LOG_TAG).i(
+                        "new releases: kept %d of %d (albums=%d singles=%d eps=%d)",
+                        filtered.size,
+                        albums.size,
+                        content.albums.size,
+                        content.singles.size,
+                        content.eps.size,
+                    )
                     if (content.isEmpty) {
                         // an empty answer is not worth remembering over a good list
                         if (remembered == null) _uiState.value = NewReleaseUiState.Empty
@@ -133,6 +161,7 @@ class NewReleaseViewModel
                         _uiState.value = NewReleaseUiState.Success(content)
                     }
                 } catch (t: Throwable) {
+                    Timber.tag(NEW_RELEASE_LOG_TAG).w(t, "new releases: fetch failed")
                     reportException(t)
                     if (remembered == null) _uiState.value = NewReleaseUiState.Error
                 }

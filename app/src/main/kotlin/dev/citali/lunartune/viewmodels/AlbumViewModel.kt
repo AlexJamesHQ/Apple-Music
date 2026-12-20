@@ -30,7 +30,10 @@ import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.AlbumItem
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.reportException
+import timber.log.Timber
 import javax.inject.Inject
+
+private const val ALBUM_LOG_TAG = "Album"
 
 sealed interface AlbumUiState {
     data object Loading : AlbumUiState
@@ -106,9 +109,17 @@ class AlbumViewModel
             viewModelScope.launch {
                 _fetchState.value = FetchState.Pending
                 val album = database.album(albumId).first()
+                val startedAt = System.currentTimeMillis()
+                Timber.tag(ALBUM_LOG_TAG).i("album %s: fetch start (cached=%s)", albumId, album != null)
                 YouTube
                     .album(albumId)
                     .onSuccess {
+                        Timber.tag(ALBUM_LOG_TAG).i(
+                            "album %s: %d tracks in %d ms",
+                            albumId,
+                            it.songs.size,
+                            System.currentTimeMillis() - startedAt,
+                        )
                         playlistId.value = it.album.playlistId
                         val blockedArtistIds = database.getBlockedArtistIds().toSet()
                         otherVersions.value =
@@ -124,6 +135,7 @@ class AlbumViewModel
                         }
                         _fetchState.value = FetchState.Success
                     }.onFailure {
+                        Timber.tag(ALBUM_LOG_TAG).w(it, "album %s: fetch failed", albumId)
                         reportException(it)
                         val isNotFound = it.message?.contains("NOT_FOUND") == true
                         if (isNotFound) {
