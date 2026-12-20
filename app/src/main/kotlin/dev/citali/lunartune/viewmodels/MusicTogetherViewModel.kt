@@ -386,7 +386,16 @@ class MusicTogetherViewModel
         fun submitJoinInput(value: String) {
             val model = successModel() ?: return
             val trimmed = value.trim()
-            if (trimmed.isBlank()) return
+            if (trimmed.isBlank()) {
+                // Clearing the box is how a link is taken back. Leaving the saved link in
+                // preferences meant a session link could be entered once and never removed:
+                // the card kept showing it and kept offering to join it.
+                viewModelScope.launch(Dispatchers.IO) {
+                    updatePreferences.setLastJoinLink("")
+                }
+                dialog.value = MusicTogetherDialogUiState.None
+                return
+            }
             viewModelScope.launch(Dispatchers.IO) {
                 updatePreferences.setLastJoinLink(trimmed)
             }
