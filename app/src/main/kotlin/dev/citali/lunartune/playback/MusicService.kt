@@ -3531,6 +3531,13 @@ class MusicService :
             localPlayer.bufferedPosition,
             localPlayer.duration,
         )
+        Timber.tag(TAG).d(
+            "Crossfade: handoff start primary=%dms secondary=%dms primaryGain=%.3f secondaryGain=%.3f",
+            player.currentPosition,
+            incomingPosition,
+            appliedPrimaryLinearGain,
+            incomingPlayer.volume,
+        )
         val shouldContinuePlayback = crossfadePlaybackRequested
 
         var handoffCompleted = false
@@ -3935,6 +3942,12 @@ class MusicService :
             if (player.currentMediaItemIndex != targetIndex) return false
             if (player.playbackState != Player.STATE_READY || !player.isPlaying) {
                 crossfadeHandoffProgress = 0f
+                // The secondary is already carrying this exact material, so anything the
+                // primary lets through while it is still opening the target track arrives as a
+                // second copy of it, delayed by however long the buffer took - heard as the same
+                // words twice over the first seconds of the song. Hold its gain down here on
+                // every poll instead of trusting the value set before the seek.
+                setPlayerLinearGain(localPlayer, primaryGainAndSyncProcessor, 0f)
                 applyEffectiveVolume()
                 if (!awaitPrimaryPositionAdvance(targetIndex, lastConfirmedPrimaryPositionMs)) return false
                 lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
@@ -3954,6 +3967,13 @@ class MusicService :
             }
 
             val elapsedMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
+            if (crossfadeHandoffProgress == 0f) {
+                Timber.tag(TAG).d(
+                    "Crossfade: handoff ramp start primary=%dms secondary=%dms",
+                    player.currentPosition,
+                    incomingPlayer.currentPosition.coerceAtLeast(0L),
+                )
+            }
             crossfadeHandoffProgress =
                 (elapsedMs.toFloat() / CROSSFADE_HANDOFF_DURATION_MS.toFloat()).coerceIn(0f, 1f)
             val handoffBaseVolume =
