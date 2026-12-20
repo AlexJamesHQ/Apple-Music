@@ -185,6 +185,8 @@ private data class HomeStateInputs(
     }
 }
 
+private const val HOME_LOG_TAG = "Home"
+
 @HiltViewModel
 class HomeViewModel
     @Inject
@@ -386,6 +388,14 @@ class HomeViewModel
                         .filterBlockedArtists(blockedArtistIds),
                     aiContentFilterPolicy,
                 )
+            Timber.tag(HOME_LOG_TAG).i(
+                "quick picks candidates=%d afterFilters=%d hideExplicit=%s hideVideo=%s blockedArtists=%d",
+                songs.size,
+                filteredSongs.size,
+                hideExplicit,
+                hideVideo,
+                blockedArtistIds.size,
+            )
             if (filteredSongs.isEmpty()) return false
 
             remoteQuickPicks.value =
@@ -618,6 +628,20 @@ class HomeViewModel
                                                 )
                                             },
                                     )
+                                // Home is the screen where a missing song is invisible: it may
+                                // never have arrived, or one of the three filters may have eaten
+                                // it. This line answers that from a log without a debug build.
+                                Timber.tag(HOME_LOG_TAG).i(
+                                    "home sections=%d chips=%d hideExplicit=%s hideVideo=%s blockedArtists=%d kept=%s",
+                                    page.sections.size,
+                                    page.chips.size,
+                                    hideExplicit,
+                                    hideVideo,
+                                    blockedArtistIds.size,
+                                    page.sections.zip(filteredPage.sections).joinToString(separator = " | ") { (raw, kept) ->
+                                        "${raw.title}:${raw.items.size}->${kept.items.size}"
+                                    },
+                                )
                                 val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                                 homePage.value = pageWithoutQuickPicks
                                 // The shelves are up as fast as possible; the "Quick picks" shelf
@@ -632,6 +656,7 @@ class HomeViewModel
                                     }
                                 }
                             }.onFailure {
+                                Timber.tag(HOME_LOG_TAG).w(it, "home feed failed")
                                 reportException(it)
                                 loadError.value = R.string.error_unknown
                             }
@@ -670,6 +695,12 @@ class HomeViewModel
             val aiContentFilterPolicy = loadAiContentFilterPolicy()
             val fromTimeStamp = System.currentTimeMillis() - 86400000 * 7 * 2
 
+            Timber.tag(HOME_LOG_TAG).d(
+                "similar recommendations: hideExplicit=%s hideVideo=%s blockedArtists=%d",
+                hideExplicit,
+                hideVideo,
+                blockedArtistIds.size,
+            )
             val artistRecommendations =
                 database
                     .mostPlayedArtists(fromTimeStamp, limit = 10)

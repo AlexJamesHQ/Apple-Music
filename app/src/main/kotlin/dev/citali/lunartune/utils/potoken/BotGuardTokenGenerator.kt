@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.collection.ArrayMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -82,6 +83,8 @@ object BotGuardTokenGenerator {
 
     /** Timeout for first call (cold start: WebView boot + BotGuard bootstrap). */
     private const val COLD_START_TIMEOUT_MS = 45_000L
+    private const val MINT_FAILURE_LIMIT = 3
+    private const val MINT_COOLDOWN_MS = 30 * 60 * 1000L
 
     /** Timeout for subsequent calls (warm: just mint a token). */
     private const val WARM_TIMEOUT_MS = 5_000L
@@ -114,6 +117,57 @@ object BotGuardTokenGenerator {
 
     @Volatile
     private var permanentlyBroken = false
+
+
+    // Playback no longer needs a PoToken to start, so a mint is only ever an opportunistic
+
+    // upgrade. Once WebView minting has failed [MINT_FAILURE_LIMIT] times in a row it is
+
+    // pointless to keep loading a WebView on every song change - the log filled up with nine
+
+    // timeouts in two minutes - so minting goes quiet for [MINT_COOLDOWN_MS] and tries again.
+
+    private val consecutiveMintFailures = AtomicInteger(0)
+
+    @Volatile private var mintCooldownUntilMs = 0L
+
+
+    private fun isMintCoolingDown(): Boolean = mintCooldownUntilMs > SystemClock.elapsedRealtime()
+
+
+    private fun recordMintSuccess() {
+
+        consecutiveMintFailures.set(0)
+
+        mintCooldownUntilMs = 0L
+
+    }
+
+
+    private fun recordMintFailure(reason: String) {
+
+        val failures = consecutiveMintFailures.incrementAndGet()
+
+        if (failures < MINT_FAILURE_LIMIT) return
+
+        consecutiveMintFailures.set(0)
+
+        mintCooldownUntilMs = SystemClock.elapsedRealtime() + MINT_COOLDOWN_MS
+
+        Timber.tag(TAG).w(
+
+            "PoToken minting paused for %d min after %d failures (last: %s); streams do not need it",
+
+            MINT_COOLDOWN_MS / 60_000L,
+
+            failures,
+
+            reason,
+
+        )
+
+    }
+
 
     private val mutex = Mutex()
 
@@ -166,6 +220,7 @@ object BotGuardTokenGenerator {
         val ctx = appContext ?: return
         if (permanentlyBroken) return
         if (sessionId.isBlank()) return
+        if (isMintCoolingDown()) return
 
         try {
             withTimeout(COLD_START_TIMEOUT_MS) {
@@ -194,6 +249,7 @@ object BotGuardTokenGenerator {
                 return null
             }
         if (permanentlyBroken) return null
+        if (isMintCoolingDown()) return null
 
         return mutex.withLock {
             mintTokenLocked(
@@ -230,6 +286,7 @@ object BotGuardTokenGenerator {
                 return null
             }
         if (permanentlyBroken) return null
+        if (isMintCoolingDown()) return null
 
         val deadline = SystemClock.elapsedRealtime() + maximumWaitMillis
         val acquired =
@@ -320,11 +377,14 @@ object BotGuardTokenGenerator {
         maximumOperationMillis: Long? = null,
     ): PoTokenResult? =
         try {
-            mintTokenOrThrowLocked(ctx, videoId, sessionId, maximumOperationMillis)
+            mintTokenOrThrowLocked(ctx, videoId, sessionId, maximumOperationMillis).also {
+                recordMintSuccess()
+            }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
             Timber.tag(TAG).e(failure, "Token generation failed")
+            recordMintFailure(failure.message ?: failure::class.java.simpleName)
             null
         }
 

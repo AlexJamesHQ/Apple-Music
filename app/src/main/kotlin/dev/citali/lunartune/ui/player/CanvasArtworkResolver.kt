@@ -8,11 +8,14 @@
 package dev.citali.lunartune.ui.player
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import dev.citali.lunartune.canvas.AppleMusicCanvas
 import dev.citali.lunartune.canvas.models.CanvasArtwork
 import dev.citali.lunartune.canvas.models.matchesSongIdentity
 import timber.log.Timber
+
+private const val CANVAS_FETCH_DEFER_MS = 900L
 
 internal suspend fun resolveCanvasArtworkForPlayback(
     mediaId: String,
@@ -45,6 +48,10 @@ internal suspend fun resolveCanvasArtworkForPlayback(
     }
 
     return withContext(Dispatchers.IO) {
+        // Canvas is decoration, and a song change is the one moment where the frame budget is
+        // already spent on the transition, the lyrics fan-out and the queue page. Letting the
+        // fetch land a moment later costs nothing visible and keeps the motion loop clean.
+        delay(CANVAS_FETCH_DEFER_MS)
         val fetched =
             fetchCanvasArtworkForPlayback(
                 songTitleRaw = songTitleRaw,
@@ -105,6 +112,10 @@ internal suspend fun refetchCanvasArtworkForPlayback(
     if (mediaId.isBlank()) return null
 
     return withContext(Dispatchers.IO) {
+        // Canvas is decoration, and a song change is the one moment where the frame budget is
+        // already spent on the transition, the lyrics fan-out and the queue page. Letting the
+        // fetch land a moment later costs nothing visible and keeps the motion loop clean.
+        delay(CANVAS_FETCH_DEFER_MS)
         val fetched =
             fetchCanvasArtworkForPlayback(
                 songTitleRaw = songTitleRaw,

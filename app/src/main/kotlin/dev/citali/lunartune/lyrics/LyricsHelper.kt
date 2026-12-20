@@ -15,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.supervisorScope
@@ -61,6 +62,7 @@ class LyricsHelper
          */
         private val providerFailureStreaks = ConcurrentHashMap<String, AtomicInteger>()
         private val providerCooldownUntilMs = ConcurrentHashMap<String, Long>()
+        private val providerLastFailure = ConcurrentHashMap<String, String>()
 
         private val cache = LruCache<String, List<LyricsResult>>(MAX_CACHE_SIZE)
         private val singleLyricsCache = LruCache<String, String>(MAX_CACHE_SIZE)
@@ -191,10 +193,17 @@ class LyricsHelper
             // come back from LrcLib. The race now returns the first synced result and cancels the
             // stragglers; the slowest provider only delays the answer when nothing better exists.
             return supervisorScope {
+                // Ten providers used to fire at once on every song change, which is the exact
+                // moment the frame budget is already tight. The first two start immediately (they
+                // are the ones that usually answer) and the rest wait a beat, so the losers are
+                // cancelled before they ever open a connection.
                 val remaining =
                     providers
-                        .map { provider ->
-                            async(Dispatchers.IO) { fetchProviderLyrics(provider, mediaMetadata, artist) }
+                        .mapIndexed { index, provider ->
+                            async(Dispatchers.IO) {
+                                if (index >= LYRICS_IMMEDIATE_PROVIDERS) delay(LYRICS_STAGGER_MS)
+                                fetchProviderLyrics(provider, mediaMetadata, artist)
+                            }
                         }.toMutableList()
                 var best: LyricsResult? = null
 
@@ -245,16 +254,21 @@ class LyricsHelper
                                 .takeIf { it != LYRICS_NOT_FOUND }
                                 ?.let { LyricsResult(provider.name, it) }
                         },
-                        onFailure = {
-                            noteProviderFailed(provider.name)
-                            reportException(it)
+                        onFailure = { error ->
+                            // The providers wrap their own work in runCatching, so a request that
+                            // this helper cancelled on purpose surfaces here as a plain failure.
+                            // Counting that against the provider parked healthy providers for ten
+                            // minutes after three songs, so cancellation is rethrown untouched.
+                            if (error is CancellationException) throw error
+                            noteProviderFailed(provider.name, error)
+                            reportException(error)
                             null
                         },
                     )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                noteProviderFailed(provider.name)
+                noteProviderFailed(provider.name, e)
                 reportException(e)
                 null
             }
@@ -262,17 +276,30 @@ class LyricsHelper
         private fun noteProviderAnswered(providerName: String) {
             providerFailureStreaks.remove(providerName)
             providerCooldownUntilMs.remove(providerName)
+            providerLastFailure.remove(providerName)
         }
 
-        private fun noteProviderFailed(providerName: String) {
+        private fun noteProviderFailed(
+            providerName: String,
+            error: Throwable,
+        ) {
+            val reason =
+                error.message
+                    ?.replace('\n', ' ')
+                    ?.take(REASON_LOG_CHARS)
+                    ?: error::class.java.simpleName
+            providerLastFailure[providerName] = reason
             val streak = providerFailureStreaks.computeIfAbsent(providerName) { AtomicInteger(0) }.incrementAndGet()
             if (streak < PROVIDER_FAILURE_THRESHOLD) return
             providerFailureStreaks.remove(providerName)
             providerCooldownUntilMs[providerName] = System.currentTimeMillis() + PROVIDER_COOLDOWN_MS
+            // The reason is the whole point of this line. "LrcLib failed" says nothing; "LrcLib
+            // failed: 429 Too Many Requests" says exactly which switch to flip.
             GlobalLog.append(
                 Log.WARN,
                 "LyricsHelper",
-                "Provider $providerName failed $streak times in a row; pausing it for ${PROVIDER_COOLDOWN_MS / 60_000} min",
+                "Provider $providerName failed $streak times in a row (last: $reason); " +
+                    "pausing it for ${PROVIDER_COOLDOWN_MS / 60_000} min",
             )
         }
 
@@ -332,6 +359,9 @@ class LyricsHelper
             private const val MAX_CACHE_SIZE = 16
             private const val PROVIDER_FAILURE_THRESHOLD = 3
             private const val PROVIDER_COOLDOWN_MS = 10 * 60 * 1000L
+            private const val REASON_LOG_CHARS = 80
+            private const val LYRICS_IMMEDIATE_PROVIDERS = 2
+            private const val LYRICS_STAGGER_MS = 450L
         }
     }
 

@@ -61,12 +61,32 @@ class YouTubeQueue(
     override suspend fun nextPage(): List<MediaItem> {
         val nextResult =
             withContext(IO) {
-                YouTube
-                    .next(
-                        endpoint = endpoint,
-                        continuation = continuation,
-                        followAutomixPreview = followAutomixPreview,
-                    ).getOrThrow()
+                try {
+                    YouTube
+                        .next(
+                            endpoint = endpoint,
+                            continuation = continuation,
+                            followAutomixPreview = followAutomixPreview,
+                        ).getOrThrow()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    // This used to be a silent death: the radio page failed, the queue stopped
+                    // after the current track and nothing in the UI or the log said why. From the
+                    // outside it looks like "some songs just do not play".
+                    Timber.tag(QUEUE_LOG_TAG).w(
+                        error,
+                        "Radio queue page failed for %s (continuation=%s); playback will stop after the current track",
+                        preloadItem?.title ?: "unknown track",
+                        continuation != null,
+                    )
+                    GlobalLog.append(
+                        Log.WARN,
+                        QUEUE_LOG_TAG,
+                        "Radio queue page failed (${error.message?.take(80) ?: error.javaClass.simpleName}); queue stops here",
+                    )
+                    throw error
+                }
             }
         endpoint = nextResult.endpoint
         continuation = nextResult.continuation
