@@ -5023,7 +5023,12 @@ class MusicService :
             val hideExplicit = dataStore.get(HideExplicitKey, false)
             val hideVideo = dataStore.get(HideVideoKey, false)
             val autoLoadMoreEnabled = dataStore.get(AutoLoadMoreKey, true)
-            var initialStatus =
+            Timber.tag(TAG).i(
+                "playQueue: %s preload=%s",
+                queue.javaClass.simpleName,
+                queue.preloadItem?.title ?: "none",
+            )
+            val initialStatusOrNull =
                 withContext(Dispatchers.IO) {
                     try {
                         queue
@@ -5032,11 +5037,27 @@ class MusicService :
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        Timber.e(e, "playQueue: failed to load queue, keeping preload item only")
+                        // A failed page must not abort the whole tap: the preload item is
+                        // already prepared on the player, so the song the user tapped still
+                        // starts and the queue simply ends after it.
+                        Timber.tag(TAG).e(e, "playQueue: queue page failed, keeping preload item only")
                         reportException(e)
-                        throw e
+                        null
                     }
                 }
+            var initialStatus = initialStatusOrNull ?: return@launch
+            Timber.tag(TAG).i(
+                "playQueue resolved: items=%d index=%d title=%s",
+                initialStatus.items.size,
+                initialStatus.mediaItemIndex,
+                initialStatus.title ?: "-",
+            )
+            if (initialStatus.items.isEmpty()) {
+                Timber.tag(TAG).w(
+                    "playQueue resolved empty for %s; keeping preload item only",
+                    queue.preloadItem?.title ?: "-",
+                )
+            }
             if (!autoLoadMoreEnabled && queue.shouldExpandToFullQueueWhenAutoLoadMoreDisabled() && queue.hasNextPage()) {
                 val expandedItems = initialStatus.items.toMutableList()
                 var pagesLoaded = 0
@@ -5044,13 +5065,21 @@ class MusicService :
                     pagesLoaded++
                     val nextItems =
                         withContext(Dispatchers.IO) {
-                            queue
-                                .nextPage()
-                                .filterPlaybackContent(hideExplicit, hideVideo)
+                            try {
+                                queue
+                                    .nextPage()
+                                    .filterPlaybackContent(hideExplicit, hideVideo)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // A genuinely empty next page and a failed next page both stop
+                                // the expansion; the queue built so far is still valid.
+                                Timber.tag(TAG).w(e, "playQueue: next page failed while expanding, using %d items", expandedItems.size)
+                                emptyList()
+                            }
                         }
-                    if (nextItems.isNotEmpty()) {
-                        expandedItems += nextItems
-                    }
+                    if (nextItems.isEmpty()) break
+                    expandedItems += nextItems
                 }
                 initialStatus = initialStatus.copy(items = expandedItems)
             }

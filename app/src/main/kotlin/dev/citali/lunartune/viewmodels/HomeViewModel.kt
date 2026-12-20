@@ -611,22 +611,26 @@ class HomeViewModel
                         YouTube
                             .home()
                             .onSuccess { page ->
+                                val sectionSummary = ArrayList<String>(page.sections.size)
+                                val keptSections =
+                                    page.sections.mapNotNull { section ->
+                                        val keptItems =
+                                            filterAiContent(
+                                                section.items
+                                                    .filterExplicit(hideExplicit)
+                                                    .filterVideo(hideVideo)
+                                                    .filterBlockedArtists(blockedArtistIds),
+                                                aiContentFilterPolicy,
+                                            )
+                                        sectionSummary += "${section.title}:${section.items.size}->${keptItems.size}"
+                                        // A shelf that lost every item is dropped instead of being
+                                        // drawn as a title with an empty row underneath it.
+                                        section.copy(items = keptItems).takeIf { keptItems.isNotEmpty() }
+                                    }
                                 val filteredPage =
                                     page.copy(
                                         chips = filterHomeChips(page.chips),
-                                        sections =
-                                            page.sections.map { section ->
-                                                section.copy(
-                                                    items =
-                                                        filterAiContent(
-                                                            section.items
-                                                                .filterExplicit(hideExplicit)
-                                                                .filterVideo(hideVideo)
-                                                                .filterBlockedArtists(blockedArtistIds),
-                                                            aiContentFilterPolicy,
-                                                        ),
-                                                )
-                                            },
+                                        sections = keptSections,
                                     )
                                 // Home is the screen where a missing song is invisible: it may
                                 // never have arrived, or one of the three filters may have eaten
@@ -638,9 +642,7 @@ class HomeViewModel
                                     hideExplicit,
                                     hideVideo,
                                     blockedArtistIds.size,
-                                    page.sections.zip(filteredPage.sections).joinToString(separator = " | ") { (raw, kept) ->
-                                        "${raw.title}:${raw.items.size}->${kept.items.size}"
-                                    },
+                                    sectionSummary.joinToString(separator = " | "),
                                 )
                                 val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                                 homePage.value = pageWithoutQuickPicks

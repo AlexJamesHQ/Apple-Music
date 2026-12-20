@@ -364,6 +364,15 @@ class PlayerConnection(
         }
 
     fun playQueue(queue: Queue) {
+        // Proof that a tap reached the service, with what it carried. Without this line a
+        // card that plays nothing is indistinguishable from a card that was never clicked.
+        timber.log.Timber
+            .tag("PlayerConnection")
+            .i(
+                "playQueue tap: %s preload=%s",
+                queue.javaClass.simpleName,
+                queue.preloadItem?.title ?: "none",
+            )
         service.playQueue(queue)
     }
 
