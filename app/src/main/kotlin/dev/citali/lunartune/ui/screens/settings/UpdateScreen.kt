@@ -851,18 +851,14 @@ private fun UpdateStatusPanel(
             UpdateChannel.STABLE -> stringResource(R.string.channel_stable)
             UpdateChannel.CANARY -> stringResource(R.string.channel_canary)
         }
+    val newestKnownVersion = Updater.displayVersion(latestVersion, currentVersion)
     val supportingText =
         when {
             latestVersion == null -> stringResource(R.string.updates_status_checking)
-            isUpdateAvailable ->
-                stringResource(
-                    R.string.latest_version_format,
-                    Updater.withReleaseName(latestVersion),
-                )
             else ->
                 stringResource(
                     R.string.latest_version_format,
-                    Updater.withReleaseName(latestVersion ?: BuildConfig.VERSION_NAME),
+                    Updater.withReleaseName(newestKnownVersion),
                 )
         }
     val statusContainerColor =

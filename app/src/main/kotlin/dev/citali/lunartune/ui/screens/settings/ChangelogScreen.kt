@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import dev.citali.lunartune.BuildConfig
 import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.UpdateChannel
@@ -262,10 +263,15 @@ private fun formatReleaseDate(publishedAt: String): String {
 @Composable
 private fun changeHeading(release: ReleaseInfo): String {
     val version = remember(release) { Updater.versionLabel(release) }
-    return if (version.isBlank()) {
+    // A dev build carries the next version number, so while the newest published release is the
+    // older one this heading follows the build in hand instead of printing a number that no other
+    // screen of the app reports any more.
+    val shownVersion =
+        Updater.displayVersion(version, BuildConfig.VERSION_NAME)
+    return if (shownVersion.isBlank()) {
         stringResource(R.string.changelog)
     } else {
-        stringResource(R.string.what_changed_in, "v$version")
+        stringResource(R.string.what_changed_in, "v$shownVersion")
     }
 }
 

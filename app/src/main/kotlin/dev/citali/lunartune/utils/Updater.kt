@@ -277,6 +277,24 @@ object Updater {
     internal fun isOwnRelease(release: ReleaseInfo): Boolean =
         release.htmlUrl.startsWith(OwnRepositoryUrl, ignoreCase = true)
 
+    /**
+     * The version the update and changelog screens print as "the newest build known".
+     *
+     * A dev build carries the next version number while the newest published release is still the
+     * older one, so printing the release number there told the reader that a screen of the app was
+     * on 2.3 while every other screen said 2.3.1. When nothing newer has been published, the build
+     * in hand is the newest thing known and that is what gets printed.
+     */
+    internal fun displayVersion(
+        latestVersion: String?,
+        currentVersion: String,
+    ): String =
+        when {
+            latestVersion.isNullOrBlank() -> currentVersion
+            isUpdateAvailable(latestVersion, currentVersion) -> latestVersion
+            else -> currentVersion
+        }
+
     internal fun isUpdateAvailable(
         latestVersion: String,
         currentVersion: String,
