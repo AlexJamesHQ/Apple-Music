@@ -23,18 +23,23 @@
     <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>Support</b></a>
   </p>
 
-  <div align="center">
-    <img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest Version" />
-    <img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Downloads" />
-    <img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" />
-    <img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="License" />
-    <img src="https://img.shields.io/badge/Architecture-MVVM-6366f1?style=for-the-badge&labelColor=1e1e2e&logo=kotlin" alt="MVVM Architecture" />
-    <img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=for-the-badge&logo=kotlin&color=6366f1&labelColor=1e1e2e" alt="Kotlin Language" />
-    <img src="https://img.shields.io/badge/Toolkit-Jetpack_Compose-4285f4?style=for-the-badge&logo=jetpack-compose&color=6366f1&labelColor=1e1e2e" alt="Jetpack Compose Toolkit" />
-    <img src="https://img.shields.io/badge/Design-Material_3-000000?style=for-the-badge&logo=material-design&color=6366f1&labelColor=1e1e2e" alt="Material Design 3" />
-    <a href="https://www.virustotal.com/gui/file/c8f0d0424e5dd12be68515b85909a18353802a2e65ddd9efb3e3165a79bff9d9?nocache=1" target="_blank"><img src="https://img.shields.io/badge/VirusTotal-SAFE-green?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e&color=5865F2" alt="VirusTotal" /></a>
-    <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://img.shields.io/badge/Website-alexjameshq.github.io%2FApple--Music-6366f1?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1e1e2e" alt="Website" /></a>
-  </div>
+  <table align="center">
+    <tr>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest release" /></a></td>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Total downloads" /></a></td>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" /></a></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="https://img.shields.io/badge/Kotlin-2.4-6366f1?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=1e1e2e" alt="Kotlin 2.4" /></td>
+      <td align="center"><img src="https://img.shields.io/badge/Compose-Material_3-6366f1?style=for-the-badge&logo=jetpack-compose&logoColor=white&labelColor=1e1e2e" alt="Jetpack Compose with Material 3" /></td>
+      <td align="center"><img src="https://img.shields.io/badge/Architecture-MVVM-6366f1?style=for-the-badge&labelColor=1e1e2e" alt="MVVM architecture" /></td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/blob/main/LICENSE"><img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="GPL-3.0 license" /></a></td>
+      <td align="center"><a href="https://www.virustotal.com/gui/file/3de402ab28451b693de470e987bbad84b0a01bb43d7ee7f6f076c01e65b64f5e"><img src="https://img.shields.io/badge/VirusTotal-0_detections-2ea043?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e" alt="VirusTotal: no detections" /></a></td>
+      <td align="center"><a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://img.shields.io/badge/Website-Open-6366f1?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1e1e2e" alt="Website" /></a></td>
+    </tr>
+  </table>
   
   <br />
 </div>
