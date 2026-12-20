@@ -733,6 +733,8 @@
     <string name="import_matching_progress">Matching: %1$d/%2$d</string>
     <string name="import_saving">Saving import…</string>
     <string name="import_saving_progress">Saving: %1$d/%2$d</string>
+    <string name="import_sign_in_required">Sign in to YouTube Music before importing into a YouTube playlist</string>
+    <string name="import_pushing_progress">Adding to YouTube Music: %1$d/%2$d</string>
     <string name="spotify_connect">Connect Spotify</string>
     <string name="spotify_available_count">%1$d playlists available</string>
     <string name="spotify_connected_as">Connected as %1$s</string>

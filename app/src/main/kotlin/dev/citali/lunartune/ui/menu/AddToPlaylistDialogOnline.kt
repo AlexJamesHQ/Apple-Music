@@ -9,6 +9,7 @@
 
 package dev.citali.lunartune.ui.menu
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,12 +46,14 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.citali.lunartune.LocalDatabase
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.ImportSourcePriorityKey
+import dev.citali.lunartune.constants.InnerTubeCookieKey
 import dev.citali.lunartune.constants.ListThumbnailSize
 import dev.citali.lunartune.db.entities.Playlist
 import dev.citali.lunartune.db.entities.Song
@@ -64,6 +67,8 @@ import dev.citali.lunartune.ui.component.ListDialog
 import dev.citali.lunartune.ui.component.ListItem
 import dev.citali.lunartune.ui.component.PlaylistListItem
 import dev.citali.lunartune.utils.rememberPreference
+import moe.rukamori.archivetune.innertube.YouTube
+import moe.rukamori.archivetune.innertube.utils.hasYouTubeLoginCookie
 import timber.log.Timber
 
 @Composable
@@ -83,6 +88,8 @@ fun AddToPlaylistDialogOnline(
     val coroutineScope = rememberCoroutineScope()
     val importResolver = remember { ImportSongResolver() }
     val (importLocalFirst) = rememberPreference(ImportSourcePriorityKey, false)
+    val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
+    val isLoggedInToYouTube = remember(innerTubeCookie) { hasYouTubeLoginCookie(innerTubeCookie) }
     var allPlaylists by remember { mutableStateOf(emptyList<Playlist>()) }
     val playlists = remember(allPlaylists) { playlistsForAddToPlaylist(allPlaylists).asReversed() }
 
@@ -107,6 +114,19 @@ fun AddToPlaylistDialogOnline(
         targetPlaylist: Playlist?,
         addToLiked: Boolean,
     ) {
+        // A YouTube playlist is a remote list: its rows only exist on the listener's account.
+        // Without a login the push cannot happen, so refuse up front instead of quietly saving
+        // the songs into the local table, which is what made imports look successful while the
+        // playlist on YouTube Music stayed empty.
+        if (targetPlaylist?.playlist?.browseId != null && !isLoggedInToYouTube) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.import_sign_in_required),
+                Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+
         coroutineScope.launch(Dispatchers.IO) {
             val snapshotSongs = songs.toList()
             val total = snapshotSongs.size
@@ -217,8 +237,44 @@ fun AddToPlaylistDialogOnline(
                 val savedResults =
                     if (targetPlaylist != null) {
                         try {
-                            database.addSongToPlaylist(targetPlaylist, preparedResults.mapNotNull { it.resolvedId })
-                            preparedResults
+                            val remoteBrowseId = targetPlaylist.playlist.browseId
+                            if (remoteBrowseId == null) {
+                                database.addSongToPlaylist(
+                                    targetPlaylist,
+                                    preparedResults.mapNotNull { it.resolvedId },
+                                )
+                                preparedResults
+                            } else {
+                                // Push each song to the account and keep the setVideoId YouTube
+                                // hands back; a synced playlist needs it to address the row.
+                                val pushed = mutableListOf<Pair<String, String>>()
+                                preparedResults.forEachIndexed { pushIndex, result ->
+                                    val songId = result.resolvedId
+                                    val setVideoId =
+                                        songId?.let { pushSongToPlaylist(remoteBrowseId, it) }
+                                    if (songId != null && setVideoId != null) {
+                                        pushed += songId to setVideoId
+                                    } else {
+                                        failedSongs += result.originalSong.title
+                                    }
+                                    withContext(Dispatchers.Main) {
+                                        onStatusChange(
+                                            context.getString(
+                                                R.string.import_pushing_progress,
+                                                pushIndex + 1,
+                                                preparedResults.size,
+                                            ),
+                                        )
+                                    }
+                                }
+                                if (pushed.isNotEmpty()) {
+                                    database.addSongEntriesToPlaylist(targetPlaylist, pushed)
+                                }
+                                val pushedIds = pushed.mapTo(mutableSetOf()) { it.first }
+                                preparedResults.filter { result ->
+                                    result.resolvedId != null && result.resolvedId in pushedIds
+                                }
+                            }
                         } catch (error: Exception) {
                             Timber.e(error, "Failed to add imported songs to playlist")
                             failedSongs += preparedResults.map { it.originalSong.title }
@@ -407,6 +463,34 @@ fun AddToPlaylistDialogOnline(
             }
         }
     }
+}
+
+private const val YOUTUBE_PUSH_GAP_MS = 180L
+private const val YOUTUBE_PUSH_RETRY_MS = 400L
+
+/**
+ * Adds a single song to a playlist on the listener's YouTube Music account and returns the
+ * setVideoId that YouTube assigns to the new row, or null when the edit could not be confirmed.
+ * A write can fail transiently (throttling, a duplicate row, a stale cookie), so it is retried a
+ * few times before the song is reported as failed.
+ */
+private suspend fun pushSongToPlaylist(
+    browseId: String,
+    songId: String,
+    attempts: Int = 3,
+): String? {
+    repeat(attempts) { attempt ->
+        val setVideoId = YouTube.addToPlaylist(browseId, songId).getOrNull()
+        if (!setVideoId.isNullOrBlank()) {
+            delay(YOUTUBE_PUSH_GAP_MS)
+            return setVideoId
+        }
+        if (attempt < attempts - 1) {
+            delay(YOUTUBE_PUSH_RETRY_MS * (attempt + 1))
+        }
+    }
+    Timber.e("Playlist push did not confirm song %s in %s", songId, browseId)
+    return null
 }
 
 data class ProcessingSummary(
