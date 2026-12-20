@@ -20,7 +20,7 @@
   </p>
 
   <p align="center">
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>Support</b></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://img.shields.io/badge/Support-Open_an_issue-6366f1?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e" alt="Support — open an issue" /></a>
   </p>
 
   <table align="center">
