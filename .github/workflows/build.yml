@@ -185,9 +185,12 @@ jobs:
           caption=$(printf 'Commit by: %s\nCommit message: %s\nCommit hash: #%s\nDevice: %s\nABI: %s\nFiles: %s\nVersion: Android >= %s\nSize: %s MB\nsha256: %s' \
             "$(git log -1 --pretty=%an)" "$(git log -1 --pretty=%s)" "${GITHUB_SHA::7}" \
             "$device" "$abi" "$files" "$av" "$mb" "${sha:0:16}")
+          # --form-string for the two ids on purpose: curl reads a value that starts
+          # with "@" as a filename, so a chat id like @GroupName with -F would be
+          # taken for a local file and the upload would never start.
           code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
-            -F "chat_id=${TG_CHAT}" \
-            -F "message_thread_id=${TG_THREAD}" \
+            --form-string "chat_id=${TG_CHAT}" \
+            --form-string "message_thread_id=${TG_THREAD}" \
             -F "document=@${apk}" \
             --form-string "caption=${caption}" \
             "https://api.telegram.org/bot${TG_TOKEN}/sendDocument")
