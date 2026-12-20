@@ -137,3 +137,51 @@ internal fun requiredBufferBeforeCrossfadeSkipMs(
     val availableBeforeEnd = (remainingTrackDurationMs - endGuardMs.coerceAtLeast(0L)).coerceAtLeast(0L)
     return desired.coerceAtMost(availableBeforeEnd)
 }
+
+/**
+ * What to do about the distance between the two players at the seam.
+ *
+ * [driftMs] is `secondary - primary`: positive means the pipeline that is about to become
+ * audible is ahead. Dropping that many decoded frames from a silent primary is the quiet repair;
+ * a primary that has *overshot* cannot be pulled backwards without a seek, so the two sides are
+ * re-seeked instead. Both are bounded by the caller's attempt budget.
+ */
+internal enum class CrossfadeHandoffAlignment {
+    ALIGNED,
+    DROP_FRAMES,
+    RESEEK,
+}
+
+internal fun crossfadeHandoffAlignment(
+    driftMs: Long,
+    seamToleranceMs: Long,
+    maximumSkipMs: Long,
+): CrossfadeHandoffAlignment {
+    require(seamToleranceMs >= 0L) { "seamToleranceMs must not be negative" }
+    require(maximumSkipMs >= seamToleranceMs) { "maximumSkipMs must cover seamToleranceMs" }
+    return when {
+        abs(driftMs) <= seamToleranceMs -> CrossfadeHandoffAlignment.ALIGNED
+        driftMs > 0L && driftMs <= maximumSkipMs -> CrossfadeHandoffAlignment.DROP_FRAMES
+        else -> CrossfadeHandoffAlignment.RESEEK
+    }
+}
+
+/**
+ * How long the seam itself may last.
+ *
+ * Two copies of the same audio, a few milliseconds apart, comb-filter against each other for as
+ * long as they overlap. When the alignment is inside the tolerance that is inaudible and the full
+ * ramp is worth it. When it is not, the choice is between a long, slightly hollow overlap and a
+ * very short one, and a short one wins: a couple of frames of a hard swap is far less noticeable
+ * than 48 ms of a doubled signal.
+ */
+internal fun crossfadeHandoffRampMs(
+    residualDriftMs: Long,
+    seamToleranceMs: Long,
+    fullRampMs: Long,
+    tightRampMs: Long,
+): Long {
+    require(fullRampMs > 0L) { "fullRampMs must be positive" }
+    require(tightRampMs in 1L..fullRampMs) { "tightRampMs must fit inside fullRampMs" }
+    return if (abs(residualDriftMs) <= seamToleranceMs) fullRampMs else tightRampMs
+}

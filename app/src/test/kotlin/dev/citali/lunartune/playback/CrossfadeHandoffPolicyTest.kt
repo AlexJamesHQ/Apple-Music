@@ -145,4 +145,59 @@ class CrossfadeHandoffPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun seamAlignment_acceptsWhatIsInsideTheTolerance_inEitherDirection() {
+        assertEquals(
+            CrossfadeHandoffAlignment.ALIGNED,
+            crossfadeHandoffAlignment(driftMs = 3L, seamToleranceMs = 3L, maximumSkipMs = 2_500L),
+        )
+        assertEquals(
+            CrossfadeHandoffAlignment.ALIGNED,
+            crossfadeHandoffAlignment(driftMs = -3L, seamToleranceMs = 3L, maximumSkipMs = 2_500L),
+        )
+    }
+
+    @Test
+    fun seamAlignment_dropsFrames_onlyWhenTheAudibleSideIsAhead() {
+        assertEquals(
+            CrossfadeHandoffAlignment.DROP_FRAMES,
+            crossfadeHandoffAlignment(driftMs = 7L, seamToleranceMs = 3L, maximumSkipMs = 2_500L),
+        )
+        // The primary overshot: no amount of frame dropping pulls it backwards.
+        assertEquals(
+            CrossfadeHandoffAlignment.RESEEK,
+            crossfadeHandoffAlignment(driftMs = -7L, seamToleranceMs = 3L, maximumSkipMs = 2_500L),
+        )
+    }
+
+    @Test
+    fun seamAlignment_fallsBackToASeek_whenTheGapIsTooWideForFrames() {
+        assertEquals(
+            CrossfadeHandoffAlignment.RESEEK,
+            crossfadeHandoffAlignment(driftMs = 4_000L, seamToleranceMs = 3L, maximumSkipMs = 2_500L),
+        )
+    }
+
+    @Test
+    fun seamLength_staysFullOnlyWhileTheAlignmentHolds() {
+        assertEquals(
+            48L,
+            crossfadeHandoffRampMs(
+                residualDriftMs = 2L,
+                seamToleranceMs = 3L,
+                fullRampMs = 48L,
+                tightRampMs = 16L,
+            ),
+        )
+        assertEquals(
+            16L,
+            crossfadeHandoffRampMs(
+                residualDriftMs = -7L,
+                seamToleranceMs = 3L,
+                fullRampMs = 48L,
+                tightRampMs = 16L,
+            ),
+        )
+    }
 }
