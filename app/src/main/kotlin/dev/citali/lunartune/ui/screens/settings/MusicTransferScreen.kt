@@ -96,6 +96,7 @@ fun MusicTransferScreen(
     var selectedSource by rememberSaveable { mutableStateOf(MusicTransferSource.LINK) }
     var pastedLink by rememberSaveable { mutableStateOf("") }
     var pendingPlaylistTitle by rememberSaveable { mutableStateOf("") }
+    var pendingSingleTrack by rememberSaveable { mutableStateOf(false) }
     val pendingSongs = remember { mutableStateListOf<Song>() }
     var showDestinationPicker by remember { mutableStateOf(false) }
     var isImportProcessing by remember { mutableStateOf(false) }
@@ -118,6 +119,7 @@ fun MusicTransferScreen(
             when (event) {
                 is MusicTransferEvent.PlaylistReady -> {
                     pendingPlaylistTitle = event.title
+                    pendingSingleTrack = event.isSingleTrack
                     pendingSongs.clear()
                     pendingSongs.addAll(event.songs)
                     showDestinationPicker = true
@@ -242,9 +244,14 @@ fun MusicTransferScreen(
         isVisible = showDestinationPicker,
         allowSyncing = true,
         showDestinationTypeLabels = true,
-        initialTextFieldValue = pendingPlaylistTitle,
+        // A single-song link has nothing worth naming a new playlist after, so the picker opens
+        // on the existing playlists and only suggests a new one when the listener types a name.
+        initialTextFieldValue = pendingPlaylistTitle.takeUnless { pendingSingleTrack },
         songs = pendingSongs,
-        onDismiss = { showDestinationPicker = false },
+        onDismiss = {
+            showDestinationPicker = false
+            pendingSingleTrack = false
+        },
         onProgressStart = { isImportProcessing = it },
         onPercentageChange = { importProgress = it },
         onStatusChange = { importStatus = it },

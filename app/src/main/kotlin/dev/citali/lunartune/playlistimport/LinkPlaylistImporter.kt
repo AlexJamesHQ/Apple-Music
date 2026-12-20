@@ -62,7 +62,10 @@ internal data class LinkPlaylist(
     val service: LinkService,
     val tracks: List<LinkTrack>,
     val warning: String? = null,
-)
+) {
+    /** A share link that points at a single song instead of a list. */
+    val isSingleTrack: Boolean get() = tracks.size == 1
+}
 
 internal class LinkImportException(
     message: String,

@@ -144,6 +144,7 @@ class MusicTransferViewModel
                         MusicTransferEvent.PlaylistReady(
                             title = playlist.title.ifBlank { "${playlist.service.label} playlist" },
                             songs = songs,
+                            isSingleTrack = playlist.isSingleTrack,
                         ),
                     )
                 } catch (error: CancellationException) {
@@ -184,6 +185,9 @@ sealed interface MusicTransferEvent {
     data class PlaylistReady(
         val title: String,
         val songs: List<Song>,
+        // A link for one song goes straight to the add-to-playlist sheet; there is no new
+        // playlist to name after the track, so nothing gets prefilled for it.
+        val isSingleTrack: Boolean = false,
     ) : MusicTransferEvent
 }
 
