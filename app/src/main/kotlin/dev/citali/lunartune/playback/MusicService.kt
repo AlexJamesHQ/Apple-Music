@@ -10220,12 +10220,15 @@ class MusicService :
         const val CROSSFADE_HANDOFF_SETTLE_MS = 220L
         const val CROSSFADE_HANDOFF_MAX_DRIFT_MS = 12L
         /**
-         * How long the two equal-amplitude halves take to trade places. At 36 ms this was
-         * effectively a cut with a tiny ramp, and the seam was audible as a tick on every
-         * transition; the players carry the same track at this point, so a slightly longer
-         * ramp stays free of phasing as long as the sample-accurate alignment holds.
+         * How long the two equal-amplitude halves take to trade places. Both players carry the
+         * same track here and their positions differ by a millisecond or two, so the longer the
+         * two are audible together the more the pair combs against itself - a 240 ms overlap was
+         * heard as a knock right at the switch. The alignment that runs before this ramp keeps
+         * the offset inside a few milliseconds, so the swap only needs to be long enough to stay
+         * a ramp instead of a step: 48 ms is inaudible as phasing and still free of the tick a
+         * 36 ms ramp produced back when nothing lined the two up first.
          */
-        const val CROSSFADE_HANDOFF_DURATION_MS = 240L
+        const val CROSSFADE_HANDOFF_DURATION_MS = 48L
         const val CROSSFADE_HANDOFF_FRAME_MS = 4L
         const val CROSSFADE_HANDOFF_POLL_MS = 4L
         const val CROSSFADE_MIN_BUFFER_BEFORE_START_MS = 5_000L
