@@ -634,7 +634,7 @@ class HomeViewModel
                                 Timber.tag(HOME_LOG_TAG).i(
                                     "home sections=%d chips=%d hideExplicit=%s hideVideo=%s blockedArtists=%d kept=%s",
                                     page.sections.size,
-                                    page.chips.size,
+                                    page.chips?.size ?: 0,
                                     hideExplicit,
                                     hideVideo,
                                     blockedArtistIds.size,

@@ -7,14 +7,20 @@
 
 package dev.citali.lunartune.playback.queues
 
+import android.util.Log
 import androidx.media3.common.MediaItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import dev.citali.lunartune.extensions.toMediaItem
+import dev.citali.lunartune.utils.GlobalLog
 import dev.citali.lunartune.utils.neverRecommendIds
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import dev.citali.lunartune.models.MediaMetadata
+
+private const val QUEUE_LOG_TAG = "YouTubeQueue"
 
 class YouTubeQueue(
     internal var endpoint: WatchEndpoint,
@@ -27,12 +33,31 @@ class YouTubeQueue(
     override suspend fun getInitialStatus(): Queue.Status {
         val nextResult =
             withContext(IO) {
-                YouTube
-                    .next(
-                        endpoint = endpoint,
-                        continuation = continuation,
-                        followAutomixPreview = followAutomixPreview,
-                    ).getOrThrow()
+                try {
+                    YouTube
+                        .next(
+                            endpoint = endpoint,
+                            continuation = continuation,
+                            followAutomixPreview = followAutomixPreview,
+                        ).getOrThrow()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    // The first page decides whether a tap plays anything at all. It used to fail
+                    // inside a SilentHandler, so the only visible result was "nothing happened".
+                    Timber.tag(QUEUE_LOG_TAG).w(
+                        error,
+                        "Initial queue page failed for %s",
+                        preloadItem?.title ?: "unknown track",
+                    )
+                    GlobalLog.append(
+                        Log.WARN,
+                        QUEUE_LOG_TAG,
+                        "Initial queue page failed for ${preloadItem?.title ?: "unknown track"}: " +
+                            (error.message?.take(80) ?: error.javaClass.simpleName),
+                    )
+                    throw error
+                }
             }
         endpoint = nextResult.endpoint
         continuation = nextResult.continuation
