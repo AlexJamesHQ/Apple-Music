@@ -10256,7 +10256,13 @@ class MusicService :
         const val MODULE_RESOLUTION_TIMEOUT_MS = 3_000L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
-        const val CROSSFADE_FRAME_MS = 32L
+        /**
+         * How often the fade gains are rewritten. This used to be 32 ms, which is roughly 30
+         * volume steps across a fade: on quiet material each step is a small discontinuity and
+         * the seam reads as a roughness rather than a blend. 8 ms tracks 120 Hz and costs one
+         * cheap integer write per player per tick, which is nothing next to the audio thread.
+         */
+        const val CROSSFADE_FRAME_MS = 8L
         const val CROSSFADE_VOLUME_REFRESH_TICKS = 8
 
 

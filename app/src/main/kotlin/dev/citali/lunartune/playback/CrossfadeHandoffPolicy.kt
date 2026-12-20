@@ -46,9 +46,17 @@ internal fun calculateCrossfadeMixGains(
         } else {
             1f
         }
+    // Loudness is not the only ceiling. Two independent tracks add sample by sample, so a
+    // transient in each track at the same instant reaches the mix at the sum of the two gains -
+    // 1.19x full scale in the middle of an equal-power fade - and the sink hard-clips that,
+    // which is heard as a crunchy seam right where the songs overlap. Scaling the pair so their
+    // sum never passes full scale removes the clipping; it costs at most a fraction of a dB of
+    // loudness, and only while the two tracks are actually audible together.
+    val peakSum = (rawOut * attenuation) + (rawIn * attenuation)
+    val peakGuard = if (peakSum > 1f) 1f / peakSum else 1f
     return CrossfadeGainPair(
-        outgoingGain = (rawOut * attenuation).coerceIn(0f, 1f),
-        incomingGain = (rawIn * attenuation).coerceIn(0f, 1f),
+        outgoingGain = (rawOut * attenuation * peakGuard).coerceIn(0f, 1f),
+        incomingGain = (rawIn * attenuation * peakGuard).coerceIn(0f, 1f),
     )
 }
 
