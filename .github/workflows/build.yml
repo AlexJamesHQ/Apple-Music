@@ -59,7 +59,11 @@ jobs:
           author=$(printf '%s' "$AUTHOR" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
           text=$(printf '<b>A new commit has been merged to the repository by %s.</b>\n\n<b>What has changed:</b>\n<blockquote>%s</blockquote>\n\nI am currently building it and will send the APK here within ~9 mins if the build is successful.\n\n#%s' \
             "$author" "$subject" "${SHA::7}")
-          code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
+          # A runner occasionally cannot reach api.telegram.org at all, which used to lose the
+          # post for that build. Retry the request a few times before giving up on it.
+          code=$(curl -sS --retry 4 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 20 --max-time 300 \
+            -o /tmp/tg.json -w '%{http_code}' \
             --data-urlencode "chat_id=${TG_CHAT}" \
             --data-urlencode "message_thread_id=${TG_THREAD}" \
             --data-urlencode "text=${text}" \
@@ -195,7 +199,11 @@ jobs:
           # --form-string for the two ids on purpose: curl reads a value that starts
           # with "@" as a filename, so a chat id like @GroupName with -F would be
           # taken for a local file and the upload would never start.
-          code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
+          # A runner occasionally cannot reach api.telegram.org at all, which used to lose the
+          # post for that build. Retry the request a few times before giving up on it.
+          code=$(curl -sS --retry 4 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 20 --max-time 300 \
+            -o /tmp/tg.json -w '%{http_code}' \
             --form-string "chat_id=${TG_CHAT}" \
             --form-string "message_thread_id=${TG_THREAD}" \
             -F "document=@${apk}" \
@@ -249,7 +257,11 @@ jobs:
           fi
           text=$(printf '<b>%s</b>\n\nCommit: %s\n<a href="%s">Open GitHub Actions log</a>\n\nbuild=%s telegram=%s' \
             "$head" "${SHA::7}" "$RUN_URL" "$RESULT" "$telegram")
-          code=$(curl -sS -o /tmp/tg.json -w '%{http_code}' \
+          # A runner occasionally cannot reach api.telegram.org at all, which used to lose the
+          # post for that build. Retry the request a few times before giving up on it.
+          code=$(curl -sS --retry 4 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 20 --max-time 300 \
+            -o /tmp/tg.json -w '%{http_code}' \
             --data-urlencode "chat_id=${TG_CHAT}" \
             --data-urlencode "message_thread_id=${TG_THREAD}" \
             --data-urlencode "text=${text}" \
