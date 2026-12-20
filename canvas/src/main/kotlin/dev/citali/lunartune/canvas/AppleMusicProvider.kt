@@ -63,17 +63,21 @@ object AppleMusicProvider {
         }
     }
 
+    // `println` never reaches logcat on a release build, which is why every canvas failure so
+    // far looked identical to "no canvas exists". Route the same messages through the platform
+    // log so one capture says which step the lookup stopped at.
     private object Log {
-        fun d(msg: String) = println("AppleMusicCanvas: D: $msg")
+        private const val TAG = "AppleMusicCanvas"
 
-        fun w(msg: String) = println("AppleMusicCanvas: W: $msg")
+        fun d(msg: String) = android.util.Log.d(TAG, msg)
+
+        fun w(msg: String) = android.util.Log.w(TAG, msg)
 
         fun e(
             t: Throwable,
             msg: String,
         ) {
-            println("AppleMusicCanvas: E: $msg")
-            t.printStackTrace()
+            android.util.Log.e(TAG, msg, t)
         }
     }
 

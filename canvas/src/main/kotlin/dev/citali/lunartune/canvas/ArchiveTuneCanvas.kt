@@ -15,6 +15,7 @@ import io.ktor.client.plugins.cache.HttpCache
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -28,9 +29,22 @@ import dev.citali.lunartune.canvas.models.matchesSongIdentity
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
+/**
+ * Canvas lookups in the order that actually answers on a phone.
+ *
+ * The old chain started with `artwork-lunartune.koiiverse.cloud`, which no longer resolves at
+ * all: every song change paid a full connect timeout before anything else was tried, and the
+ * screen usually moved on before the lookup finished, so canvas looked permanently absent. The
+ * dead host is gone. What is left is the host that answers (a thin catalog proxy) followed by
+ * the in-app Apple Music provider, which reads the catalogue directly and needs no third party.
+ *
+ * Every step is logged through [android.util.Log] so the next bug report says which step returned
+ * what, instead of a single silent "no canvas".
+ */
 object AppleMusicCanvas {
-    private const val BASE_URL = "https://artwork-lunartune.koiiverse.cloud/"
-    private const val FALLBACK_URL = "https://artwork.boidu.dev/"
+    private const val TAG = "AppleMusicCanvas"
+
+    private const val BASE_URL = "https://artwork.boidu.dev/"
 
     @Volatile
     private var bearerToken: String? = null
@@ -49,10 +63,12 @@ object AppleMusicCanvas {
     private val client by lazy {
         HttpClient(OkHttp) {
             install(ContentNegotiation) { json(json) }
+            // The host answers quickly or not at all; a song change must never wait behind a
+            // dead socket, because the player has already moved on by then.
             install(HttpTimeout) {
-                connectTimeoutMillis = 12_000
-                requestTimeoutMillis = 18_000
-                socketTimeoutMillis = 18_000
+                connectTimeoutMillis = 5_000
+                requestTimeoutMillis = 8_000
+                socketTimeoutMillis = 8_000
             }
             install(ContentEncoding) {
                 gzip()
@@ -61,27 +77,6 @@ object AppleMusicCanvas {
             install(HttpCache)
             defaultRequest {
                 url(BASE_URL)
-                // bearerToken?.let { header(HttpHeaders.Authorization, "Bearer $it") }
-            }
-            expectSuccess = false
-        }
-    }
-
-    private val fallbackClient by lazy {
-        HttpClient(OkHttp) {
-            install(ContentNegotiation) { json(json) }
-            install(HttpTimeout) {
-                connectTimeoutMillis = 12_000
-                requestTimeoutMillis = 18_000
-                socketTimeoutMillis = 18_000
-            }
-            install(ContentEncoding) {
-                gzip()
-                deflate()
-            }
-            install(HttpCache)
-            defaultRequest {
-                url(FALLBACK_URL)
             }
             expectSuccess = false
         }
@@ -94,6 +89,41 @@ object AppleMusicCanvas {
 
     private val cache = ConcurrentHashMap<String, CacheEntry>()
     private val ttlMs = 60_000L
+
+    /**
+     * One GET against the canvas host. Returns null for every non-answer (transport failure, a
+     * non-200, or a body that does not decode) and says which one it was.
+     */
+    private suspend fun queryHost(
+        label: String,
+        block: HttpRequestBuilder.() -> Unit,
+    ): CanvasArtwork? {
+        val response =
+            try {
+                client.get(block)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                android.util.Log.w(TAG, "$label: host failed (${error::class.java.simpleName}: ${error.message})")
+                return null
+            }
+        if (response.status != HttpStatusCode.OK) {
+            android.util.Log.d(TAG, "$label: host answered ${response.status}")
+            return null
+        }
+        val artwork =
+            runCatching { response.body<CanvasArtwork>() }
+                .onFailure { android.util.Log.w(TAG, "$label: body did not decode (${it.message})") }
+                .getOrNull()
+        if (artwork == null) return null
+        android.util.Log.d(
+            TAG,
+            "$label: host returned name='${artwork.name}' artist='${artwork.artist}' " +
+                "vertical=${!artwork.animatedVertical.isNullOrBlank()} " +
+                "horizontal=${!artwork.animated.isNullOrBlank()}",
+        )
+        return artwork
+    }
 
     suspend fun getBySongArtist(
         song: String,
@@ -111,48 +141,22 @@ object AppleMusicCanvas {
             }
         }
 
-        val response =
-            try {
-                client.get {
-                    parameter("s", song)
-                    parameter("a", artist)
-                    parameter("storefront", storefront)
-                    if (forceRefresh) header(HttpHeaders.CacheControl, "no-cache")
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
-            }
-
-        val primary =
-            when (response?.status) {
-                HttpStatusCode.OK -> runCatching { response.body<CanvasArtwork>() }.getOrNull()
-                else -> null
-            }?.takeIf { artwork -> artwork.matchesSongIdentity(song, artist) }
-
         val value =
-            primary ?: run {
-                val fallbackResponse =
-                    try {
-                        fallbackClient.get {
-                            parameter("s", song)
-                            parameter("a", artist)
-                            parameter("storefront", storefront)
-                            if (forceRefresh) header(HttpHeaders.CacheControl, "no-cache")
-                        }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        null
-                    }
-                when (fallbackResponse?.status) {
-                    HttpStatusCode.OK -> runCatching { fallbackResponse.body<CanvasArtwork>() }.getOrNull()
-                    else -> null
-                }?.takeIf { artwork -> artwork.matchesSongIdentity(song, artist) }
-            } ?: AppleMusicProvider
-                .getBySongArtist(song, artist, null, storefront, forceRefresh)
-                ?.takeIf { artwork -> artwork.matchesSongIdentity(song, artist) }
+            queryHost("song '$song' by '$artist'") {
+                parameter("s", song)
+                parameter("a", artist)
+                parameter("storefront", storefront)
+                if (forceRefresh) header(HttpHeaders.CacheControl, "no-cache")
+            }?.takeIf { artwork -> artwork.matchesSongIdentity(song, artist) }
+                ?: AppleMusicProvider
+                    .getBySongArtist(song, artist, null, storefront, forceRefresh)
+                    ?.also { artwork ->
+                        android.util.Log.d(
+                            TAG,
+                            "song '$song' by '$artist': apple catalog matched '${artwork.name}' " +
+                                "vertical=${!artwork.animatedVertical.isNullOrBlank()}",
+                        )
+                    }?.takeIf { artwork -> artwork.matchesSongIdentity(song, artist) }
 
         cache[key] =
             CacheEntry(
@@ -160,6 +164,7 @@ object AppleMusicCanvas {
                 expiresAtMs = System.currentTimeMillis() + ttlMs,
             )
 
+        if (value == null) android.util.Log.d(TAG, "song '$song' by '$artist': no canvas from any source")
         return value
     }
 
@@ -170,31 +175,9 @@ object AppleMusicCanvas {
             cache.remove(key)
         }
 
-        val response =
-            runCatching {
-                client.get {
-                    parameter("id", albumId)
-                }
-            }.getOrNull()
-
-        val primary =
-            when (response?.status) {
-                HttpStatusCode.OK -> runCatching { response.body<CanvasArtwork>() }.getOrNull()
-                else -> null
-            }
-
         val value =
-            primary ?: run {
-                val fallbackResponse =
-                    runCatching {
-                        fallbackClient.get {
-                            parameter("id", albumId)
-                        }
-                    }.getOrNull()
-                when (fallbackResponse?.status) {
-                    HttpStatusCode.OK -> runCatching { fallbackResponse.body<CanvasArtwork>() }.getOrNull()
-                    else -> null
-                }
+            queryHost("album $albumId") {
+                parameter("id", albumId)
             } ?: AppleMusicProvider.getByAlbumId(albumId)
 
         cache[key] =
@@ -213,35 +196,10 @@ object AppleMusicCanvas {
             cache.remove(key)
         }
 
-        val response =
-            runCatching {
-                client.get {
-                    parameter("url", url)
-                }
-            }.getOrNull()
-
-        val primary =
-            when (response?.status) {
-                HttpStatusCode.OK -> runCatching { response.body<CanvasArtwork>() }.getOrNull()
-                else -> null
-            }
-
-        val fallback =
-            primary ?: run {
-                val fallbackResponse =
-                    runCatching {
-                        fallbackClient.get {
-                            parameter("url", url)
-                        }
-                    }.getOrNull()
-                when (fallbackResponse?.status) {
-                    HttpStatusCode.OK -> runCatching { fallbackResponse.body<CanvasArtwork>() }.getOrNull()
-                    else -> null
-                }
-            }
-
         val value =
-            fallback ?: parseAppleMusicAlbumUrl(url)?.let { (albumId, storefront) ->
+            queryHost("album url $url") {
+                parameter("url", url)
+            } ?: parseAppleMusicAlbumUrl(url)?.let { (albumId, storefront) ->
                 AppleMusicProvider.getByAlbumId(albumId, storefront)
             }
 

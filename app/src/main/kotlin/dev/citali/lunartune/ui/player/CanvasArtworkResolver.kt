@@ -88,18 +88,34 @@ internal suspend fun fetchCanvasArtworkForPlayback(
             song.isNotBlank() && artist.isNotBlank()
         }
 
-    return candidates.firstNotNullOfOrNull { (song, artist) ->
-        AppleMusicCanvas
-            .getBySongArtist(
-                song = song,
-                artist = artist,
-                storefront = storefront,
-                forceRefresh = forceRefresh,
-            )?.takeIf { artwork ->
-                artwork.matchesSongIdentity(songTitleRaw, artistNameRaw) &&
-                    artwork.hasRequiredCanvasVariant(requireVertical)
+    var rejected: String? = null
+    val resolved =
+        candidates.firstNotNullOfOrNull { (song, artist) ->
+            val artwork =
+                AppleMusicCanvas.getBySongArtist(
+                    song = song,
+                    artist = artist,
+                    storefront = storefront,
+                    forceRefresh = forceRefresh,
+                )
+            if (artwork == null) return@firstNotNullOfOrNull null
+            val identityOk = artwork.matchesSongIdentity(songTitleRaw, artistNameRaw)
+            val variantOk = artwork.hasRequiredCanvasVariant(requireVertical)
+            if (!identityOk || !variantOk) {
+                // The lookup answered, but with something the player cannot show. Saying which of
+                // the two checks refused it is the difference between "Apple has no canvas" and
+                // "we asked for the wrong shape".
+                rejected =
+                    "lookup for '$song' by '$artist' returned '${artwork.name}' by '${artwork.artist}' " +
+                        "(identity=$identityOk, ${if (requireVertical) "vertical" else "horizontal"}=$variantOk)"
+                return@firstNotNullOfOrNull null
             }
+            artwork
+        }
+    if (resolved == null && rejected != null) {
+        Timber.tag(CanvasArtworkLogTag).d("Canvas rejected for %s: %s", songTitleRaw, rejected)
     }
+    return resolved
 }
 
 internal suspend fun refetchCanvasArtworkForPlayback(
