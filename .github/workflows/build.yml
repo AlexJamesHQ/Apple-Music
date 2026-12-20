@@ -115,6 +115,10 @@ jobs:
           v=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           echo "value=$v" >> "$GITHUB_OUTPUT"
           echo "Building version $v"
+          # The About screen shows this as a badge next to the version. The version itself stays
+          # 2.3 (230) between releases, so without the hash there is no way to tell a fresh
+          # sideloaded build from the one already on the phone.
+          echo "NIGHTLY_BUILD_HASH=#${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
       # The APK is signed by Gradle itself: app/build.gradle.kts picks up
       # app/keystore/release.keystore plus STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
