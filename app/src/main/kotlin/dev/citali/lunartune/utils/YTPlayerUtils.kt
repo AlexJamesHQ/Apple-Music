@@ -406,6 +406,14 @@ object YTPlayerUtils {
             return authState
         }
         val contentBinding = authState.youtubeiContentBinding() ?: return authState
+        // A cold BotGuard engine cannot answer inside a stream-resolution budget: the mint sits
+        // on the WebView until the budget is gone and the song starts late with no token anyway.
+        // When the engine is not already warm, hand the work to the background and resolve the
+        // stream now; the token lands in the cache and the next resolution of this video uses it.
+        if (maximumWaitMillis != null && !BotGuardTokenGenerator.isWarmForSession(contentBinding)) {
+            BotGuardTokenGenerator.requestWarmMint(videoId, contentBinding)
+            return authState
+        }
         val tokenResult =
             if (maximumWaitMillis != null) {
                 BotGuardTokenGenerator.mintToken(videoId, contentBinding, maximumWaitMillis)

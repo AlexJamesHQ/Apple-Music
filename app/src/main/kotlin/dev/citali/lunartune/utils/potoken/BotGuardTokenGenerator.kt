@@ -20,6 +20,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
@@ -170,6 +173,14 @@ object BotGuardTokenGenerator {
 
 
     private val mutex = Mutex()
+
+    /** Background minting, so a cold engine never sits inside a stream resolution. */
+    private val warmMintScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val warmMintJobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
+
+    /** How long a background mint may take before it gives up and waits for the next song. */
+    private const val WARM_MINT_BUDGET_MS = 8_000L
 
     @Volatile
     private var engine: BotGuardEngine? = null
@@ -322,6 +333,43 @@ object BotGuardTokenGenerator {
     }
 
     /**
+     * Policy for a jammed mint.
+     *
+     * A cold BotGuard engine cannot answer inside the few hundred milliseconds a stream
+     * resolution is willing to wait, and a timeout there was logged as an error with a full
+     * stack trace even though it is the expected outcome - the mint is an upgrade, not a
+     * requirement. The mint itself is not abandoned: the engine is warmed and the token is
+     * minted in the background, so the *next* resolution for the same video finds it in
+     * [playerTokenCache] and pays nothing.
+     */
+    fun requestWarmMint(
+        videoId: String,
+        sessionId: String,
+    ) {
+        if (permanentlyBroken || appContext == null) return
+        if (isMintCoolingDown()) return
+        if (videoId.isBlank() || sessionId.isBlank()) return
+        if (playerTokenCache[videoId] != null && isEngineReadyForSession(sessionId)) return
+        val existing = warmMintJobs[videoId]
+        if (existing?.isActive == true) return
+        warmMintJobs[videoId] =
+            warmMintScope.launch {
+                try {
+                    if (!isEngineReadyForSession(sessionId)) preWarm(sessionId)
+                    if (isEngineReadyForSession(sessionId)) {
+                        mintToken(videoId, sessionId, WARM_MINT_BUDGET_MS)
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (failure: Exception) {
+                    Timber.tag(TAG).d("Background mint for %s did not finish (%s)", videoId, failure.message)
+                } finally {
+                    warmMintJobs.remove(videoId)
+                }
+            }
+    }
+
+    /**
      * Release the WebView to free memory (~50 MB).
      */
     suspend fun onAppBackgrounded() {
@@ -383,7 +431,13 @@ object BotGuardTokenGenerator {
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
-            Timber.tag(TAG).e(failure, "Token generation failed")
+            if (failure is SocketTimeoutException) {
+                // The caller gave the mint a small budget on purpose; missing it is the normal
+                // outcome on a cold engine and is not an error to print a stack trace for.
+                Timber.tag(TAG).d("Token budget missed: %s", failure.message)
+            } else {
+                Timber.tag(TAG).e(failure, "Token generation failed")
+            }
             recordMintFailure(failure.message ?: failure::class.java.simpleName)
             null
         }
