@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import dev.citali.lunartune.canvas.AppleMusicCanvas
+import dev.citali.lunartune.canvas.CanvasLog
 import dev.citali.lunartune.constants.*
 import dev.citali.lunartune.discord.DiscordOAuthRepository
 import dev.citali.lunartune.extensions.*
@@ -242,6 +243,15 @@ class App :
         MoriCipherUpdateScheduler.schedule(this)
         CanvasArtworkPlaybackCache.init(this)
         AppleMusicCanvas.initialize(BuildConfig.CANVAS_BEARER_TOKEN)
+        // The canvas module is plain JVM and cannot log to logcat on its own; without this
+        // sink a dead host, a 401 and a track with no canvas all looked the same in a capture.
+        CanvasLog.sink = { level, message, error ->
+            when (level) {
+                CanvasLog.Level.DEBUG -> Timber.tag("AppleMusicCanvas").d(message)
+                CanvasLog.Level.WARN -> Timber.tag("AppleMusicCanvas").w(message)
+                CanvasLog.Level.ERROR -> Timber.tag("AppleMusicCanvas").e(error, message)
+            }
+        }
         PaxsenixLyrics.setUserAgent("Apple-Music", BuildConfig.VERSION_NAME)
 
         val locale = Locale.getDefault()

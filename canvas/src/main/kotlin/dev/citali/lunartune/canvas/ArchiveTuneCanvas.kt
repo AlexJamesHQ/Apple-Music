@@ -38,12 +38,10 @@ import java.util.concurrent.ConcurrentHashMap
  * dead host is gone. What is left is the host that answers (a thin catalog proxy) followed by
  * the in-app Apple Music provider, which reads the catalogue directly and needs no third party.
  *
- * Every step is logged through [android.util.Log] so the next bug report says which step returned
+ * Every step is logged through [CanvasLog] so the next bug report says which step returned
  * what, instead of a single silent "no canvas".
  */
 object AppleMusicCanvas {
-    private const val TAG = "AppleMusicCanvas"
-
     private const val BASE_URL = "https://artwork.boidu.dev/"
 
     @Volatile
@@ -104,20 +102,19 @@ object AppleMusicCanvas {
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                android.util.Log.w(TAG, "$label: host failed (${error::class.java.simpleName}: ${error.message})")
+                CanvasLog.w("$label: host failed (${error::class.java.simpleName}: ${error.message})")
                 return null
             }
         if (response.status != HttpStatusCode.OK) {
-            android.util.Log.d(TAG, "$label: host answered ${response.status}")
+            CanvasLog.d("$label: host answered ${response.status}")
             return null
         }
         val artwork =
             runCatching { response.body<CanvasArtwork>() }
-                .onFailure { android.util.Log.w(TAG, "$label: body did not decode (${it.message})") }
+                .onFailure { CanvasLog.w("$label: body did not decode (${it.message})") }
                 .getOrNull()
         if (artwork == null) return null
-        android.util.Log.d(
-            TAG,
+        CanvasLog.d(
             "$label: host returned name='${artwork.name}' artist='${artwork.artist}' " +
                 "vertical=${!artwork.animatedVertical.isNullOrBlank()} " +
                 "horizontal=${!artwork.animated.isNullOrBlank()}",
@@ -151,8 +148,7 @@ object AppleMusicCanvas {
                 ?: AppleMusicProvider
                     .getBySongArtist(song, artist, null, storefront, forceRefresh)
                     ?.also { artwork ->
-                        android.util.Log.d(
-                            TAG,
+                        CanvasLog.d(
                             "song '$song' by '$artist': apple catalog matched '${artwork.name}' " +
                                 "vertical=${!artwork.animatedVertical.isNullOrBlank()}",
                         )
@@ -164,7 +160,7 @@ object AppleMusicCanvas {
                 expiresAtMs = System.currentTimeMillis() + ttlMs,
             )
 
-        if (value == null) android.util.Log.d(TAG, "song '$song' by '$artist': no canvas from any source")
+        if (value == null) CanvasLog.d("song '$song' by '$artist': no canvas from any source")
         return value
     }
 
