@@ -47,6 +47,16 @@ class ScrobbleManager(
     private var scrobbleTimerStartedAt: Long = 0L
     private var songStartedAt: Long = 0L
     private var songStarted = false
+
+    /**
+     * The last song announced to the scrobbler, and when.
+     *
+     * A crossfade hands the song to a new player, and that player reports the media item
+     * transition it inherits, so the service tells us the same song started two or three times
+     * in a row. Each of those went out as its own now-playing request.
+     */
+    private var nowPlayingMediaId: String? = null
+    private var nowPlayingAnnouncedAtMs = 0L
     var useNowPlaying = true
 
     fun destroy() {
@@ -308,6 +318,13 @@ class ScrobbleManager(
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
         if (LastFM.sessionKey.isNullOrBlank() && !LegacyScrobbler.isActive) return
+        val now = System.currentTimeMillis()
+        if (metadata.id == nowPlayingMediaId && now - nowPlayingAnnouncedAtMs < NOW_PLAYING_REPEAT_GUARD_MS) {
+            Timber.tag("ScrobbleManager").d("Skipped a repeated now-playing update: ${metadata.title}")
+            return
+        }
+        nowPlayingMediaId = metadata.id
+        nowPlayingAnnouncedAtMs = now
         scope.launch {
             if (LegacyScrobbler.isActive) {
                 LegacyScrobbler
@@ -358,5 +375,6 @@ class ScrobbleManager(
         const val MAX_PENDING_SCROBBLES = 300
         const val QUEUE_RETRY_INTERVAL_MS = 180_000L
         const val MAX_SCROBBLE_AGE_SECONDS = 14L * 24L * 60L * 60L
+        const val NOW_PLAYING_REPEAT_GUARD_MS = 60_000L
     }
 }
