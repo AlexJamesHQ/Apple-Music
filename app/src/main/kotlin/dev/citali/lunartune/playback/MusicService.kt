@@ -3558,7 +3558,7 @@ class MusicService :
             crossfadeIncomingBaseVolume = 1f
             crossfadePlaybackRequested = false
             player.currentMediaItem?.mediaId?.let { mediaId -> beginHistorySession(mediaId, forceNew = true) }
-            player.currentMediaItem?.mediaMetadata?.let { metadata -> currentMediaMetadata.value = metadata }
+            player.currentMediaItem?.metadata?.let { metadata -> currentMediaMetadata.value = metadata }
             normalizeFactor.value =
                 resolveAudioNormalizationFactor(
                     mediaId = target.mediaId,
@@ -4057,7 +4057,9 @@ class MusicService :
 
         val oldLocalPlayer = localPlayer
         val oldProcessor = primaryGainAndSyncProcessor
-        val newBaseVolume = currentEffectivePlayerVolumeForMediaId(candidate.currentMediaItem?.mediaId)
+        val newBaseVolume =
+            candidate.currentMediaItem?.mediaId?.let { mediaId -> currentEffectivePlayerVolumeForMediaId(mediaId) }
+                ?: currentEffectivePlayerVolume()
         setPlayerLinearGain(candidate, candidateProcessor, newBaseVolume)
 
         localPlayer = candidate
