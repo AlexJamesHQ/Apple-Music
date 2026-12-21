@@ -4117,6 +4117,10 @@ class MusicService :
         runCatching { (mediaSession as MediaSession).player = player }
         if (::widgetUpdater.isInitialized) widgetUpdater.updatePlayer(player)
         runCatching { candidate.pauseAtEndOfMediaItems = false }
+        // The stand-in player is built with the noisy-handling switched off so a crossfade cannot
+        // be interrupted by it; once it is the real player it has to get the same behaviour back,
+        // otherwise pulling the headphones out after the first transition would just keep playing.
+        runCatching { candidate.setHandleAudioBecomingNoisy(true) }
         runCatching { ensureAudioEffects(candidate.audioSessionId) }
         playerSwapTick.value = playerSwapTick.value + 1
 
