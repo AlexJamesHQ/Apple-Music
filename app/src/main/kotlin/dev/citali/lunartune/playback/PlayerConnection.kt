@@ -267,7 +267,7 @@ class PlayerConnection(
         scope.launch {
             service.currentMediaMetadata.collect { published ->
                 if (published != null) return@collect
-                val fallback = player.currentMediaItem?.metadata ?: player.currentMetadata ?: return@collect
+                val fallback = player.currentMetadata ?: return@collect
                 timber.log.Timber
                     .tag("PlayerUi")
                     .w("the published song went empty while one is playing; put it back from the player")
