@@ -4018,22 +4018,45 @@ class MusicService :
             player = newLocalPlayer
             return true
         }
-        val repointed =
+
+        // A wrapper that only delegates (a bare Player) can be replaced outright.
+        val reflective =
             runCatching {
                 val setter =
                     currentWrapper.javaClass.methods
                         .firstOrNull { it.name == "setLocalPlayer" && it.parameterCount == 1 }
-                        ?: return@runCatching false
-                setter.invoke(currentWrapper, newLocalPlayer)
+                if (setter != null) {
+                    setter.invoke(currentWrapper, newLocalPlayer)
+                    true
+                } else {
+                    false
+                }
+            }.getOrDefault(false)
+        if (reflective) return true
+
+        // CastPlayer ships without a way to re-point its local player on this build, so ask the
+        // repository for a fresh wrapper around the new player. The session listener inside the
+        // repository is registered once and ignores later calls, so this does not double up.
+        val rebuilt =
+            runCatching {
+                if (!::castPlaybackRepository.isInitialized) return@runCatching false
+                player =
+                    castPlaybackRepository.createPlayer(
+                        context = this,
+                        localPlayer = newLocalPlayer,
+                        mediaItemResolver = CastMediaItemResolver(::resolveMediaItemForCast),
+                    )
+                player.addListener(this@MusicService)
+                runCatching { sleepTimer.rebind(player) }
                 true
             }.getOrDefault(false)
-        if (!repointed) {
+        if (!rebuilt) {
             Timber.tag(TAG).w(
                 "Crossfade: %s cannot take a new local player, keeping the seek hand-over",
                 currentWrapper.javaClass.simpleName,
             )
         }
-        return repointed
+        return rebuilt
     }
 
     /**
@@ -4062,6 +4085,9 @@ class MusicService :
                 ?: currentEffectivePlayerVolume()
         setPlayerLinearGain(candidate, candidateProcessor, newBaseVolume)
 
+        val oldTarget = secondaryCrossfadeTarget
+        val oldShuffleMode = secondaryCrossfadeShuffleMode
+
         localPlayer = candidate
         primaryGainAndSyncProcessor = candidateProcessor
         secondaryGainAndSyncProcessor = null
@@ -4069,11 +4095,16 @@ class MusicService :
         secondaryCrossfadeTarget = null
 
         if (!repointPlaybackWrapper(oldLocalPlayer = oldLocalPlayer, newLocalPlayer = candidate)) {
+            // Put everything back exactly as it was - including the level. The candidate is the
+            // side the listener is hearing right now, so dropping its gain here (which build 237
+            // did) turned the fallback hand-over into two seconds of silence.
             localPlayer = oldLocalPlayer
             primaryGainAndSyncProcessor = oldProcessor
             secondaryGainAndSyncProcessor = candidateProcessor
             secondaryCrossfadePlayer = candidate
-            setPlayerLinearGain(candidate, candidateProcessor, 0f)
+            secondaryCrossfadeTarget = oldTarget
+            secondaryCrossfadeShuffleMode = oldShuffleMode
+            setPlayerLinearGain(candidate, candidateProcessor, newBaseVolume)
             return false
         }
 
