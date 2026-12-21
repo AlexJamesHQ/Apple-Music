@@ -2838,16 +2838,10 @@ class MusicService :
         crossfadeBaseVolume = finalVolume
         val incomingPlayer = secondaryCrossfadePlayer
         if (crossfadeHandoffInProgress && incomingPlayer != null) {
-            val handoffBaseVolume =
-                secondaryCrossfadeTarget?.let { currentEffectivePlayerVolumeForMediaId(it.mediaId) }
-                    ?: finalVolume
-            crossfadeIncomingBaseVolume = handoffBaseVolume
-            applyCrossfadeHandoffVolumes(
-                progress = crossfadeHandoffProgress,
-                handoffBaseVolume = handoffBaseVolume,
-                outgoingSecondaryPlayer = incomingPlayer,
-                incomingPrimaryPlayer = localPlayer,
-            )
+            // Hand-over: the newer pipeline is the only audible one until it takes over, so a
+            // volume change only has to move that side.
+            crossfadeIncomingBaseVolume = finalVolume
+            setPlayerLinearGain(incomingPlayer, secondaryGainAndSyncProcessor, finalVolume)
             return
         }
         if (isCrossfading && incomingPlayer != null) {
@@ -3069,7 +3063,7 @@ class MusicService :
         outgoingPlayer: ExoPlayer,
         incomingPlayer: ExoPlayer,
     ) {
-        val mixGains = calculateCrossfadeMixGains(crossfadeCurve, progress)
+        val gains = calculateCrossfadeGains(crossfadeCurve, progress)
         val outgoingProcessor =
             if (outgoingPlayer === localPlayer) primaryGainAndSyncProcessor else secondaryGainAndSyncProcessor
         val incomingProcessor =
@@ -3077,31 +3071,12 @@ class MusicService :
         setPlayerLinearGain(
             outgoingPlayer,
             outgoingProcessor,
-            outgoingBaseVolume * mixGains.outgoingGain,
+            outgoingBaseVolume * gains.outgoingGain,
         )
         setPlayerLinearGain(
             incomingPlayer,
             incomingProcessor,
-            incomingBaseVolume * mixGains.incomingGain,
-        )
-    }
-
-    private fun applyCrossfadeHandoffVolumes(
-        progress: Float,
-        handoffBaseVolume: Float,
-        outgoingSecondaryPlayer: ExoPlayer,
-        incomingPrimaryPlayer: ExoPlayer,
-    ) {
-        val handoffGains = calculateCorrelatedHandoffGains(progress)
-        setPlayerLinearGain(
-            outgoingSecondaryPlayer,
-            secondaryGainAndSyncProcessor,
-            handoffBaseVolume * handoffGains.outgoingGain,
-        )
-        setPlayerLinearGain(
-            incomingPrimaryPlayer,
-            primaryGainAndSyncProcessor,
-            handoffBaseVolume * handoffGains.incomingGain,
+            incomingBaseVolume * gains.incomingGain,
         )
     }
 
@@ -3534,14 +3509,13 @@ class MusicService :
         val shouldContinuePlayback = crossfadePlaybackRequested
 
         var handoffCompleted = false
-        val previousSeekParameters = localPlayer.seekParameters
-        // The incoming player has already decoded this portion of the track. A
-        // sync-point seek can land up to a segment/frame earlier and audibly repeat
-        // the final part of the fade, so handoff seeks must be sample-accurate.
-        localPlayer.setSeekParameters(SeekParameters.EXACT)
         try {
             localPlayer.pauseAtEndOfMediaItems = false
-            primaryGainAndSyncProcessor.clearPendingSkip()
+            // The outgoing song has finished its own fade, so the newer pipeline is the only
+            // thing being heard. Give the primary the same material at the same position while
+            // it is still silent, then let it take over the instant it produces sound: the way
+            // Vivi Music hands a song over, with no drift pass, no second seek and nothing that
+            // can rewind or cut the song.
             setPlayerLinearGain(localPlayer, primaryGainAndSyncProcessor, 0f)
             if (player !== localPlayer) {
                 player.volume = 0f
@@ -3562,43 +3536,16 @@ class MusicService :
                     return
                 }
 
-                if (!synchronizePrimaryForCrossfadeHandoff(targetIndex, incomingPosition, incomingPlayer)) {
-                    if (crossfadePlaybackRequested && player.currentMediaItemIndex == targetIndex) {
-                        completeFallbackHandoffFromSecondary(
-                            targetIndex = targetIndex,
-                            targetMediaId = target.mediaId,
-                            incomingPlayer = incomingPlayer,
-                            reason = "primary_handoff_sync_failed",
-                        )
-                    } else {
-                        cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
-                    }
-                    handoffCompleted = true
-                    return
-                }
-
-                val handoffRamped = performCrossfadeHandoff(targetIndex, incomingPlayer)
+                crossfadeHandoffProgress = 1f
+                val handoffBaseVolume = crossfadeIncomingBaseVolume
                 Timber.tag(TAG).d(
-                    "Crossfade: handoff %s at %d%% of the ramp; primary state=%d playing=%s",
-                    if (handoffRamped) "ramped" else "not ramped",
-                    (crossfadeHandoffProgress * 100f).toLong(),
-                    player.playbackState,
-                    player.isPlaying,
+                    "Crossfade: hand-over primary=%dms secondary=%dms",
+                    player.currentPosition.coerceAtLeast(0L),
+                    incomingPlayer.currentPosition.coerceAtLeast(0L),
                 )
-                if (!handoffRamped) {
-                    if (crossfadePlaybackRequested && player.currentMediaItemIndex == targetIndex) {
-                        completeFallbackHandoffFromSecondary(
-                            targetIndex = targetIndex,
-                            targetMediaId = target.mediaId,
-                            incomingPlayer = incomingPlayer,
-                            reason = "primary_handoff_failed",
-                        )
-                    } else {
-                        cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
-                    }
-                    handoffCompleted = true
-                    return
-                }
+                // One frame: the new pipeline to full, the old one to silence in the same tick.
+                setPlayerLinearGain(localPlayer, primaryGainAndSyncProcessor, handoffBaseVolume)
+                setPlayerLinearGain(incomingPlayer, secondaryGainAndSyncProcessor, 0f)
             } else {
                 incomingPlayer.pause()
             }
@@ -3611,8 +3558,6 @@ class MusicService :
                 )
             handoffCompleted = true
         } finally {
-            primaryGainAndSyncProcessor.clearPendingSkip()
-            localPlayer.setSeekParameters(previousSeekParameters)
             if (!handoffCompleted) {
                 crossfadeHandoffInProgress = false
                 crossfadeHandoffProgress = 0f
@@ -3673,302 +3618,6 @@ class MusicService :
             delay(CROSSFADE_HANDOFF_POLL_MS)
         }
         return player.playbackState == Player.STATE_READY && canHandoffWithoutRebuffer(incomingPlayer)
-    }
-
-    private suspend fun synchronizePrimaryForCrossfadeHandoff(
-        targetIndex: Int,
-        initialSeekPositionMs: Long,
-        incomingPlayer: ExoPlayer,
-    ): Boolean {
-        var seekOriginMs = initialSeekPositionMs
-        if (!awaitPrimaryPositionAdvance(targetIndex, seekOriginMs)) {
-            return false
-        }
-
-        var primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-        var secondaryPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-        var lagMs = secondaryPositionMs - primaryPositionMs
-
-        if (lagMs > CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS ||
-            (
-                lagMs < 0L &&
-                    needsCorrectiveCrossfadeSeek(
-                        primaryPositionMs = primaryPositionMs,
-                        secondaryPositionMs = secondaryPositionMs,
-                        maximumDriftMs = CROSSFADE_HANDOFF_MAX_DRIFT_MS,
-                    )
-            )
-        ) {
-            val correctiveTargetMs =
-                clampCrossfadeHandoffSeekPosition(
-                    desiredPositionMs =
-                        incomingPlayer.currentPosition.coerceAtLeast(0L) + CROSSFADE_HANDOFF_RESEEK_LEAD_MS,
-                    durationMs = incomingPlayer.duration,
-                )
-            primaryGainAndSyncProcessor.clearPendingSkip()
-            player.seekTo(targetIndex, correctiveTargetMs)
-            seekOriginMs = correctiveTargetMs
-            if (!awaitPrimaryCrossfadeHandoffReady(incomingPlayer)) {
-                return false
-            }
-            if (!awaitPrimaryPositionAdvance(targetIndex, seekOriginMs)) {
-                return false
-            }
-            primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-            secondaryPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-            lagMs = secondaryPositionMs - primaryPositionMs
-        }
-
-        if (lagMs in (CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS + 1L)..CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS) {
-            if (!awaitPrimaryBufferForSkip(targetIndex, lagMs)) {
-                return false
-            }
-            primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-            secondaryPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-            lagMs = (secondaryPositionMs - primaryPositionMs).coerceAtMost(CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS)
-            if (lagMs > CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS &&
-                primaryGainAndSyncProcessor.scheduleSkipMs(lagMs)
-            ) {
-                try {
-                    val drainDeadlineMs =
-                        android.os.SystemClock.elapsedRealtime() +
-                            lagMs +
-                            CROSSFADE_HANDOFF_SPLICE_DRAIN_TIMEOUT_MS
-                    while (kotlinx.coroutines.currentCoroutineContext().isActive &&
-                        android.os.SystemClock.elapsedRealtime() < drainDeadlineMs
-                    ) {
-                        if (!crossfadePlaybackRequested || !player.playWhenReady) return false
-                        if (player.currentMediaItemIndex != targetIndex) return false
-                        if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
-                            return false
-                        }
-                        val incomingDuration = incomingPlayer.duration
-                        if (incomingDuration != C.TIME_UNSET &&
-                            incomingDuration - incomingPlayer.currentPosition.coerceAtLeast(0L) <= CROSSFADE_END_GUARD_MS
-                        ) {
-                            break
-                        }
-                        val splicePosMs = primaryGainAndSyncProcessor.spliceMediaPositionMs(seekOriginMs)
-                        if (splicePosMs != null &&
-                            player.currentPosition.coerceAtLeast(0L) >= splicePosMs + CROSSFADE_HANDOFF_SPLICE_SAFETY_MS
-                        ) {
-                            break
-                        }
-                        delay(CROSSFADE_HANDOFF_POLL_MS)
-                    }
-                } finally {
-                    primaryGainAndSyncProcessor.clearPendingSkip()
-                }
-            }
-        }
-        return true
-    }
-
-    private suspend fun awaitPrimaryBufferForSkip(
-        targetIndex: Int,
-        lagMs: Long,
-    ): Boolean {
-        if (lagMs <= 0L) return true
-        if (player.currentMediaItem
-                ?.localConfiguration
-                ?.uri
-                ?.shouldBypassPlayerCache() == true
-        ) {
-            return true
-        }
-        val deadlineMs = android.os.SystemClock.elapsedRealtime() + CROSSFADE_HANDOFF_READY_TIMEOUT_MS
-        while (kotlinx.coroutines.currentCoroutineContext().isActive &&
-            android.os.SystemClock.elapsedRealtime() < deadlineMs
-        ) {
-            if (!crossfadePlaybackRequested || !player.playWhenReady) return false
-            if (player.currentMediaItemIndex != targetIndex) return false
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) return false
-            val currentPosition = localPlayer.currentPosition.coerceAtLeast(0L)
-            val duration = localPlayer.duration
-            val remainingDuration =
-                if (duration != C.TIME_UNSET && duration > currentPosition) {
-                    duration - currentPosition
-                } else {
-                    null
-                }
-            val requiredBufferedMs =
-                requiredBufferBeforeCrossfadeSkipMs(
-                    lagMs = lagMs,
-                    postSkipCushionMs = PRIMARY_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS.toLong(),
-                    remainingTrackDurationMs = remainingDuration,
-                    endGuardMs = CROSSFADE_END_GUARD_MS,
-                )
-            if (localPlayer.totalBufferedDuration.coerceAtLeast(0L) >= requiredBufferedMs) {
-                return true
-            }
-            delay(CROSSFADE_HANDOFF_POLL_MS)
-        }
-        return false
-    }
-
-    private fun clampCrossfadeHandoffSeekPosition(
-        desiredPositionMs: Long,
-        durationMs: Long,
-    ): Long {
-        val safeDesired = desiredPositionMs.coerceAtLeast(0L)
-        if (durationMs == C.TIME_UNSET || durationMs <= 0L) return safeDesired
-        val maxSeekMs = (durationMs - CROSSFADE_END_GUARD_MS).coerceAtLeast(0L)
-        return safeDesired.coerceAtMost(maxSeekMs)
-    }
-
-    private suspend fun awaitPrimaryPositionAdvance(
-        targetIndex: Int,
-        positionAfterSeekMs: Long,
-    ): Boolean {
-        val deadlineMs = android.os.SystemClock.elapsedRealtime() + CROSSFADE_HANDOFF_READY_TIMEOUT_MS
-        while (kotlinx.coroutines.currentCoroutineContext().isActive && android.os.SystemClock.elapsedRealtime() < deadlineMs) {
-            if (!crossfadePlaybackRequested || !player.playWhenReady) return false
-            if (player.currentMediaItemIndex != targetIndex) return false
-            if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) return false
-            if (player.playbackState == Player.STATE_READY &&
-                player.isPlaying &&
-                hasPlaybackPositionAdvanced(positionAfterSeekMs, player.currentPosition)
-            ) {
-                return true
-            }
-            delay(CROSSFADE_HANDOFF_POLL_MS)
-        }
-        return player.currentMediaItemIndex == targetIndex &&
-            player.playbackState == Player.STATE_READY &&
-            player.isPlaying &&
-            hasPlaybackPositionAdvanced(positionAfterSeekMs, player.currentPosition)
-    }
-
-    /**
-     * Lines the newer player up with the pipeline that is already being heard, while the newer
-     * side is still silent, so the seam carries no jump at all.
-     *
-     * Dropping decoded frames is the quiet way to do it: the amount missed is less than a
-     * syllable, nothing is re-seeked and nothing repeats, so the song simply flows through the
-     * hand-off. A seek is kept for the rare case where the two ends are so far apart that
-     * dropping frames could not finish inside the fade.
-     */
-    private suspend fun alignPrimaryBeforeHandoffRamp(
-        targetIndex: Int,
-        incomingPlayer: ExoPlayer,
-    ): Boolean {
-        var primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-        var secondPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-        var lagMs = secondPositionMs - primaryPositionMs
-
-        if (lagMs <= CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS) {
-            Timber.tag(TAG).d("Crossfade: handoff drift %dms, already lined up", lagMs)
-            return true
-        }
-
-        if (lagMs <= CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS) {
-            if (!awaitPrimaryBufferForSkip(targetIndex, lagMs)) {
-                Timber.tag(TAG).d("Crossfade: %dms behind, not buffered enough to drop frames", lagMs)
-                return true
-            }
-            primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-            secondPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-            lagMs = (secondPositionMs - primaryPositionMs).coerceIn(0L, CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS)
-            if (lagMs > CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS &&
-                primaryGainAndSyncProcessor.scheduleSkipMs(lagMs)
-            ) {
-                Timber.tag(TAG).d(
-                    "Crossfade: dropping %dms of inaudible audio so the seam has nothing to jump",
-                    lagMs,
-                )
-                val consumeDeadlineMs =
-                    android.os.SystemClock.elapsedRealtime() +
-                        lagMs +
-                        CROSSFADE_HANDOFF_SPLICE_DRAIN_TIMEOUT_MS
-                try {
-                    while (kotlinx.coroutines.currentCoroutineContext().isActive &&
-                        android.os.SystemClock.elapsedRealtime() < consumeDeadlineMs
-                    ) {
-                        if (!crossfadePlaybackRequested || !player.playWhenReady) return false
-                        if (player.currentMediaItemIndex != targetIndex) return false
-                        if (player.playbackState == Player.STATE_IDLE ||
-                            player.playbackState == Player.STATE_ENDED
-                        ) {
-                            return false
-                        }
-                        if (primaryGainAndSyncProcessor.spliceMediaPositionMs(0L) != null) break
-                        delay(CROSSFADE_HANDOFF_POLL_MS)
-                    }
-                    // let the frames that were already downstream play out while still silent
-                    delay(CROSSFADE_HANDOFF_SETTLE_MS)
-                } finally {
-                    primaryGainAndSyncProcessor.clearPendingSkip()
-                }
-            }
-            val driftAfterSkipMs =
-                incomingPlayer.currentPosition.coerceAtLeast(0L) -
-                    player.currentPosition.coerceAtLeast(0L)
-            Timber.tag(TAG).d("Crossfade: handoff drift after lining up %dms", driftAfterSkipMs)
-            return true
-        }
-
-        val alignToMs =
-            clampCrossfadeHandoffSeekPosition(
-                desiredPositionMs =
-                    incomingPlayer.currentPosition.coerceAtLeast(0L) + CROSSFADE_HANDOFF_RESEEK_LEAD_MS,
-                durationMs = incomingPlayer.duration,
-            )
-        Timber.tag(TAG).d("Crossfade: %dms apart, too far to drop frames; re-seeking to %dms", lagMs, alignToMs)
-        primaryGainAndSyncProcessor.clearPendingSkip()
-        player.seekTo(targetIndex, alignToMs)
-        if (!awaitPrimaryPositionAdvance(targetIndex, alignToMs)) return false
-        return true
-    }
-
-    private suspend fun performCrossfadeHandoff(
-        targetIndex: Int,
-        incomingPlayer: ExoPlayer,
-    ): Boolean {
-        var startedAtMs = android.os.SystemClock.elapsedRealtime()
-        var lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-        var alignedAgainstRepeat = false
-        while (kotlinx.coroutines.currentCoroutineContext().isActive) {
-            if (!crossfadePlaybackRequested || !player.playWhenReady) {
-                incomingPlayer.pause()
-                return false
-            }
-            if (player.currentMediaItemIndex != targetIndex) return false
-            if (player.playbackState != Player.STATE_READY || !player.isPlaying) {
-                crossfadeHandoffProgress = 0f
-                applyEffectiveVolume()
-                if (!awaitPrimaryPositionAdvance(targetIndex, lastConfirmedPrimaryPositionMs)) return false
-                lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-                startedAtMs = android.os.SystemClock.elapsedRealtime()
-                continue
-            }
-
-            // The primary needs a moment to open its audio output after the seek, and the
-            // second pipeline keeps running through it, so by the time the newer player is heard
-            // it sits behind however long that took. Overlapping from behind plays the same
-            // moment twice; overlapping from the front cuts a piece out. Neither is a fade, so
-            // line the two up while the newer side is still silent.
-            if (!alignedAgainstRepeat) {
-                alignedAgainstRepeat = true
-                if (!alignPrimaryBeforeHandoffRamp(targetIndex, incomingPlayer)) return false
-                startedAtMs = android.os.SystemClock.elapsedRealtime()
-            }
-
-            val elapsedMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
-            crossfadeHandoffProgress =
-                (elapsedMs.toFloat() / CROSSFADE_HANDOFF_DURATION_MS.toFloat()).coerceIn(0f, 1f)
-            val handoffBaseVolume =
-                secondaryCrossfadeTarget?.let { currentEffectivePlayerVolumeForMediaId(it.mediaId) }
-                    ?: crossfadeIncomingBaseVolume
-            applyCrossfadeHandoffVolumes(
-                progress = crossfadeHandoffProgress,
-                handoffBaseVolume = handoffBaseVolume,
-                outgoingSecondaryPlayer = incomingPlayer,
-                incomingPrimaryPlayer = localPlayer,
-            )
-            if (crossfadeHandoffProgress >= 1f) return true
-            delay(CROSSFADE_HANDOFF_FRAME_MS)
-        }
-        return false
     }
 
     private fun canHandoffWithoutRebuffer(incomingPlayer: ExoPlayer): Boolean {
@@ -4113,7 +3762,11 @@ class MusicService :
             crossfadePlaybackRequested &&
             player.currentMediaItemIndex == targetIndex
         ) {
-            performCrossfadeHandoff(targetIndex, incomingPlayer)
+            // The primary is finally producing sound on the target track: hand over in one frame
+            // and let the newer pipeline go, so the same song is never heard twice.
+            crossfadeHandoffProgress = 1f
+            setPlayerLinearGain(localPlayer, primaryGainAndSyncProcessor, crossfadeIncomingBaseVolume)
+            setPlayerLinearGain(incomingPlayer, secondaryGainAndSyncProcessor, 0f)
         }
 
         if (player.currentMediaItemIndex == targetIndex) {
@@ -10210,23 +9863,14 @@ class MusicService :
         const val CROSSFADE_FALLBACK_READY_TIMEOUT_MS = 4_000L
         const val CROSSFADE_HANDOFF_BUFFER_MS = 5_000L
         const val CROSSFADE_HANDOFF_SEEK_GUARD_MS = 2_500L
-        const val CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS = 3L
-        const val CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS = 2_500L
-        const val CROSSFADE_HANDOFF_RESEEK_LEAD_MS = 65L
-        const val CROSSFADE_HANDOFF_SPLICE_SAFETY_MS = 8L
-        const val CROSSFADE_HANDOFF_SPLICE_DRAIN_TIMEOUT_MS = 1_200L
 
         /** quiet moment after the dropped frames leave the pipeline, before the seam is crossed */
-        const val CROSSFADE_HANDOFF_SETTLE_MS = 220L
-        const val CROSSFADE_HANDOFF_MAX_DRIFT_MS = 12L
         /**
          * How long the two equal-amplitude halves take to trade places. At 36 ms this was
          * effectively a cut with a tiny ramp, and the seam was audible as a tick on every
          * transition; the players carry the same track at this point, so a slightly longer
          * ramp stays free of phasing as long as the sample-accurate alignment holds.
          */
-        const val CROSSFADE_HANDOFF_DURATION_MS = 240L
-        const val CROSSFADE_HANDOFF_FRAME_MS = 4L
         const val CROSSFADE_HANDOFF_POLL_MS = 4L
         const val CROSSFADE_MIN_BUFFER_BEFORE_START_MS = 5_000L
         const val CROSSFADE_MAX_BUFFER_BEFORE_START_MS = 20_000L

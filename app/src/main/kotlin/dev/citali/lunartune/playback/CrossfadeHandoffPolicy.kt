@@ -8,71 +8,50 @@
 package dev.citali.lunartune.playback
 
 import dev.citali.lunartune.constants.CrossfadeCurve
-import kotlin.math.abs
-import kotlin.math.sqrt
-
-/**
- * Overlap loudness coupling constant (κ = 0.41) modeling perceptual loudness summation of two
- * simultaneous full-mix music tracks. At the midpoint of [CrossfadeCurve.EQUAL_POWER], this
- * yields the broadcast -4.5 dB constant-loudness crossfade law (`1 / sqrt(2 * 1.41) ≈ 0.5955`)
- * while preserving exact `(1.0, 0.0)` and `(0.0, 1.0)` unity endpoints.
- */
-internal const val CROSSFADE_OVERLAP_COUPLING = 0.41f
-
-internal data class CrossfadeGainPair(
-    val outgoingGain: Float,
-    val incomingGain: Float,
-)
 
 internal data class PlayerGainSplit(
     val playerVolume: Float,
     val postVolumeGain: Float,
 )
 
-internal fun calculateCrossfadeMixGains(
+internal data class CrossfadeGainPair(
+    val outgoingGain: Float,
+    val incomingGain: Float,
+)
+
+/**
+ * The two gains of a crossfade, written the way Vivi Music writes them.
+ *
+ * One progress value drives both sides: the outgoing song runs the chosen curve's fade-out and
+ * the incoming song runs the same curve's fade-in over the same window, and nothing else is
+ * applied on top. Earlier versions multiplied in a loudness-correction term and a peak ceiling,
+ * which bent the curve the user had picked and made the middle of every fade dip or step; the
+ * plain pair is what a crossfade is supposed to be.
+ *
+ * Both endpoints are exact - `(1, 0)` before the window and `(0, 1)` after it - so a fade that
+ * is cut short still leaves the right song audible.
+ */
+internal fun calculateCrossfadeGains(
     curve: CrossfadeCurve,
     progress: Float,
 ): CrossfadeGainPair {
     val clampedProgress = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    val rawOut = curve.fadeOut(clampedProgress).coerceIn(0f, 1f)
-    val rawIn = curve.fadeIn(clampedProgress).coerceIn(0f, 1f)
-    val combinedLoudnessPower =
-        (rawOut * rawOut) +
-            (rawIn * rawIn) +
-            (2f * CROSSFADE_OVERLAP_COUPLING * rawOut * rawIn)
-    val attenuation =
-        if (combinedLoudnessPower > 1f) {
-            (1.0 / sqrt(combinedLoudnessPower.toDouble())).toFloat()
-        } else {
-            1f
-        }
     return CrossfadeGainPair(
-        outgoingGain = (rawOut * attenuation).coerceIn(0f, 1f),
-        incomingGain = (rawIn * attenuation).coerceIn(0f, 1f),
+        outgoingGain = curve.fadeOut(clampedProgress).coerceIn(0f, 1f),
+        incomingGain = curve.fadeIn(clampedProgress).coerceIn(0f, 1f),
     )
 }
 
-/**
- * Equal-amplitude linear fade (`outgoing + incoming == 1.0`) for handing off between two
- * phase-aligned players rendering the exact same incoming track, avoiding the +3 dB spike that
- * equal-power curves produce on correlated signals.
- */
-internal fun calculateCorrelatedHandoffGains(progress: Float): CrossfadeGainPair {
-    val raw = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    // Ease the ends of the seam. The two gains still add up to exactly one, so nothing drops out
-    // or doubles up in level, but neither side jumps away from or into full volume in a straight
-    // line, which is what made the change of player feel like a switch being flicked.
-    val t = raw * raw * (3f - 2f * raw)
-    return CrossfadeGainPair(
-        outgoingGain = 1f - t,
-        incomingGain = t,
-    )
-}
+/** True once a seeked player has actually started moving, used to confirm a hand-over. */
+internal fun hasPlaybackPositionAdvanced(
+    previousPositionMs: Long,
+    currentPositionMs: Long,
+): Boolean = currentPositionMs > previousPositionMs
 
 /**
- * Splits a target linear gain (`0f..maxSafeGainFactor`) across `ExoPlayer.setVolume` (`0f..1f`)
- * and [PlaybackGainAndSyncAudioProcessor.postVolumeGain] (`1f..maxSafeGainFactor`) so positive
- * loudness normalization boosts above `1.0f` are preserved instead of clamped by ExoPlayer.
+ * Splits a wanted linear gain into the part the player can carry by itself and the part the
+ * audio processor has to add on top: anything above unity is a boost, and a player volume above
+ * one would clip before the processor ever saw it.
  */
 internal fun splitPlayerAndPostGain(
     effectiveLinearGain: Float,
@@ -85,37 +64,4 @@ internal fun splitPlayerAndPostGain(
     } else {
         PlayerGainSplit(playerVolume = 1f, postVolumeGain = clampedGain)
     }
-}
-
-internal fun needsCorrectiveCrossfadeSeek(
-    primaryPositionMs: Long,
-    secondaryPositionMs: Long,
-    maximumDriftMs: Long,
-): Boolean {
-    require(maximumDriftMs >= 0L)
-    return abs(primaryPositionMs - secondaryPositionMs) > maximumDriftMs
-}
-
-internal fun hasPlaybackPositionAdvanced(
-    positionAfterSeekMs: Long,
-    currentPositionMs: Long,
-): Boolean = currentPositionMs > positionAfterSeekMs
-
-/**
- * Minimum buffered duration ahead of `localPlayer.currentPosition` required before scheduling
- * a muted PCM skip of [lagMs] milliseconds so dropping [lagMs] of frames cannot drain the
- * primary sample queue into a post-handoff rebuffer pause.
- */
-internal fun requiredBufferBeforeCrossfadeSkipMs(
-    lagMs: Long,
-    postSkipCushionMs: Long,
-    remainingTrackDurationMs: Long?,
-    endGuardMs: Long,
-): Long {
-    val safeLag = lagMs.coerceAtLeast(0L)
-    val safeCushion = postSkipCushionMs.coerceAtLeast(0L)
-    val desired = safeLag + safeCushion
-    if (remainingTrackDurationMs == null) return desired
-    val availableBeforeEnd = (remainingTrackDurationMs - endGuardMs.coerceAtLeast(0L)).coerceAtLeast(0L)
-    return desired.coerceAtMost(availableBeforeEnd)
 }
