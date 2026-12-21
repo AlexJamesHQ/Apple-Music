@@ -166,6 +166,40 @@ object YTPlayerUtils {
             WEB_CREATOR,
         )
 
+    /**
+     * Clients whose audio formats arrive ciphered, so they are only useful while the player
+     * JavaScript can be parsed. Checked by identity, the way the rest of this file compares
+     * clients.
+     */
+    private val CIPHER_ONLY_CLIENTS: Set<YouTubeClient> =
+        setOf(WEB_REMIX, WEB, MWEB, ANONYMOUS_MWEB_CLIENT, WEB_CREATOR)
+
+    /**
+     * Until this moment the web clients are treated as if they held no token.
+     *
+     * YouTube's player JavaScript stops parsing every so often, and while it is unreadable every
+     * ciphered format the web clients hand back is dead on arrival: the request for that client
+     * has already been paid for and the next client starts from scratch. Once we have seen that
+     * happen, the clients that return a finished URL are tried first for a while instead, which
+     * both starts the song sooner and keeps a cipher-only song playable.
+     */
+    @Volatile private var javaScriptDecipherUnavailableUntilMs = 0L
+
+    private const val JAVASCRIPT_DECIPHER_QUIET_MS = 10 * 60 * 1000L
+
+    private fun isJavaScriptDecipherUnavailable(): Boolean =
+        System.currentTimeMillis() < javaScriptDecipherUnavailableUntilMs
+
+    private fun noteJavaScriptDecipherUnavailable(reason: String?) {
+        javaScriptDecipherUnavailableUntilMs =
+            System.currentTimeMillis() + JAVASCRIPT_DECIPHER_QUIET_MS
+        Timber.tag(logTag).w(
+            "JavaScript decipher is unavailable (%s); direct-URL clients go first for the next %d minutes",
+            reason,
+            JAVASCRIPT_DECIPHER_QUIET_MS / 60_000L,
+        )
+    }
+
     private class CachedStreamUrl(
         val url: String,
         val expiresAtMs: Long,
@@ -679,9 +713,15 @@ object YTPlayerUtils {
         // A web-first order only pays off once the web client actually holds a PoToken for this
         // video. Without one the request is either ciphered (skipped) or 403s, so the direct
         // clients that need no token at all are tried first and the web client follows.
+        val decipherUnavailable = isJavaScriptDecipherUnavailable()
         val preferDirectClientsBeforeColdWeb =
             preferredYouTubeClient == WEB_REMIX &&
-                (videoId == null || !hasWebGvsPoToken(authState, videoId))
+                (decipherUnavailable || videoId == null || !hasWebGvsPoToken(authState, videoId))
+        if (decipherUnavailable) {
+            Timber.tag(logTag).i(
+                "Ordering stream clients by direct URLs first: the JavaScript decipher is still unreadable",
+            )
+        }
 
         return buildList {
             if (preferDirectClientsBeforeColdWeb) {
@@ -1150,6 +1190,25 @@ object YTPlayerUtils {
                 blocked
             }
 
+        // While the player JavaScript cannot be read, a web client's ciphered formats are wasted
+        // requests. Drop them from the attempt list - but never all of it, so a song still has
+        // somewhere to go if the direct clients are blocked too.
+        val withoutCipherOnlyClients =
+            if (isJavaScriptDecipherUnavailable()) {
+                streamClients.filterNot { client -> client in CIPHER_ONLY_CLIENTS }
+            } else {
+                emptyList()
+            }
+        val attemptClients =
+            withoutCipherOnlyClients.ifEmpty { streamClients }.also { clients ->
+                if (withoutCipherOnlyClients.isNotEmpty()) {
+                    Timber.tag(logTag).i(
+                        "Skipping %d web client(s) while the JavaScript decipher is unreadable",
+                        streamClients.size - withoutCipherOnlyClients.size,
+                    )
+                }
+            }
+
         val botDetectedClients = mutableSetOf<String>()
         var gateFailure: PlaybackGateFailure? = null
 
@@ -1157,7 +1216,7 @@ object YTPlayerUtils {
 
         fun authMode(usesCookieAuthentication: Boolean): String = if (usesCookieAuthentication) "logged-in" else "visitor"
 
-        for ((index, candidateClient) in streamClients.withIndex()) {
+        for ((index, candidateClient) in attemptClients.withIndex()) {
             var client = candidateClient
             var requestUsesCookieAuthentication = shouldUseCookieAuthentication(client)
             format = null
@@ -1373,6 +1432,7 @@ object YTPlayerUtils {
                             describeClient(client),
                             candidateFailure.message,
                         )
+                        noteJavaScriptDecipherUnavailable(candidateFailure.message)
                         markStreamClientFailed(
                             videoId = videoId,
                             clientKey = StreamClientUtils.buildClientKey(client),
