@@ -419,6 +419,9 @@ class MusicService :
     private val playbackUrlCache = ConcurrentHashMap<String, AuthScopedCacheValue>()
     private var nextMediaItemPrefetchJob: Job? = null
     private var queuePersistJob: Job? = null
+    /** When the last fade handed over; the transition event can arrive seconds later. */
+    @Volatile private var lastCrossfadePromoteAtMs = 0L
+    private val transitionWorkLastRunAtMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private var lastQueuePersistFingerprint: Int? = null
     private val prefetchingMediaIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     // Buffering-stall watchdog state.
@@ -4168,6 +4171,7 @@ class MusicService :
             }
         }
 
+        lastCrossfadePromoteAtMs = SystemClock.elapsedRealtime()
         Timber.tag(TAG).d(
             "Crossfade: promoted the incoming player at %dms; the song never stopped",
             candidate.currentPosition.coerceAtLeast(0L),
@@ -8127,19 +8131,36 @@ class MusicService :
         reason: String,
         block: suspend () -> Unit,
     ) {
+        // A crossfaded song change reaches this twice - once from the promotion and once from the
+        // ordinary media item transition - so the same job for the same song is only taken once.
+        val mediaId = player.currentMediaItem?.mediaId.orEmpty()
+        val key = "$reason|$mediaId"
+        val nowMs = SystemClock.elapsedRealtime()
+        val lastRunMs = transitionWorkLastRunAtMs[key] ?: 0L
+        if (nowMs - lastRunMs < TRANSITION_WORK_DEDUPE_MS) {
+            Timber.tag(TAG).d("Transitions: dropped a repeated %s (%dms later)", reason, nowMs - lastRunMs)
+            return
+        }
+        transitionWorkLastRunAtMs[key] = nowMs
         scope.launch(SilentHandler) {
             var waited = 0L
-            while ((isCrossfading || CrossfadeClock.isActive()) && waited < CROSSFADE_SETTLE_TIMEOUT_MS) {
+            while (waited < CROSSFADE_SETTLE_TIMEOUT_MS) {
+                val fadingNow =
+                    isCrossfading ||
+                        CrossfadeClock.isActive() ||
+                        crossfadeJob?.isActive == true
+                val sincePromoteMs = SystemClock.elapsedRealtime() - lastCrossfadePromoteAtMs
+                val stillSettling = lastCrossfadePromoteAtMs > 0L && sincePromoteMs < POST_FADE_SETTLE_MS
+                if (!fadingNow && !stillSettling) break
                 delay(TRANSITION_SETTLE_POLL_MS)
                 waited += TRANSITION_SETTLE_POLL_MS
             }
             if (waited > 0L) {
-                Timber.tag(TAG).d("Transitions: held %s for %dms until the fade finished", reason, waited)
-            }
-            delay(TRANSITION_SETTLE_MS)
-            if (waited == 0L) {
+                Timber.tag(TAG).d("Transitions: held %s for %dms until the fade settled", reason, waited)
+            } else {
                 Timber.tag(TAG).d("Transitions: %s ran after the transition settled", reason)
             }
+            delay(TRANSITION_SETTLE_MS)
             runCatching { block() }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
@@ -10499,7 +10520,9 @@ class MusicService :
 
         private const val TAG = "MusicService"
         private const val QUEUE_PERSIST_DEBOUNCE_MS = 700L
-        private const val TRANSITION_SETTLE_MS = 400L
+        private const val TRANSITION_SETTLE_MS = 1_000L
+        private const val POST_FADE_SETTLE_MS = 1_500L
+        private const val TRANSITION_WORK_DEDUPE_MS = 3_000L
         private const val TRANSITION_SETTLE_POLL_MS = 100L
         private const val CROSSFADE_SETTLE_TIMEOUT_MS = 15_000L
         private const val AUDIO_EFFECT_INITIALIZATION_MAX_ATTEMPTS = 4

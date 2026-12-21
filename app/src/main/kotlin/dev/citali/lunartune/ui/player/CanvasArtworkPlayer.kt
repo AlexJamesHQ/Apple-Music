@@ -201,6 +201,8 @@ internal fun CanvasArtworkPlayer(
             object : Player.Listener {
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     Timber.tag(CanvasPlaybackLogTag).w(error, "Canvas playback failed")
+                    // The cache kept a clip this device cannot decode; do not download it again.
+                    CanvasArtworkPlaybackCache.markUrlUnplayable(currentUrl ?: initial)
                     hasPlaybackFailed = true
                     isVideoReady = false
                     val next =
