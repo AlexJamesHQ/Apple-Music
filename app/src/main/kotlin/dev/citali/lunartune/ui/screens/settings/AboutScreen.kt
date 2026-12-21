@@ -714,7 +714,7 @@ private fun AboutIdentity(
             horizontalArrangement = Arrangement.spacedBy(AboutSpacing.xs, horizontalAlignment),
             verticalArrangement = Arrangement.spacedBy(AboutSpacing.xs),
         ) {
-            AboutMetadataBadge(text = model.versionName)
+            AboutMetadataBadge(text = "v${model.versionName}")
             model.buildHash?.let { buildHash ->
                 AboutMetadataBadge(text = buildHash)
             }

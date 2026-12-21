@@ -328,7 +328,9 @@ class AboutViewModel
             AboutUiModel(
                 appNameResId = R.string.app_name,
                 versionName = BuildConfig.VERSION_NAME,
-                buildHash = currentBuildHash,
+                // A stable release is named by its version and its variant: the commit hash is a
+                // build address nobody installing from the releases page needs to read.
+                buildHash = null,
                 buildVariant = if (BuildConfig.DEBUG) DebugBuildBadge else BuildConfig.ARCHITECTURE.uppercase(),
                 primaryLinks =
                     AboutLinkCollection.of(
