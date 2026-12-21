@@ -518,6 +518,8 @@ object CanvasArtworkPlaybackCache {
             ) {
                 throw IOException("Canvas response is not a downloadable video: $contentType")
             }
+            val declaredLength = body.contentLength()
+            var written = 0L
             body.byteStream().use { input ->
                 FileOutputStream(target, append).use { output ->
                     val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE_BYTES)
@@ -526,7 +528,21 @@ object CanvasArtworkPlaybackCache {
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
+                        written += read.toLong()
                     }
+                }
+            }
+            // A connection that drops mid-body ends the stream without an exception, and what is
+            // left on disk is a truncated mp4: every format check then says "not a valid video"
+            // and the same download is repeated the next time the song plays. Treat a short body
+            // as a failed attempt so the retry resumes from what is on disk.
+            if (declaredLength > 0L) {
+                val expectedTotal = if (append) existingBytes + declaredLength else declaredLength
+                val writtenTotal = if (append) existingBytes + written else written
+                if (writtenTotal < expectedTotal) {
+                    throw IOException(
+                        "Canvas download ended early: $writtenTotal of $expectedTotal bytes",
+                    )
                 }
             }
         }
@@ -675,16 +691,45 @@ private fun File.isUsableFile(): Boolean = isFile && length() > 0L
 
 private fun File.isValidCanvasVideo(): Boolean {
     val extractor = MediaExtractor()
-    val codecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
+    var mimes: List<String> = emptyList()
     return try {
         extractor.setDataSource(absolutePath)
-        (0 until extractor.trackCount).any { index ->
-            val format = extractor.getTrackFormat(index)
-            val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
-            mime.startsWith("video/") && codecList.findDecoderForFormat(format) != null
+        val formats =
+            (0 until extractor.trackCount).mapNotNull { index ->
+                runCatching { extractor.getTrackFormat(index) }.getOrNull()
+            }
+        mimes = formats.mapNotNull { format -> format.getString(MediaFormat.KEY_MIME) }
+        val videoFormats = formats.filter { format -> format.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/") }
+        when {
+            videoFormats.isEmpty() -> {
+                Timber.tag(CanvasCacheLogTag).w(
+                    "Canvas file rejected: no video track, %d bytes, tracks=%s",
+                    length(),
+                    mimes,
+                )
+                false
+            }
+
+            else -> {
+                val regular = MediaCodecList(MediaCodecList.REGULAR_CODECS)
+                val all by lazy { MediaCodecList(MediaCodecList.ALL_CODECS) }
+                val decodable =
+                    videoFormats.any { format ->
+                        regular.findDecoderForFormat(format) != null ||
+                            all.findDecoderForFormat(format) != null
+                    }
+                if (!decodable) {
+                    Timber.tag(CanvasCacheLogTag).w(
+                        "Canvas file rejected: no decoder any codec list knows, %d bytes, mimes=%s",
+                        length(),
+                        mimes,
+                    )
+                }
+                decodable
+            }
         }
     } catch (error: Throwable) {
-        Timber.tag(CanvasCacheLogTag).w(error, "Failed to inspect cached canvas video")
+        Timber.tag(CanvasCacheLogTag).w(error, "Failed to inspect cached canvas video (%d bytes, tracks=%s)", length(), mimes)
         false
     } finally {
         extractor.release()
