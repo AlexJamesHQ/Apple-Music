@@ -255,8 +255,6 @@ internal class MusicServiceWidgetUpdater(
                         playbackPosition = player.playbackProgress(),
                         positionMs = player.currentPosition.coerceAtLeast(0L),
                         durationMs = player.duration.coerceAtLeast(0L),
-                positionMs = player.currentPosition.coerceAtLeast(0L),
-                durationMs = player.duration.coerceAtLeast(0L),
                         artPath = artFile.absolutePath,
                         dominantColor = extractDominantColor(artFile),
                         insights = WidgetInsightsSnapshot.Empty,

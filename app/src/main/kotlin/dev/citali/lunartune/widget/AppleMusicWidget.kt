@@ -258,7 +258,9 @@ private fun WaveBars(
                         .height((if (isPlaying) level else 4).dp)
                         .cornerRadius(2.dp)
                         .background(if (isPlaying) palette.progress else palette.progressTrack),
-            )
+            ) {
+                // A bar is a coloured box and nothing else: Glance still wants the block.
+            }
         }
     }
 }
