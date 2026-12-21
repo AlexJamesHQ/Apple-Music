@@ -11,8 +11,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.BitmapFactory
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
 import android.net.Uri
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -43,8 +41,6 @@ import dev.citali.lunartune.extensions.SilentHandler
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.widget.AlbumArtWidget
 import dev.citali.lunartune.widget.AlbumArtWidgetReceiver
-import dev.citali.lunartune.widget.AppleMusicWidget
-import dev.citali.lunartune.widget.AppleMusicWidgetReceiver
 import dev.citali.lunartune.widget.ListeningInsightsWidget
 import dev.citali.lunartune.widget.ListeningInsightsWidgetReceiver
 import dev.citali.lunartune.widget.LoadWidgetInsightsUseCase
@@ -61,11 +57,7 @@ import dev.citali.lunartune.widget.PlaybackDeckWidget
 import dev.citali.lunartune.widget.PlaybackDeckWidgetReceiver
 import dev.citali.lunartune.widget.PlaybackSpotlightWidget
 import dev.citali.lunartune.widget.PlaybackSpotlightWidgetReceiver
-import dev.citali.lunartune.widget.OUTPUT_DEVICE_BLUETOOTH
-import dev.citali.lunartune.widget.OUTPUT_DEVICE_HEADPHONES
-import dev.citali.lunartune.widget.OUTPUT_DEVICE_SPEAKER
 import dev.citali.lunartune.widget.WidgetInsightsSnapshot
-import dev.citali.lunartune.widget.widgetWaveFrame
 import dev.citali.lunartune.widget.toWidgetPreferenceValue
 import java.io.File
 
@@ -79,7 +71,6 @@ internal class MusicServiceWidgetUpdater(
     private var stateJob: Job? = null
     private var progressJob: Job? = null
     private var artJob: Job? = null
-    private var waveJob: Job? = null
 
     fun update() {
         stateJob?.cancel()
@@ -92,7 +83,6 @@ internal class MusicServiceWidgetUpdater(
     fun updateProgressTracking() {
         progressJob?.cancel()
         val effectivelyPlaying = player.isPlaying || service.isCrossfadeContinuouslyPlaying()
-        updateAppleMusicWaveTracking(effectivelyPlaying)
         if (effectivelyPlaying && player.duration > 0) {
             progressJob =
                 scope.launch(SilentHandler) {
@@ -106,103 +96,6 @@ internal class MusicServiceWidgetUpdater(
                         }
                     }
                 }
-        }
-    }
-
-    /**
-     * The Apple Music card redraws its wave and its clock while a song plays. A home-screen
-     * widget has no animation loop of its own, so the service writes a fresh frame on a short
-     * timer and asks the launcher to repaint - roughly one frame a second, which is the fastest
-     * cadence that still leaves the battery and the binder alone.
-     */
-    private fun updateAppleMusicWaveTracking(effectivelyPlaying: Boolean) {
-        waveJob?.cancel()
-        if (!effectivelyPlaying) {
-            scope.launch(SilentHandler) { pushAppleMusicFrame(playing = false) }
-            return
-        }
-        waveJob =
-            scope.launch(SilentHandler) {
-                var tick = 0L
-                while (isActive && (player.isPlaying || service.isCrossfadeContinuouslyPlaying())) {
-                    pushAppleMusicFrame(playing = true, refreshOutputDevice = tick % WAVE_OUTPUT_DEVICE_TICKS == 0L)
-                    tick += 1
-                    delay(WIDGET_WAVE_UPDATE_INTERVAL_MILLIS)
-                }
-                pushAppleMusicFrame(playing = false)
-            }
-    }
-
-    private suspend fun pushAppleMusicFrame(
-        playing: Boolean,
-        refreshOutputDevice: Boolean = true,
-    ) {
-        val targets = findInstalledTargets(listOf(appleMusicWidget))
-        if (targets.isEmpty()) return
-
-        val position = player.currentPosition.coerceAtLeast(0L)
-        val duration = player.duration.coerceAtLeast(0L)
-        val wave = widgetWaveFrame(positionMs = position, isPlaying = playing)
-        val outputDevice = if (refreshOutputDevice) resolveOutputDevice() else null
-
-        targets.forEach { installedTarget ->
-            runCatching {
-                installedTarget.ids.forEach { id ->
-                    updateAppWidgetState(service, PreferencesGlanceStateDefinition, id) { prefs ->
-                        prefs.toMutableWidgetPreferences().apply {
-                            this[MusicWidgetKeys.POSITION_MS] = position
-                            this[MusicWidgetKeys.DURATION_MS] = duration
-                            this[MusicWidgetKeys.PLAYBACK_POSITION] =
-                                if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-                            this[MusicWidgetKeys.IS_PLAYING] = playing
-                            this[MusicWidgetKeys.WAVE_HEIGHTS] = wave
-                            if (outputDevice != null) {
-                                this[MusicWidgetKeys.OUTPUT_DEVICE] = outputDevice
-                            }
-                        }
-                    }
-                    installedTarget.target.widget.update(service, id)
-                }
-            }.onFailure { error ->
-                if (error is CancellationException) throw error
-                reportException(error)
-            }
-        }
-    }
-
-    /**
-     * Which speaker the song is actually coming out of, mapped to the three icons the card has:
-     * Bluetooth, wired or wireless headphones, and the phone's own speaker.
-     */
-    private fun resolveOutputDevice(): String {
-        val audioManager = service.getSystemService(AudioManager::class.java)
-        val devices =
-            runCatching {
-                audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.toList().orEmpty()
-            }.getOrDefault(emptyList())
-
-        val connected = devices.filter { it.isSink && it.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-        return when {
-            connected.any { device ->
-                device.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
-                    device.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                    device.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                    device.type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
-                    device.type == AudioDeviceInfo.TYPE_BLE_BROADCAST ||
-                    device.type == AudioDeviceInfo.TYPE_USB_HEADSET
-            } -> {
-                OUTPUT_DEVICE_BLUETOOTH
-            }
-
-            connected.any { device ->
-                device.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                    device.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
-                    device.type == AudioDeviceInfo.TYPE_HEARING_AID
-            } -> {
-                OUTPUT_DEVICE_HEADPHONES
-            }
-
-            else -> OUTPUT_DEVICE_SPEAKER
         }
     }
 
@@ -226,8 +119,6 @@ internal class MusicServiceWidgetUpdater(
                 isPlaying = player.isPlaying || service.isCrossfadeContinuouslyPlaying(),
                 isAvailable = mediaItem != null,
                 playbackPosition = player.playbackProgress(),
-                positionMs = player.currentPosition.coerceAtLeast(0L),
-                durationMs = player.duration.coerceAtLeast(0L),
                 artPath = cachedArt?.absolutePath,
                 dominantColor = cachedArt?.let { extractDominantColor(it) },
                 insights = WidgetInsightsSnapshot.Empty,
@@ -253,8 +144,6 @@ internal class MusicServiceWidgetUpdater(
                         isPlaying = player.isPlaying || service.isCrossfadeContinuouslyPlaying(),
                         isAvailable = true,
                         playbackPosition = player.playbackProgress(),
-                        positionMs = player.currentPosition.coerceAtLeast(0L),
-                        durationMs = player.duration.coerceAtLeast(0L),
                         artPath = artFile.absolutePath,
                         dominantColor = extractDominantColor(artFile),
                         insights = WidgetInsightsSnapshot.Empty,
@@ -368,10 +257,6 @@ internal class MusicServiceWidgetUpdater(
             this[MusicWidgetKeys.IS_AVAILABLE]?.let { mutable[MusicWidgetKeys.IS_AVAILABLE] = it }
             this[MusicWidgetKeys.DOMINANT_COLOR]?.let { mutable[MusicWidgetKeys.DOMINANT_COLOR] = it }
             this[MusicWidgetKeys.PLAYBACK_POSITION]?.let { mutable[MusicWidgetKeys.PLAYBACK_POSITION] = it }
-            this[MusicWidgetKeys.POSITION_MS]?.let { mutable[MusicWidgetKeys.POSITION_MS] = it }
-            this[MusicWidgetKeys.DURATION_MS]?.let { mutable[MusicWidgetKeys.DURATION_MS] = it }
-            this[MusicWidgetKeys.WAVE_HEIGHTS]?.let { mutable[MusicWidgetKeys.WAVE_HEIGHTS] = it }
-            this[MusicWidgetKeys.OUTPUT_DEVICE]?.let { mutable[MusicWidgetKeys.OUTPUT_DEVICE] = it }
             this[MusicWidgetKeys.LISTENING_TIME]?.let { mutable[MusicWidgetKeys.LISTENING_TIME] = it }
             this[MusicWidgetKeys.TOTAL_PLAYS]?.let { mutable[MusicWidgetKeys.TOTAL_PLAYS] = it }
             this[MusicWidgetKeys.RECENT_SONGS]?.let { mutable[MusicWidgetKeys.RECENT_SONGS] = it }
@@ -386,11 +271,6 @@ internal class MusicServiceWidgetUpdater(
         this[MusicWidgetKeys.IS_PLAYING] = snapshot.isPlaying
         this[MusicWidgetKeys.IS_AVAILABLE] = snapshot.isAvailable
         this[MusicWidgetKeys.PLAYBACK_POSITION] = snapshot.playbackPosition
-        this[MusicWidgetKeys.POSITION_MS] = snapshot.positionMs
-        this[MusicWidgetKeys.DURATION_MS] = snapshot.durationMs
-        this[MusicWidgetKeys.WAVE_HEIGHTS] =
-            widgetWaveFrame(positionMs = snapshot.positionMs, isPlaying = snapshot.isPlaying)
-        this[MusicWidgetKeys.OUTPUT_DEVICE] = resolveOutputDevice()
 
         val artPath = snapshot.artPath
         if (artPath != null) {
@@ -534,8 +414,6 @@ internal class MusicServiceWidgetUpdater(
         val isPlaying: Boolean,
         val isAvailable: Boolean,
         val playbackPosition: Float,
-        val positionMs: Long,
-        val durationMs: Long,
         val artPath: String?,
         val dominantColor: Int?,
         val insights: WidgetInsightsSnapshot,
@@ -555,21 +433,9 @@ internal class MusicServiceWidgetUpdater(
 
     private companion object {
         const val WIDGET_PROGRESS_UPDATE_INTERVAL_MILLIS = 30_000L
-        const val WIDGET_WAVE_UPDATE_INTERVAL_MILLIS = 900L
-
-        /** How many wave frames pass between audio-route checks; getDevices is a binder call. */
-        const val WAVE_OUTPUT_DEVICE_TICKS = 5L
-
-        val appleMusicWidget =
-            WidgetTarget(
-                AppleMusicWidget::class.java,
-                AppleMusicWidget(),
-                AppleMusicWidgetReceiver::class.java,
-            )
 
         val playbackWidgets =
             listOf(
-                appleMusicWidget,
                 WidgetTarget(MusicWidget::class.java, MusicWidget(), MusicWidgetReceiver::class.java),
                 WidgetTarget(NowPlayingCardWidget::class.java, NowPlayingCardWidget(), NowPlayingCardWidgetReceiver::class.java),
                 WidgetTarget(PlaybackDeckWidget::class.java, PlaybackDeckWidget(), PlaybackDeckWidgetReceiver::class.java),

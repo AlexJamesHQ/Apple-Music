@@ -19,16 +19,6 @@ import kotlin.math.sqrt
  */
 internal const val CROSSFADE_OVERLAP_COUPLING = 0.41f
 
-/**
- * Ceiling for the sum of the two handoff gains. Both hands land on the same sink, so their sum is
- * the worst case a coincident transient can reach. Capping it at exactly full scale removes every
- * clipped sample, but it also drags the pair 3 dB below the loudness law in the middle of every
- * fade, and a fade that sags and then steps back up at the switch is heard as a bump rather than
- * a blend. A little headroom above full scale costs a hair of soft clipping on the very loudest
- * coincidences only and keeps the level steady.
- */
-internal const val CROSSFADE_PEAK_SUM_CEILING = 1.10f
-
 internal data class CrossfadeGainPair(
     val outgoingGain: Float,
     val incomingGain: Float,
@@ -39,40 +29,13 @@ internal data class PlayerGainSplit(
     val postVolumeGain: Float,
 )
 
-/**
- * Share of the crossfade window that belongs to the outgoing song.
- *
- * The window is split in two instead of being overlapped: the outgoing song fades to silence
- * over this share, and only then does the incoming song start and fade up over what is left. The
- * two songs are therefore never audible at the same time.
- *
- * An overlapping crossfade was tried first, and the capture that settled it showed the seam
- * repaired to "0ms apart" and the song still heard twice: two audio outputs do not have the same
- * latency, nothing readable from a player reports that difference, and any overlap therefore
- * doubles the material however well the positions agree. Sound played one at a time cannot double.
- */
-internal const val CROSSFADE_OUT_SHARE = 0.70f
-
 internal fun calculateCrossfadeMixGains(
     curve: CrossfadeCurve,
     progress: Float,
 ): CrossfadeGainPair {
     val clampedProgress = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    val outShare = CROSSFADE_OUT_SHARE
-    // Phase 1 is the outgoing song alone, phase 2 the incoming song alone. The hand-over point
-    // is the one instant where both are silent, which is where the players are swapped.
-    val rawOut =
-        if (clampedProgress < outShare) {
-            curve.fadeOut(clampedProgress / outShare)
-        } else {
-            0f
-        }.coerceIn(0f, 1f)
-    val rawIn =
-        if (clampedProgress <= outShare) {
-            0f
-        } else {
-            curve.fadeIn((clampedProgress - outShare) / (1f - outShare))
-        }.coerceIn(0f, 1f)
+    val rawOut = curve.fadeOut(clampedProgress).coerceIn(0f, 1f)
+    val rawIn = curve.fadeIn(clampedProgress).coerceIn(0f, 1f)
     val combinedLoudnessPower =
         (rawOut * rawOut) +
             (rawIn * rawIn) +
@@ -83,13 +46,9 @@ internal fun calculateCrossfadeMixGains(
         } else {
             1f
         }
-    // Kept as a guard even though only one side is ever non-zero now: a curve that returned a
-    // value above one at an endpoint would otherwise reach the sink unclipped.
-    val peakSum = (rawOut * attenuation) + (rawIn * attenuation)
-    val peakGuard = if (peakSum > CROSSFADE_PEAK_SUM_CEILING) CROSSFADE_PEAK_SUM_CEILING / peakSum else 1f
     return CrossfadeGainPair(
-        outgoingGain = (rawOut * attenuation * peakGuard).coerceIn(0f, 1f),
-        incomingGain = (rawIn * attenuation * peakGuard).coerceIn(0f, 1f),
+        outgoingGain = (rawOut * attenuation).coerceIn(0f, 1f),
+        incomingGain = (rawIn * attenuation).coerceIn(0f, 1f),
     )
 }
 
@@ -159,42 +118,4 @@ internal fun requiredBufferBeforeCrossfadeSkipMs(
     if (remainingTrackDurationMs == null) return desired
     val availableBeforeEnd = (remainingTrackDurationMs - endGuardMs.coerceAtLeast(0L)).coerceAtLeast(0L)
     return desired.coerceAtMost(availableBeforeEnd)
-}
-
-/**
- * What to do about the distance between the two players at the seam.
- *
- * [driftMs] is `secondary - primary`: positive means the pipeline that is about to become
- * audible is ahead. Dropping that many decoded frames from a silent primary is the quiet repair;
- * a primary that has *overshot* cannot be pulled backwards without a seek, so the two sides are
- * re-seeked instead. Both are bounded by the caller's attempt budget.
- */
-internal enum class CrossfadeHandoffAlignment {
-    ALIGNED,
-
-    /**
-     * Off by a few tens of milliseconds. Repairing that costs a frame skip, which starves the
-     * silent player's queue and can make it stall right where it is about to be heard; the seam
-     * is short enough that leaving it alone is the better deal.
-     */
-    SMALL_DRIFT,
-    DROP_FRAMES,
-    RESEEK,
-}
-
-internal fun crossfadeHandoffAlignment(
-    driftMs: Long,
-    seamToleranceMs: Long,
-    maximumSkipMs: Long,
-    smallDriftMs: Long = seamToleranceMs,
-): CrossfadeHandoffAlignment {
-    require(seamToleranceMs >= 0L) { "seamToleranceMs must not be negative" }
-    require(smallDriftMs >= seamToleranceMs) { "smallDriftMs must cover seamToleranceMs" }
-    require(maximumSkipMs >= smallDriftMs) { "maximumSkipMs must cover smallDriftMs" }
-    return when {
-        abs(driftMs) <= seamToleranceMs -> CrossfadeHandoffAlignment.ALIGNED
-        abs(driftMs) <= smallDriftMs -> CrossfadeHandoffAlignment.SMALL_DRIFT
-        driftMs > 0L && driftMs <= maximumSkipMs -> CrossfadeHandoffAlignment.DROP_FRAMES
-        else -> CrossfadeHandoffAlignment.RESEEK
-    }
 }

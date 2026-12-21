@@ -391,9 +391,9 @@ private fun calculateInSampleSize(
     return sampleSize.coerceAtLeast(1)
 }
 
-internal fun Color.isDark(): Boolean = red * 0.299f + green * 0.587f + blue * 0.114f < 0.52f
+private fun Color.isDark(): Boolean = red * 0.299f + green * 0.587f + blue * 0.114f < 0.52f
 
-internal fun Color.blendWith(
+private fun Color.blendWith(
     other: Color,
     fraction: Float,
 ): Color {
