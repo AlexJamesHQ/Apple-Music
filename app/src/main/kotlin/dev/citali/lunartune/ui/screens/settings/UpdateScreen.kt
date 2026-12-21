@@ -107,6 +107,7 @@ import dev.citali.lunartune.constants.EnableUpdateNotificationKey
 import dev.citali.lunartune.constants.UpdateChannel
 import dev.citali.lunartune.constants.UpdateChannelKey
 import dev.citali.lunartune.defaultUpdateChannel
+import dev.citali.lunartune.formatVersionName
 import dev.citali.lunartune.ui.component.BottomSheetPage
 import dev.citali.lunartune.ui.component.BottomSheetPageState
 import dev.citali.lunartune.ui.component.IconButton
@@ -724,8 +725,11 @@ fun UpdateScreen(
                 )
             },
             text = {
+                // The build that is actually installed, hash included: the release tag can be
+                // newer than the APK on the phone and used to be printed here as if it were
+                // what the user was running.
                 Text(
-                    text = Updater.withReleaseName(updateSheetVersion ?: BuildConfig.VERSION_NAME),
+                    text = formatVersionName(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),

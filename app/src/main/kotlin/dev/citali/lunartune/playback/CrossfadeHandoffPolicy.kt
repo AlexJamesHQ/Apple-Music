@@ -39,13 +39,40 @@ internal data class PlayerGainSplit(
     val postVolumeGain: Float,
 )
 
+/**
+ * Share of the crossfade window that belongs to the outgoing song.
+ *
+ * The window is split in two instead of being overlapped: the outgoing song fades to silence
+ * over this share, and only then does the incoming song start and fade up over what is left. The
+ * two songs are therefore never audible at the same time.
+ *
+ * An overlapping crossfade was tried first, and the capture that settled it showed the seam
+ * repaired to "0ms apart" and the song still heard twice: two audio outputs do not have the same
+ * latency, nothing readable from a player reports that difference, and any overlap therefore
+ * doubles the material however well the positions agree. Sound played one at a time cannot double.
+ */
+internal const val CROSSFADE_OUT_SHARE = 0.70f
+
 internal fun calculateCrossfadeMixGains(
     curve: CrossfadeCurve,
     progress: Float,
 ): CrossfadeGainPair {
     val clampedProgress = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    val rawOut = curve.fadeOut(clampedProgress).coerceIn(0f, 1f)
-    val rawIn = curve.fadeIn(clampedProgress).coerceIn(0f, 1f)
+    val outShare = CROSSFADE_OUT_SHARE
+    // Phase 1 is the outgoing song alone, phase 2 the incoming song alone. The hand-over point
+    // is the one instant where both are silent, which is where the players are swapped.
+    val rawOut =
+        if (clampedProgress < outShare) {
+            curve.fadeOut(clampedProgress / outShare)
+        } else {
+            0f
+        }.coerceIn(0f, 1f)
+    val rawIn =
+        if (clampedProgress <= outShare) {
+            0f
+        } else {
+            curve.fadeIn((clampedProgress - outShare) / (1f - outShare))
+        }.coerceIn(0f, 1f)
     val combinedLoudnessPower =
         (rawOut * rawOut) +
             (rawIn * rawIn) +
@@ -56,12 +83,8 @@ internal fun calculateCrossfadeMixGains(
         } else {
             1f
         }
-    // Loudness is not the only ceiling. Two independent tracks add sample by sample, so a
-    // transient in each track at the same instant reaches the mix at the sum of the two gains -
-    // 1.19x full scale in the middle of an equal-power fade. Scaling the pair so their sum stays
-    // inside CROSSFADE_PEAK_SUM_CEILING keeps that out of the hard clip while leaving the
-    // constant-loudness law almost untouched, so the fade no longer sags in the middle and then
-    // steps back up when the players swap.
+    // Kept as a guard even though only one side is ever non-zero now: a curve that returned a
+    // value above one at an endpoint would otherwise reach the sink unclipped.
     val peakSum = (rawOut * attenuation) + (rawIn * attenuation)
     val peakGuard = if (peakSum > CROSSFADE_PEAK_SUM_CEILING) CROSSFADE_PEAK_SUM_CEILING / peakSum else 1f
     return CrossfadeGainPair(

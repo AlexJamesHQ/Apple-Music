@@ -72,15 +72,42 @@ class CrossfadeHandoffPolicyTest {
     }
 
     @Test
+    fun mixGains_neverMakeBothSongsAudibleAtOnce() {
+        CrossfadeCurve.entries.forEach { curve ->
+            for (step in 0..40) {
+                val progress = step / 40f
+                val gains = calculateCrossfadeMixGains(curve, progress)
+                val audible = (gains.outgoingGain > 0f) && (gains.incomingGain > 0f)
+                assertFalse("both songs audible at t=$progress for $curve", audible)
+            }
+        }
+    }
+
+    @Test
+    fun mixGains_keepTheIncomingSongSilentUntilTheOutgoingSongIsGone() {
+        val justBefore = calculateCrossfadeMixGains(CrossfadeCurve.EQUAL_POWER, CROSSFADE_OUT_SHARE - 0.01f)
+        assertEquals(0f, justBefore.incomingGain, 1e-6f)
+        assertTrue(justBefore.outgoingGain < 0.2f)
+
+        val halfwayIntoFadeIn =
+            calculateCrossfadeMixGains(
+                CrossfadeCurve.EQUAL_POWER,
+                CROSSFADE_OUT_SHARE + (1f - CROSSFADE_OUT_SHARE) / 2f,
+            )
+        assertEquals(0f, halfwayIntoFadeIn.outgoingGain, 1e-6f)
+        assertTrue(halfwayIntoFadeIn.incomingGain > 0.5f)
+    }
+
+    @Test
     fun equalPowerMixGains_matchConstantLoudnessMidpointLaw() {
-        val mid = calculateCrossfadeMixGains(CrossfadeCurve.EQUAL_POWER, 0.5f)
+        // Midpoint of the fade-out half of the window: only the outgoing song is audible there.
+        val mid = calculateCrossfadeMixGains(CrossfadeCurve.EQUAL_POWER, CROSSFADE_OUT_SHARE / 2f)
         // The loudness law alone would put both players at 0.5955 here, and their sum (1.19)
         // would hard clip the sink on any coincident transient. The peak guard trims the pair to
         // the 1.10 ceiling instead, which costs about 0.7 dB rather than the 3 dB a cap at full
         // scale cost - the difference between a fade that sags and one that does not.
-        assertEquals(0.55f, mid.outgoingGain, 0.006f)
-        assertEquals(0.55f, mid.incomingGain, 0.006f)
-        assertTrue(mid.outgoingGain + mid.incomingGain <= CROSSFADE_PEAK_SUM_CEILING + 0.0005f)
+        assertEquals(0.7071f, mid.outgoingGain, 0.006f)
+        assertEquals(0f, mid.incomingGain, 1e-6f)
     }
 
     @Test

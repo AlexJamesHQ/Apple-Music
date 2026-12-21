@@ -146,6 +146,11 @@
     <string name="widget_pause">Pause</string>
     <string name="widget_previous">Previous</string>
     <string name="widget_tap_to_open">Tap to open Apple Music</string>
+    <string name="widget_apple_music_label">Now Playing</string>
+    <string name="widget_apple_music_description">Apple Music style now playing card with live wave and connected device</string>
+    <string name="widget_output_bluetooth">Bluetooth</string>
+    <string name="widget_output_headphones">Headphones</string>
+    <string name="widget_output_speaker">Speaker</string>
     <string name="widget_insights_title">Listening Insights</string>
     <string name="widget_recommendations">Recommendations</string>
     <string name="widget_listening_time_empty">No listening time yet</string>
