@@ -14,7 +14,9 @@ on:
     # main is the released line; dev is where a change is built and shown in the group
     # before it is promoted. Both build, only a v* tag publishes a release.
     branches: [main, dev]
-    tags: ['v*']
+    # Both tag shapes trigger the release path: the plain v* one, and the
+    # Apple-Music-v* one the releases themselves are tagged with.
+    tags: ['v*', 'Apple-Music-v*']
     paths-ignore:
       - '**.md'
       - 'docs/**'
