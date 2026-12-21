@@ -317,6 +317,13 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # A backup tag is a roll-back address, not a release: it must never put an APK on the
+          # releases page, or the newest thing the updater sees is the backup.
+          if [ "$GH_REF_TYPE" = "tag" ] && [[ "$GH_REF_NAME" == *[Bb]ackup* ]]; then
+            echo "::notice::$GH_REF_NAME is a backup tag - building without publishing."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$GH_REF_TYPE" = "tag" ]; then
             echo "mode=stable" >> "$GITHUB_OUTPUT"
             echo "tag=$GH_REF_NAME" >> "$GITHUB_OUTPUT"
