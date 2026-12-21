@@ -254,7 +254,14 @@ fun LyricsScreen(
     rememberedV2ListState: LazyListState? = null,
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
-    val playerConnection = LocalPlayerConnection.current ?: return
+    val playerConnection =
+        LocalPlayerConnection.current
+            ?: run {
+                timber.log.Timber
+                    .tag("PlayerUi")
+                    .w("the lyrics page was asked to draw with no player connection")
+                return
+            }
     val player = playerConnection.player
     val context = LocalContext.current
     val menuState = LocalMenuState.current
@@ -272,6 +279,13 @@ fun LyricsScreen(
             }
         }
     val currentLyrics by playerConnection.currentLyrics.collectAsStateWithLifecycle(initialValue = null)
+    LaunchedEffect(mediaMetadata.id, currentLyrics == null) {
+        timber.log.Timber.tag("PlayerUi").d(
+            "lyrics page song=%s lyrics=%s",
+            mediaMetadata.id,
+            if (currentLyrics == null) "none" else "loaded",
+        )
+    }
     val lyricsRenderState by lyricsRenderViewModel.state.collectAsStateWithLifecycle()
 
     val (enableHapticFeedback) = rememberPreference(EnableHapticFeedbackKey, true)

@@ -350,7 +350,14 @@ fun BottomSheetPlayer(
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
 
-    val playerConnection = LocalPlayerConnection.current ?: return
+    val playerConnection =
+        LocalPlayerConnection.current
+            ?: run {
+                timber.log.Timber
+                    .tag("PlayerUi")
+                    .w("the player screen was asked to draw with no player connection")
+                return
+            }
     val rawMediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val (albumArtOverrides) = rememberPreference(PerSongAlbumArtOverridesKey, "")
     val mediaMetadata =
@@ -1085,6 +1092,27 @@ fun BottomSheetPlayer(
             if (!state.isExpandedOrExpanding) {
                 mikoLyricsMounted.value = false
             }
+        }
+    }
+
+    // One line every couple of seconds while the player is open. A screen that draws nothing
+    // still logs, so the log of a black player says what the player itself thought it was
+    // showing: whether the lyrics page is up, how far its transition got, and which song.
+    LaunchedEffect(state.isExpanded, state.isDismissed) {
+        if (!state.isExpanded) return@LaunchedEffect
+        while (true) {
+            timber.log.Timber.tag("PlayerUi").d(
+                "player sheet expanded=%s dismissed=%s lyricsVisible=%s lyricsProgress=%.3f " +
+                    "lyricsMounted=%s song=%s style=%s",
+                state.isExpanded,
+                state.isDismissed,
+                isLyricsScreenVisible,
+                mikoLyricsProgress.value,
+                mikoLyricsMounted.value,
+                mediaMetadata?.id,
+                playerDesignStyle.name,
+            )
+            delay(2_000L)
         }
     }
 

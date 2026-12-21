@@ -428,6 +428,10 @@ class MainActivity : FragmentActivity() {
             ) {
                 isMusicServiceBound = true
                 if (service is MusicBinder) {
+                    android.util.Log.d(
+                        "PlayerUi",
+                        "bound to the music service; handing the player to the interface",
+                    )
                     playerConnection =
                         PlayerConnection(this@MainActivity, service, database, lifecycleScope)
                     playPendingDeepLinkQueueIfReady()
@@ -438,6 +442,10 @@ class MainActivity : FragmentActivity() {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
+                android.util.Log.w(
+                    "PlayerUi",
+                    "lost the music service; the interface has no player until it is bound again",
+                )
                 isMusicServiceBound = false
                 pendingAodModeJob?.cancel()
                 pendingAodModeJob = null
