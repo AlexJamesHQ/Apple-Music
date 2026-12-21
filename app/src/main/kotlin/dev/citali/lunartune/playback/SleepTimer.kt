@@ -26,9 +26,20 @@ class SleepTimer(
     // into a cancelled scope and silently never ran - the timer appeared to do nothing.
     // So the scope is looked up at start time instead of captured once.
     private val scopeProvider: () -> CoroutineScope,
-    val player: Player,
+    player: Player,
     private val service: MusicService,
 ) : Player.Listener {
+    /**
+     * The player the countdown listens to. A crossfade can promote a different player mid-song,
+     * and the timer has to follow it or the "stop after this song" branch never fires again.
+     */
+    var player: Player = player
+        private set
+
+    fun rebind(newPlayer: Player) {
+        player = newPlayer
+    }
+
     private val scope: CoroutineScope
         get() = scopeProvider()
 

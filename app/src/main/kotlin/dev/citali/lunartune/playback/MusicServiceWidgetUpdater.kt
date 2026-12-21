@@ -63,10 +63,17 @@ import java.io.File
 
 internal class MusicServiceWidgetUpdater(
     private val service: MusicService,
-    private val player: Player,
+    player: Player,
     private val scope: CoroutineScope,
     private val loadWidgetInsights: LoadWidgetInsightsUseCase,
 ) {
+    /** Followed across a crossfade, which can leave the service on a different player. */
+    private var player: Player = player
+
+    fun updatePlayer(newPlayer: Player) {
+        player = newPlayer
+    }
+
     private val widgetManager = GlanceAppWidgetManager(service)
     private var stateJob: Job? = null
     private var progressJob: Job? = null

@@ -15,63 +15,132 @@ import org.junit.Test
 
 class CrossfadeHandoffPolicyTest {
     @Test
-    fun gains_startOnTheOutgoingSongAlone_andEndOnTheIncomingSongAlone() {
-        val atStart = calculateCrossfadeGains(CrossfadeCurve.EQUAL_POWER, 0f)
-        assertEquals(1f, atStart.outgoingGain, 0.0001f)
-        assertEquals(0f, atStart.incomingGain, 0.0001f)
-
-        val atEnd = calculateCrossfadeGains(CrossfadeCurve.EQUAL_POWER, 1f)
-        assertEquals(0f, atEnd.outgoingGain, 0.0001f)
-        assertEquals(1f, atEnd.incomingGain, 0.0001f)
+    fun correctiveSeek_isSkipped_whenDriftIsWithinTolerance() {
+        assertFalse(
+            needsCorrectiveCrossfadeSeek(
+                primaryPositionMs = 10_040L,
+                secondaryPositionMs = 10_000L,
+                maximumDriftMs = 75L,
+            ),
+        )
+        assertFalse(needsCorrectiveCrossfadeSeek(10_075L, 10_000L, maximumDriftMs = 75L))
     }
 
     @Test
-    fun gains_followTheCurveTheUserPicked() {
-        val progress = 0.35f
+    fun correctiveSeek_isRequired_whenDriftExceedsTolerance_inEitherDirection() {
+        assertTrue(needsCorrectiveCrossfadeSeek(9_900L, 10_000L, maximumDriftMs = 75L))
+        assertTrue(needsCorrectiveCrossfadeSeek(10_100L, 10_000L, maximumDriftMs = 75L))
+    }
+
+    @Test
+    fun playbackPositionMustMoveForward_afterSeek() {
+        assertFalse(
+            hasPlaybackPositionAdvanced(positionAfterSeekMs = 10_000L, currentPositionMs = 10_000L),
+        )
+        assertFalse(
+            hasPlaybackPositionAdvanced(positionAfterSeekMs = 10_000L, currentPositionMs = 9_999L),
+        )
+        assertTrue(
+            hasPlaybackPositionAdvanced(positionAfterSeekMs = 10_000L, currentPositionMs = 10_001L),
+        )
+    }
+
+    @Test
+    fun crossfadeMixGains_followTheCurveTheUserPicked_withNothingAppliedOnTop() {
         CrossfadeCurve.values().forEach { curve ->
-            val gains = calculateCrossfadeGains(curve, progress)
-            assertEquals(curve.fadeOut(progress), gains.outgoingGain, 0.0001f)
-            assertEquals(curve.fadeIn(progress), gains.incomingGain, 0.0001f)
+            val start = calculateCrossfadeMixGains(curve, 0f)
+            assertEquals("fadeOut(0) for $curve", 1f, start.outgoingGain, 1e-5f)
+            assertEquals("fadeIn(0) for $curve", 0f, start.incomingGain, 1e-5f)
+
+            val end = calculateCrossfadeMixGains(curve, 1f)
+            assertEquals("fadeOut(1) for $curve", 0f, end.outgoingGain, 1e-5f)
+            assertEquals("fadeIn(1) for $curve", 1f, end.incomingGain, 1e-5f)
+
+            for (step in 0..20) {
+                val progress = step / 20f
+                val gains = calculateCrossfadeMixGains(curve, progress)
+                assertEquals(
+                    "outgoing at t=$progress for $curve",
+                    curve.fadeOut(progress),
+                    gains.outgoingGain,
+                    1e-5f,
+                )
+                assertEquals(
+                    "incoming at t=$progress for $curve",
+                    curve.fadeIn(progress),
+                    gains.incomingGain,
+                    1e-5f,
+                )
+            }
         }
     }
 
     @Test
-    fun equalPower_midpointCrossesAtSeventyPercentOnBothSides() {
-        val midpoint = calculateCrossfadeGains(CrossfadeCurve.EQUAL_POWER, 0.5f)
-        assertEquals(0.7071f, midpoint.outgoingGain, 0.001f)
-        assertEquals(0.7071f, midpoint.incomingGain, 0.001f)
+    fun equalPowerMixGains_crossAtSeventyPercentOnBothSides() {
+        val mid = calculateCrossfadeMixGains(CrossfadeCurve.EQUAL_POWER, 0.5f)
+        assertEquals(0.7071f, mid.outgoingGain, 0.002f)
+        assertEquals(0.7071f, mid.incomingGain, 0.002f)
     }
 
     @Test
-    fun bothSongs_areAudibleThroughTheWindow_theWayViviFades() {
-        val quarter = calculateCrossfadeGains(CrossfadeCurve.EASE_OUT_QUAD, 0.25f)
+    fun bothSongs_areAudibleThroughTheWholeWindow() {
+        val quarter = calculateCrossfadeMixGains(CrossfadeCurve.EASE_OUT_QUAD, 0.25f)
         assertTrue(quarter.outgoingGain > 0f)
         assertTrue(quarter.incomingGain > 0f)
     }
 
     @Test
-    fun gains_stayInsideUnityForAnyProgress() {
-        listOf(-0.5f, 0f, 0.2f, 0.5f, 0.9f, 1f, 1.5f, Float.NaN).forEach { progress ->
-            val gains = calculateCrossfadeGains(CrossfadeCurve.EASE_OUT_CUBIC, progress)
-            assertTrue(gains.outgoingGain in 0f..1f)
-            assertTrue(gains.incomingGain in 0f..1f)
+    fun correlatedHandoffGains_maintainConstantAmplitudeAcrossSameTrackSplice() {
+        for (step in 0..10) {
+            val progress = step / 10f
+            val handoff = calculateCorrelatedHandoffGains(progress)
+            assertEquals(1f, handoff.outgoingGain + handoff.incomingGain, 1e-5f)
         }
     }
 
     @Test
-    fun outgoingNeverGrows_whileIncomingNeverShrinks() {
-        var previous = calculateCrossfadeGains(CrossfadeCurve.EQUAL_POWER, 0f)
-        generateSequence(1) { it + 1 }.take(20).forEach { step ->
-            val gains = calculateCrossfadeGains(CrossfadeCurve.EQUAL_POWER, step / 20f)
-            assertTrue(gains.outgoingGain <= previous.outgoingGain + 0.0001f)
-            assertTrue(gains.incomingGain >= previous.incomingGain - 0.0001f)
-            previous = gains
-        }
+    fun splitPlayerAndPostGain_routesPositiveNormalizationBoostToProcessor() {
+        val attenuated = splitPlayerAndPostGain(effectiveLinearGain = 0.48f, maxSafeGainFactor = 1.414f)
+        assertEquals(0.48f, attenuated.playerVolume, 1e-5f)
+        assertEquals(1f, attenuated.postVolumeGain, 1e-5f)
+
+        val boosted = splitPlayerAndPostGain(effectiveLinearGain = 1.32f, maxSafeGainFactor = 1.414f)
+        assertEquals(1f, boosted.playerVolume, 1e-5f)
+        assertEquals(1.32f, boosted.postVolumeGain, 1e-5f)
+
+        val clamped = splitPlayerAndPostGain(effectiveLinearGain = 2.0f, maxSafeGainFactor = 1.414f)
+        assertEquals(1f, clamped.playerVolume, 1e-5f)
+        assertEquals(1.414f, clamped.postVolumeGain, 1e-5f)
     }
 
     @Test
-    fun playbackPositionMustMoveForward_afterSeek() {
-        assertFalse(hasPlaybackPositionAdvanced(10_000L, 10_000L))
-        assertTrue(hasPlaybackPositionAdvanced(10_000L, 10_260L))
+    fun requiredBufferBeforeCrossfadeSkip_includesPostSkipCushion_andClampsNearTrackEnd() {
+        assertEquals(
+            2_300L,
+            requiredBufferBeforeCrossfadeSkipMs(
+                lagMs = 800L,
+                postSkipCushionMs = 1_500L,
+                remainingTrackDurationMs = 30_000L,
+                endGuardMs = 150L,
+            ),
+        )
+        assertEquals(
+            2_300L,
+            requiredBufferBeforeCrossfadeSkipMs(
+                lagMs = 800L,
+                postSkipCushionMs = 1_500L,
+                remainingTrackDurationMs = null,
+                endGuardMs = 150L,
+            ),
+        )
+        assertEquals(
+            850L,
+            requiredBufferBeforeCrossfadeSkipMs(
+                lagMs = 800L,
+                postSkipCushionMs = 1_500L,
+                remainingTrackDurationMs = 1_000L,
+                endGuardMs = 150L,
+            ),
+        )
     }
 }

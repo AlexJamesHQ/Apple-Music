@@ -17,6 +17,7 @@ import androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
 import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -76,8 +78,19 @@ class PlayerConnection(
     private val scope: CoroutineScope,
 ) : Player.Listener {
     val service = binder.service
-    val player = service.player
-    val localPlayer = service.localPlayer
+
+    /**
+     * The player is looked up on every use instead of being captured once: a crossfade can leave
+     * the service on a different player, and every screen that reads through this connection has
+     * to see the one that is actually playing.
+     */
+    val player: Player
+        get() = service.player
+    val localPlayer: ExoPlayer
+        get() = service.localPlayer
+
+    /** The player this connection is currently a listener of. */
+    private var attachedPlayer: Player? = null
 
     /** Which auto-play filter the queue chips have selected. */
     val currentQueueFilter: StateFlow<QueueFilter> = service.currentQueueFilter
@@ -244,7 +257,10 @@ class PlayerConnection(
     private var metadataExtractionJob: Job? = null
 
     init {
-        player.addListener(this)
+        attachToPlayer(player)
+        scope.launch {
+            service.playerSwapTick.collect { attachToPlayer(service.player) }
+        }
 
         _rawPlaybackState.value = player.playbackState
         _rawIsPlaying.value = player.isPlaying
@@ -568,6 +584,29 @@ class PlayerConnection(
         } else {
             canSkipPrevious.value = false
             canSkipNext.value = false
+        }
+    }
+
+    /**
+     * Follows the service across a crossfade: the old player stops being listened to, the new one
+     * starts, and the state flows are refreshed from it so the UI does not keep showing the song
+     * that just faded out.
+     */
+    private fun attachToPlayer(target: Player) {
+        if (attachedPlayer === target) return
+        attachedPlayer?.let { previous -> runCatching { previous.removeListener(this) } }
+        attachedPlayer = target
+        target.addListener(this)
+        runCatching {
+            _rawPlaybackState.value = target.playbackState
+            _rawIsPlaying.value = target.isPlaying
+            _playbackSuppressionReason.value = target.playbackSuppressionReason
+            playbackParameters.value = target.playbackParameters
+            queueWindows.value = target.getQueueWindows()
+            currentWindowIndex.value = target.getCurrentQueueIndex()
+            currentMediaItemIndex.value = target.currentMediaItemIndex
+            shuffleModeEnabled.value = target.shuffleModeEnabled
+            repeatMode.value = target.repeatMode
         }
     }
 
