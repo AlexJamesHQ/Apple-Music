@@ -3557,8 +3557,8 @@ class MusicService :
             crossfadeProgress = 0f
             crossfadeIncomingBaseVolume = 1f
             crossfadePlaybackRequested = false
-            beginHistorySession(player.currentMediaItem?.mediaId, forceNew = true)
-            currentMediaMetadata.value = player.currentMediaItem?.mediaMetadata ?: currentMediaMetadata.value
+            player.currentMediaItem?.mediaId?.let { mediaId -> beginHistorySession(mediaId, forceNew = true) }
+            player.currentMediaItem?.mediaMetadata?.let { metadata -> currentMediaMetadata.value = metadata }
             normalizeFactor.value =
                 resolveAudioNormalizationFactor(
                     mediaId = target.mediaId,
@@ -4083,7 +4083,7 @@ class MusicService :
         runCatching { sleepTimer.rebind(player) }
         runCatching { (mediaSession as MediaSession).player = player }
         if (::widgetUpdater.isInitialized) widgetUpdater.updatePlayer(player)
-        runCatching { player.pauseAtEndOfMediaItems = false }
+        runCatching { candidate.pauseAtEndOfMediaItems = false }
         runCatching { ensureAudioEffects(candidate.audioSessionId) }
         playerSwapTick.value = playerSwapTick.value + 1
 
