@@ -1116,6 +1116,17 @@ fun BottomSheetPlayer(
         }
     }
 
+    // Last resort: a player that is open with no song to draw is a black screen, because the
+    // page underneath is deliberately not drawn while the sheet is up. Fold it away rather
+    // than leave it there.
+    LaunchedEffect(mediaMetadata?.id, state.isExpanded) {
+        if (!state.isExpanded || mediaMetadata != null) return@LaunchedEffect
+        delay(1_500L)
+        if (!state.isExpanded || mediaMetadata != null) return@LaunchedEffect
+        timber.log.Timber.tag("PlayerUi").w("the player is open with no song to draw; folding it away")
+        state.collapseSoft()
+    }
+
     // The lyrics page is a full-bleed surface: at rest it covers the player completely. If it
     // is up for a song that has no lyrics, it covers the player with nothing, which reads as a
     // black screen. Close it in that case instead of leaving the listener staring at nothing.

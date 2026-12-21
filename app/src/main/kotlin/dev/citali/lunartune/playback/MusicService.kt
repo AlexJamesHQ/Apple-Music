@@ -577,6 +577,32 @@ class MusicService :
     private val historyRecordingJobs = ConcurrentHashMap<Long, kotlinx.coroutines.Deferred<ImmediateHistoryResult>>()
 
     val currentMediaMetadata = MutableStateFlow<dev.citali.lunartune.models.MediaMetadata?>(null)
+
+    /**
+     * Publishes the song every screen draws from.
+     *
+     * It may only go empty when the queue really is empty. A player reports "no metadata" for a
+     * moment while it is being rebuilt or handed over - the cast wrapper does exactly that - and
+     * taking that answer at face value blanks the whole interface while the music plays on.
+     */
+    private fun publishCurrentMediaMetadata(preferred: dev.citali.lunartune.models.MediaMetadata? = null) {
+        val next =
+            preferred
+                ?: player.currentMediaItem?.metadata
+                ?: player.currentMetadata
+        if (next != null) {
+            currentMediaMetadata.value = next
+            return
+        }
+        if (player.mediaItemCount == 0 && player.currentMediaItem == null && !isCrossfading) {
+            currentMediaMetadata.value = null
+            return
+        }
+        Timber.tag(TAG).w(
+            "MusicService: kept the published song; the player reported none while %d items remain",
+            player.mediaItemCount,
+        )
+    }
     val queueRestoreCompleted = MutableStateFlow(false)
     val infiniteQueueLoading = MutableStateFlow(false)
     val currentQueueFilter = MutableStateFlow(QueueFilter.ALL)
@@ -2434,7 +2460,7 @@ class MusicService :
             )
             player.prepare()
             player.playWhenReady = false
-            currentMediaMetadata.value = player.currentMetadata
+            publishCurrentMediaMetadata()
             updateNotification()
 
             if (items.size > initialChunk.size) {
@@ -8000,7 +8026,7 @@ class MusicService :
         }
 
         val timelineEmpty = player.currentTimeline.isEmpty || player.mediaItemCount == 0 || player.currentMediaItem == null
-        currentMediaMetadata.value = if (timelineEmpty) null else (mediaItem?.metadata ?: player.currentMetadata)
+        publishCurrentMediaMetadata(preferred = mediaItem?.metadata)
 
         widgetUpdater.update()
 
@@ -8466,7 +8492,7 @@ class MusicService :
             updateAudiblePlaybackRecovery()
         }
         if (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED)) {
-            currentMediaMetadata.value = player.currentMetadata
+            publishCurrentMediaMetadata()
         }
         if (events.containsAny(
                 Player.EVENT_PLAYBACK_STATE_CHANGED,
@@ -8541,7 +8567,7 @@ class MusicService :
         }
 
         if (events.containsAny(EVENT_TIMELINE_CHANGED, EVENT_POSITION_DISCONTINUITY)) {
-            currentMediaMetadata.value = player.currentMetadata
+            publishCurrentMediaMetadata()
             requestDiscordSync(
                 reason = "timeline_or_position_discontinuity",
                 force = true,
@@ -8599,7 +8625,7 @@ class MusicService :
             )
         ) {
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-                currentMediaMetadata.value = player.currentMetadata
+                publishCurrentMediaMetadata()
             }
             // A stopping service does not start playing something new: if it does, the stop
             // never happened and the presence gate must come off before this sync runs.
@@ -10194,7 +10220,7 @@ class MusicService :
         clearDiscordServiceStoppingIfRevived("bind")
         val result = super.onBind(intent) ?: binder
         if (player.mediaItemCount > 0 && player.currentMediaItem != null) {
-            currentMediaMetadata.value = player.currentMetadata
+            publishCurrentMediaMetadata()
             scope.launch {
                 delay(50)
                 updateNotification()

@@ -261,6 +261,19 @@ class PlayerConnection(
         scope.launch {
             service.playerSwapTick.collect { attachToPlayer(service.player) }
         }
+        // The published song is what the whole interface draws from, so an empty one is a blank
+        // screen. If it ever empties while a player still holds a song, put it straight back
+        // instead of waiting for the next swap to notice.
+        scope.launch {
+            service.currentMediaMetadata.collect { published ->
+                if (published != null) return@collect
+                val fallback = player.currentMediaItem?.metadata ?: player.currentMetadata ?: return@collect
+                timber.log.Timber
+                    .tag("PlayerUi")
+                    .w("the published song went empty while one is playing; put it back from the player")
+                service.currentMediaMetadata.value = fallback
+            }
+        }
 
         _rawPlaybackState.value = player.playbackState
         _rawIsPlaying.value = player.isPlaying
