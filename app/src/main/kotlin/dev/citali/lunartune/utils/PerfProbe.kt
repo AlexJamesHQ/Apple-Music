@@ -17,8 +17,8 @@ import timber.log.Timber
  * be heavy on a song change measures itself and only speaks up when it actually cost a frame.
  */
 object PerfProbe {
-    private const val TAG = "Performance"
-    private const val DEFAULT_THRESHOLD_MS = 24L
+    const val TAG = "Performance"
+    const val DEFAULT_THRESHOLD_MS = 24L
 
     inline fun <T> measure(
         label: String,
