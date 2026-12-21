@@ -607,6 +607,15 @@ class PlayerConnection(
             currentMediaItemIndex.value = target.currentMediaItemIndex
             shuffleModeEnabled.value = target.shuffleModeEnabled
             repeatMode.value = target.repeatMode
+            // A player swap must not leave the service's published song empty: everything that
+            // draws the player reads this one value, and an empty one blanks the whole screen
+            // while the music it belongs to keeps playing.
+            if (target.mediaItemCount > 0 && service.currentMediaMetadata.value == null) {
+                service.currentMediaMetadata.value = target.currentMetadata
+                timber.log.Timber
+                    .tag("PlayerUi")
+                    .w("the published song was empty after a player swap; restored it from the player")
+            }
         }
     }
 

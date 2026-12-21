@@ -1451,6 +1451,29 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
+                    // An expanded player with no song behind it is exactly the black screen
+                    // that has no content in it: the page beneath the sheet is deliberately
+                    // not drawn while the sheet is open, and the navigation bar is painted on
+                    // top of it, so an empty sheet looks like the whole app went black.
+                    // When that state lasts, fold the sheet away instead of leaving it there.
+                    val sheetSongFlow =
+                        remember(playerConnection) {
+                            playerConnection?.mediaMetadata
+                                ?: kotlinx.coroutines.flow.MutableStateFlow<dev.citali.lunartune.models.MediaMetadata?>(null)
+                        }
+                    val sheetSong by sheetSongFlow.collectAsState()
+                    LaunchedEffect(playerBottomSheetState.isExpanded, sheetSong?.id, playerConnection) {
+                        if (!playerBottomSheetState.isExpanded || sheetSong != null) return@LaunchedEffect
+                        delay(1_500L)
+                        if (!playerBottomSheetState.isExpanded || sheetSong != null) return@LaunchedEffect
+                        android.util.Log.w(
+                            "PlayerUi",
+                            "the player is open with no song to draw (bound=${'$'}isMusicServiceBound); " +
+                                "collapsing it so the page underneath is usable",
+                        )
+                        playerBottomSheetState.collapseSoft()
+                    }
+
                     var homeOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
                     val showHomeOverflowFab = false
 

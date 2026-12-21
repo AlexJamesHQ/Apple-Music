@@ -1116,6 +1116,23 @@ fun BottomSheetPlayer(
         }
     }
 
+    // The lyrics page is a full-bleed surface: at rest it covers the player completely. If it
+    // is up for a song that has no lyrics, it covers the player with nothing, which reads as a
+    // black screen. Close it in that case instead of leaving the listener staring at nothing.
+    LaunchedEffect(isLyricsScreenVisible, mediaMetadata?.id) {
+        if (!isLyricsScreenVisible) return@LaunchedEffect
+        delay(4_000L)
+        if (!isLyricsScreenVisible) return@LaunchedEffect
+        val lyrics = runCatching { playerConnection.currentLyrics.first() }.getOrNull()
+        if (lyrics == null) {
+            timber.log.Timber.tag("PlayerUi").w(
+                "the lyrics page has nothing to draw for %s; closing it so the player is visible",
+                mediaMetadata?.id,
+            )
+            isLyricsScreenVisible = false
+        }
+    }
+
     // The inline-queue style owns the queue in portrait: no stock queue sheet,
     // whether the request came from a button, a swipe or the lyrics page.
     val useInlineQueue =
