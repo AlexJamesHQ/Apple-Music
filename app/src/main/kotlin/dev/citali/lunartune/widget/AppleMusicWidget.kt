@@ -72,11 +72,11 @@ class AppleMusicWidget : GlanceAppWidget() {
     }
 }
 
-private val CardColor = ColorProvider(Color(0xFF000000))
-private val PrimaryTextColor = ColorProvider(Color(0xFFFFFFFF))
-private val SecondaryTextColor = ColorProvider(Color(0xFFB3B3B3))
-private val ProgressTrackColor = ColorProvider(Color(0x33FFFFFF))
-private val IdleBarColor = ColorProvider(Color(0x4DFFFFFF))
+private val PureBlackCard = ColorProvider(Color(0xFF000000))
+private val WhiteText = ColorProvider(Color(0xFFFFFFFF))
+private val GreyText = ColorProvider(Color(0xFFB3B3B3))
+private val SoftWhite = ColorProvider(Color(0x24FFFFFF))
+private val TrackWhite = ColorProvider(Color(0x33FFFFFF))
 
 /** Live wave frames: five bars, each a height in dp, separated by commas. */
 private fun Preferences.waveLevels(): List<Int> {
@@ -95,7 +95,9 @@ private fun AppleMusicWidgetContent(context: Context) {
     val outputDevice = prefs[MusicWidgetKeys.OUTPUT_DEVICE]
     val positionMs = prefs[MusicWidgetKeys.POSITION_MS] ?: 0L
     val durationMs = prefs[MusicWidgetKeys.DURATION_MS] ?: 0L
-    val palette = remember { blackWidgetPalette() }
+    // The card takes its tint from the song's own artwork, the way the other widgets do, but
+    // it is held down near black so the layout stays the white-on-black iOS card.
+    val palette = appleMusicPalette(state.dominantColor)
 
     val size = LocalSize.current
     val compact = size.height < 110.dp
@@ -105,7 +107,7 @@ private fun AppleMusicWidgetContent(context: Context) {
         modifier =
             GlanceModifier
                 .fillMaxSize()
-                .background(CardColor)
+                .background(palette.surface)
                 .cornerRadius(28.dp)
                 .padding(14.dp)
                 .clickable(openAppleMusicAction(context)),
@@ -132,7 +134,7 @@ private fun AppleMusicWidgetContent(context: Context) {
                         text = state.title,
                         style =
                             TextStyle(
-                                color = PrimaryTextColor,
+                                color = palette.onSurface,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
@@ -141,14 +143,14 @@ private fun AppleMusicWidgetContent(context: Context) {
                     Spacer(GlanceModifier.height(2.dp))
                     Text(
                         text = state.artist,
-                        style = TextStyle(color = SecondaryTextColor, fontSize = 13.sp),
+                        style = TextStyle(color = palette.onSurfaceVariant, fontSize = 13.sp),
                         maxLines = 1,
                     )
                 }
 
                 if (!compact || state.isAvailable) {
                     Spacer(GlanceModifier.width(8.dp))
-                    WaveBars(levels = wave, isPlaying = state.isPlaying)
+                    WaveBars(levels = wave, isPlaying = state.isPlaying, palette = palette)
                 }
 
                 if (!outputDevice.isNullOrBlank()) {
@@ -156,7 +158,7 @@ private fun AppleMusicWidgetContent(context: Context) {
                     Image(
                         provider = ImageProvider(widgetOutputDeviceIcon(outputDevice)),
                         contentDescription = widgetOutputDeviceLabel(context, outputDevice),
-                        colorFilter = androidx.glance.ColorFilter.tint(SecondaryTextColor),
+                        colorFilter = androidx.glance.ColorFilter.tint(palette.onSurfaceVariant),
                         modifier = GlanceModifier.size(16.dp),
                     )
                 }
@@ -166,8 +168,8 @@ private fun AppleMusicWidgetContent(context: Context) {
                 Spacer(GlanceModifier.height(10.dp))
                 LinearProgressIndicator(
                     progress = state.playbackPosition,
-                    color = PrimaryTextColor,
-                    backgroundColor = ProgressTrackColor,
+                    color = palette.progress,
+                    backgroundColor = palette.progressTrack,
                     modifier =
                         GlanceModifier
                             .fillMaxWidth()
@@ -182,12 +184,12 @@ private fun AppleMusicWidgetContent(context: Context) {
                 ) {
                     Text(
                         text = widgetTimeLabel(positionMs),
-                        style = TextStyle(color = SecondaryTextColor, fontSize = 11.sp),
+                        style = TextStyle(color = palette.onSurfaceVariant, fontSize = 11.sp),
                         modifier = GlanceModifier.defaultWeight(),
                     )
                     Text(
                         text = widgetRemainingTimeLabel(positionMs, durationMs),
-                        style = TextStyle(color = SecondaryTextColor, fontSize = 11.sp),
+                        style = TextStyle(color = palette.onSurfaceVariant, fontSize = 11.sp),
                     )
                 }
                 Spacer(GlanceModifier.height(8.dp))
@@ -201,8 +203,8 @@ private fun AppleMusicWidgetContent(context: Context) {
                         action = skipPreviousAction(),
                         icon = R.drawable.skip_previous,
                         contentDescription = context.getString(R.string.widget_previous),
-                        backgroundColor = CardColor,
-                        contentColor = PrimaryTextColor,
+                        backgroundColor = palette.primaryContainer,
+                        contentColor = palette.onSurface,
                         cornerRadius = 20.dp,
                         iconSize = 22.dp,
                     )
@@ -215,8 +217,8 @@ private fun AppleMusicWidgetContent(context: Context) {
                             context.getString(
                                 if (state.isPlaying) R.string.widget_pause else R.string.play,
                             ),
-                        backgroundColor = CardColor,
-                        contentColor = PrimaryTextColor,
+                        backgroundColor = palette.primaryContainer,
+                        contentColor = palette.onSurface,
                         cornerRadius = 22.dp,
                         iconSize = 26.dp,
                     )
@@ -226,8 +228,8 @@ private fun AppleMusicWidgetContent(context: Context) {
                         action = skipNextAction(),
                         icon = R.drawable.skip_next,
                         contentDescription = context.getString(R.string.next),
-                        backgroundColor = CardColor,
-                        contentColor = PrimaryTextColor,
+                        backgroundColor = palette.primaryContainer,
+                        contentColor = palette.onSurface,
                         cornerRadius = 20.dp,
                         iconSize = 22.dp,
                     )
@@ -241,6 +243,7 @@ private fun AppleMusicWidgetContent(context: Context) {
 private fun WaveBars(
     levels: List<Int>,
     isPlaying: Boolean,
+    palette: WidgetPalette,
 ) {
     Row(
         modifier = GlanceModifier.height(16.dp),
@@ -254,7 +257,7 @@ private fun WaveBars(
                         .width(3.dp)
                         .height((if (isPlaying) level else 4).dp)
                         .cornerRadius(2.dp)
-                        .background(if (isPlaying) PrimaryTextColor else IdleBarColor),
+                        .background(if (isPlaying) palette.progress else palette.progressTrack),
             )
         }
     }
@@ -316,19 +319,63 @@ internal fun widgetRemainingTimeLabel(
     return "-" + widgetTimeLabel(remaining)
 }
 
-private fun blackWidgetPalette(): WidgetPalette =
+/**
+ * The card's colours, driven by the song.
+ *
+ * The tint is taken from the artwork's dominant colour - the same colour the other widgets
+ * already follow - but it is mixed most of the way into black, so the card keeps the dark iOS
+ * look and the white text keeps its contrast. A song with no colour (nothing playing, or art not
+ * fetched yet) leaves the card plain black rather than guessing one.
+ */
+@Composable
+private fun appleMusicPalette(dominantColor: Int?): WidgetPalette {
+    if (dominantColor == null) return plainBlackPalette()
+    return remember(dominantColor) {
+        val card = iosCardSurface(Color(dominantColor))
+        WidgetPalette(
+            surface = ColorProvider(card),
+            onSurface = WhiteText,
+            onSurfaceVariant = GreyText,
+            primaryContainer = SoftWhite,
+            onPrimaryContainer = WhiteText,
+            secondaryContainer = SoftWhite,
+            onSecondaryContainer = WhiteText,
+            progress = WhiteText,
+            progressTrack = TrackWhite,
+            artworkFallback = SoftWhite,
+        )
+    }
+}
+
+/** The artwork colour, darkened until the card is comfortably dark behind white text. */
+private fun iosCardSurface(dominant: Color): Color {
+    var card = dominant.blendWith(Color.Black, 0.62f)
+    var steps = 0
+    while (card.luminance() > IOS_CARD_MAX_LUMINANCE && steps < 8) {
+        card = card.blendWith(Color.Black, 0.2f)
+        steps += 1
+    }
+    return card
+}
+
+private fun Color.luminance(): Float = red * 0.299f + green * 0.587f + blue * 0.114f
+
+private fun plainBlackPalette(): WidgetPalette =
     WidgetPalette(
-        surface = CardColor,
-        onSurface = PrimaryTextColor,
-        onSurfaceVariant = SecondaryTextColor,
-        primaryContainer = CardColor,
-        onPrimaryContainer = PrimaryTextColor,
-        secondaryContainer = CardColor,
-        onSecondaryContainer = PrimaryTextColor,
-        progress = PrimaryTextColor,
-        progressTrack = ProgressTrackColor,
+        surface = PureBlackCard,
+        onSurface = WhiteText,
+        onSurfaceVariant = GreyText,
+        primaryContainer = SoftWhite,
+        onPrimaryContainer = WhiteText,
+        secondaryContainer = SoftWhite,
+        onSecondaryContainer = WhiteText,
+        progress = WhiteText,
+        progressTrack = TrackWhite,
         artworkFallback = ColorProvider(Color(0xFF1C1C1E)),
     )
+
+/** Above this the tint reads as a bright card instead of a dark one. */
+private const val IOS_CARD_MAX_LUMINANCE = 0.30f
 
 internal const val OUTPUT_DEVICE_BLUETOOTH = "bluetooth"
 internal const val OUTPUT_DEVICE_HEADPHONES = "headphones"
