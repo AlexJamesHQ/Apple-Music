@@ -11,11 +11,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import dev.citali.lunartune.canvas.AppleMusicCanvas
+import dev.citali.lunartune.playback.CrossfadeClock
 import dev.citali.lunartune.canvas.models.CanvasArtwork
 import dev.citali.lunartune.canvas.models.matchesSongIdentity
 import timber.log.Timber
 
 private const val CANVAS_FETCH_DEFER_MS = 900L
+private const val CROSSFADE_WAIT_STEP_MS = 250L
+private const val CROSSFADE_WAIT_LIMIT_MS = 20_000L
 
 internal suspend fun resolveCanvasArtworkForPlayback(
     mediaId: String,
@@ -51,6 +54,19 @@ internal suspend fun resolveCanvasArtworkForPlayback(
         // Canvas is decoration, and a song change is the one moment where the frame budget is
         // already spent on the transition, the lyrics fan-out and the queue page. Letting the
         // fetch land a moment later costs nothing visible and keeps the motion loop clean.
+        // While a crossfade is running there is no point in the fixed wait at all: the fade owns
+        // the frame budget until it ends, so the lookup starts after it, not during it.
+        var waitedForFade = 0L
+        while (CrossfadeClock.isActive() && waitedForFade < CROSSFADE_WAIT_LIMIT_MS) {
+            delay(CROSSFADE_WAIT_STEP_MS)
+            waitedForFade += CROSSFADE_WAIT_STEP_MS
+        }
+        if (waitedForFade > 0L) {
+            Timber.tag(CanvasArtworkLogTag).d(
+                "waited %dms for the fade to finish before the canvas lookup",
+                waitedForFade,
+            )
+        }
         delay(CANVAS_FETCH_DEFER_MS)
         val fetched =
             fetchCanvasArtworkForPlayback(

@@ -417,6 +417,8 @@ class MusicService :
     private var nextStreamPreloadJob: Job? = null
     private val playbackUrlCache = ConcurrentHashMap<String, AuthScopedCacheValue>()
     private var nextMediaItemPrefetchJob: Job? = null
+    private var queuePersistJob: Job? = null
+    private var lastQueuePersistFingerprint: Int? = null
     private val prefetchingMediaIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     // Buffering-stall watchdog state.
     @Volatile private var bufferingSinceMs = 0L
@@ -661,6 +663,7 @@ class MusicService :
         get() = _isCrossfading.value
         set(value) {
             _isCrossfading.value = value
+            CrossfadeClock.setActive(value)
         }
 
     private var crossfadeHandoffInProgress: Boolean
@@ -7991,7 +7994,9 @@ class MusicService :
         val currentIndex = player.currentMediaItemIndex
         val queue = player.mediaItems.map { it.metadata }
         if (queue.any { it != null }) {
-            lyricsPreloadManager?.onSongChanged(currentIndex, queue)
+            afterTransitionSettles("the lyrics preload") {
+                lyricsPreloadManager?.onSongChanged(currentIndex, queue)
+            }
         }
 
         val joined = togetherSessionState.value as? dev.citali.lunartune.together.TogetherSessionState.Joined
@@ -8089,7 +8094,7 @@ class MusicService :
         scope.launch {
             val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
             if (shouldSave) {
-                saveQueueToDisk()
+                requestQueuePersist("a media item transition")
             }
         }
         ensurePresenceManager()
@@ -8097,7 +8102,9 @@ class MusicService :
             scheduleCrossfade()
         }
         if (player.playbackState == Player.STATE_READY) {
-            prefetchNextMediaItemStream()
+            afterTransitionSettles("the next stream prefetch") {
+                prefetchNextMediaItemStream()
+            }
         } else {
             nextMediaItemPrefetchJob?.cancel()
             nextMediaItemPrefetchJob = null
@@ -8108,6 +8115,35 @@ class MusicService :
      * Resolve the next queue item's YouTube stream URL in the background so skip/next
      * can hit [playbackUrlCache] instead of waiting on Innertube.
      */
+    /**
+     * Runs work that a song change makes necessary, but not while a fade is being drawn.
+     *
+     * The log's worst frame windows all land on a transition: lyrics fan-out, the next stream
+     * prefetch, the queue snapshot and the artwork all fire at once, next to two live players.
+     * None of it is audible, so it waits for the fade to finish and then settles briefly.
+     */
+    private fun afterTransitionSettles(
+        reason: String,
+        block: suspend () -> Unit,
+    ) {
+        scope.launch(SilentHandler) {
+            var waited = 0L
+            while (isCrossfading && waited < CROSSFADE_SETTLE_TIMEOUT_MS) {
+                delay(TRANSITION_SETTLE_POLL_MS)
+                waited += TRANSITION_SETTLE_POLL_MS
+            }
+            if (waited > 0L) {
+                Timber.tag(TAG).d("Transitions: held %s for %dms until the fade finished", reason, waited)
+            }
+            delay(TRANSITION_SETTLE_MS)
+            runCatching { block() }
+                .onFailure { error ->
+                    if (error is CancellationException) throw error
+                    Timber.tag(TAG).w(error, "Transitions: %s failed after the fade", reason)
+                }
+        }
+    }
+
     private fun prefetchNextMediaItemStream() {
         if (player.mediaItemCount == 0 || player.currentTimeline.isEmpty) return
         val nextIndex = player.nextMediaItemIndex
@@ -8694,7 +8730,7 @@ class MusicService :
         if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && player.mediaItemCount > 0) {
             scope.launch(SilentHandler) {
                 if (withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }) {
-                    saveQueueToDisk()
+                    requestQueuePersist("play state changed")
                 }
             }
         }
@@ -10100,6 +10136,39 @@ class MusicService :
         )
     }
 
+    /**
+     * Queue persistence, coalesced.
+     *
+     * A transition used to write two JSON files holding the entire queue, and a crossfade is a
+     * transition plus a hand-over, so a single song change could write the queue three times.
+     * Those writes are the biggest allocation in the moment the fade is being drawn, which is
+     * where the log's garbage collection spikes come from.
+     */
+    private fun requestQueuePersist(reason: String) {
+        queuePersistJob?.cancel()
+        queuePersistJob =
+            scope.launch(SilentHandler) {
+                delay(QUEUE_PERSIST_DEBOUNCE_MS)
+                val fingerprint = queuePersistFingerprint()
+                if (fingerprint == lastQueuePersistFingerprint) return@launch
+                lastQueuePersistFingerprint = fingerprint
+                saveQueueToDisk()
+                lastQueuePersistFingerprint = queuePersistFingerprint()
+                Timber.tag(TAG).d("Queue persistence: wrote once for %s", reason)
+            }
+    }
+
+    private fun queuePersistFingerprint(): Int {
+        var result = player.mediaItemCount
+        result = result * 31 + player.currentMediaItemIndex
+        result = result * 31 + (player.currentPosition / 5_000L).toInt()
+        result = result * 31 + player.playWhenReady.hashCode()
+        result = result * 31 + player.repeatMode
+        result = result * 31 + player.shuffleModeEnabled.hashCode()
+        result = result * 31 + player.mediaItems.map { item -> item.mediaId }.hashCode()
+        return result
+    }
+
     private suspend fun saveQueueToDisk() {
         val saveGeneration = persistentSaveGeneration.get()
         val snapshot =
@@ -10423,6 +10492,10 @@ class MusicService :
         const val ONLINE_PLAYLIST = "online_playlist"
 
         private const val TAG = "MusicService"
+        private const val QUEUE_PERSIST_DEBOUNCE_MS = 700L
+        private const val TRANSITION_SETTLE_MS = 400L
+        private const val TRANSITION_SETTLE_POLL_MS = 100L
+        private const val CROSSFADE_SETTLE_TIMEOUT_MS = 15_000L
         private const val AUDIO_EFFECT_INITIALIZATION_MAX_ATTEMPTS = 4
         private const val AUDIO_EFFECT_INITIALIZATION_RETRY_DELAY_MS = 250L
         private const val INFINITE_QUEUE_MAX_BOOTSTRAP_PAGES = 3
