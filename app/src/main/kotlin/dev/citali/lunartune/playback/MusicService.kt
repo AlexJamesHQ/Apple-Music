@@ -276,6 +276,7 @@ import dev.citali.lunartune.ui.screens.settings.ListenBrainzManager
 import dev.citali.lunartune.utils.AuthScopedCacheValue
 import dev.citali.lunartune.utils.CoilBitmapLoader
 import dev.citali.lunartune.utils.NetworkConnectivityObserver
+import dev.citali.lunartune.utils.PerfProbe
 import dev.citali.lunartune.utils.StreamClientUtils
 import dev.citali.lunartune.utils.SyncUtils
 import dev.citali.lunartune.utils.YTPlayerUtils
@@ -8128,7 +8129,7 @@ class MusicService :
     ) {
         scope.launch(SilentHandler) {
             var waited = 0L
-            while (isCrossfading && waited < CROSSFADE_SETTLE_TIMEOUT_MS) {
+            while ((isCrossfading || CrossfadeClock.isActive()) && waited < CROSSFADE_SETTLE_TIMEOUT_MS) {
                 delay(TRANSITION_SETTLE_POLL_MS)
                 waited += TRANSITION_SETTLE_POLL_MS
             }
@@ -8136,6 +8137,9 @@ class MusicService :
                 Timber.tag(TAG).d("Transitions: held %s for %dms until the fade finished", reason, waited)
             }
             delay(TRANSITION_SETTLE_MS)
+            if (waited == 0L) {
+                Timber.tag(TAG).d("Transitions: %s ran after the transition settled", reason)
+            }
             runCatching { block() }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
@@ -10173,6 +10177,7 @@ class MusicService :
         val saveGeneration = persistentSaveGeneration.get()
         val snapshot =
             withContext(Dispatchers.Main.immediate) {
+                PerfProbe.measure("the queue snapshot") {
                 if (
                     saveGeneration != persistentSaveGeneration.get() ||
                     isRestoringPersistentState ||
@@ -10205,6 +10210,7 @@ class MusicService :
                     )
 
                 persistQueue to persistPlayerState
+                }
             } ?: return
 
         withContext(Dispatchers.IO) {

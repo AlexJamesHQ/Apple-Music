@@ -21,10 +21,24 @@ package dev.citali.lunartune.playback
 object CrossfadeClock {
     private const val MAX_ACTIVE_MS = 25_000L
 
+    /**
+     * The incoming player is promoted before the fade job has finished tearing the outgoing one
+     * down, so a song change can arrive with isCrossfading already false. Holding the gate open a
+     * little longer is what makes "after the fade" mean after the fade.
+     */
+    private const val HANDOVER_GRACE_MS = 600L
+
     @Volatile private var activeUntilMs = 0L
 
     fun setActive(active: Boolean) {
-        activeUntilMs = if (active) System.currentTimeMillis() + MAX_ACTIVE_MS else 0L
+        val now = System.currentTimeMillis()
+        activeUntilMs =
+            if (active) {
+                now + MAX_ACTIVE_MS
+            } else {
+                val remainingFadeMs = activeUntilMs - now
+                if (remainingFadeMs > 0L) minOf(now + HANDOVER_GRACE_MS, activeUntilMs) else 0L
+            }
     }
 
     fun isActive(): Boolean = activeUntilMs > System.currentTimeMillis()
