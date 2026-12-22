@@ -122,6 +122,20 @@ jobs:
           # sideloaded build from the one already on the phone.
           echo "NIGHTLY_BUILD_HASH=#${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
+      # A test build carries the .dev package so it installs beside the real app. The release
+      # package must never pick it up: this stops the build before an APK exists.
+      - name: Guard the release identity
+        if: github.ref_type == 'tag' || github.ref_name == 'main'
+        run: |
+          set -euo pipefail
+          appid=$(grep -oP 'applicationId = "\K[^"]+' app/build.gradle.kts | head -1)
+          label=$(grep -oP 'name="app_name"[^>]*>\K[^<]+' app/src/main/res/values/app_name.xml)
+          shortcuts=$(grep -c 'targetPackage="com.alexjames.applemusic"' app/src/main/res/xml-v25/shortcuts.xml || true)
+          echo "applicationId=$appid label=$label shortcuts=$shortcuts"
+          [ "$appid" = "com.alexjames.applemusic" ] || { echo "::error::release applicationId is '$appid', expected com.alexjames.applemusic"; exit 1; }
+          [ "$label" = "Apple Music" ] || { echo "::error::release label is '$label', expected Apple Music"; exit 1; }
+          [ "$shortcuts" = "3" ] || { echo "::error::shortcut targetPackage is $shortcuts/3, expected all three to be com.alexjames.applemusic"; exit 1; }
+
       # The APK is signed by Gradle itself: app/build.gradle.kts picks up
       # app/keystore/release.keystore plus STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
       - name: Restore signing keystore

@@ -299,6 +299,12 @@ object Updater {
         latestVersion: String,
         currentVersion: String,
     ): Boolean {
+        // A test build never asks to update: it carries a build hash, and the release on GitHub
+        // is not the app it was built for. The check itself stays - the Updates screen and the
+        // changelog keep working, and UPDATER_AVAILABLE is left alone.
+        // main carries the hash in NIGHTLY_BUILD_HASH; a build that has one was built by CI for
+        // this branch and is not the release the update check is comparing against.
+        if (BuildConfig.NIGHTLY_BUILD_HASH.isNotEmpty()) return false
         val latestSemVer = parseVersionOrNull(latestVersion)
         val currentSemVer = parseVersionOrNull(currentVersion)
         return if (latestSemVer != null && currentSemVer != null) {
