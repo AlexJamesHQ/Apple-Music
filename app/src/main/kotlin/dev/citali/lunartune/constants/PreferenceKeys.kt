@@ -875,6 +875,12 @@ val DataSyncIdKey = stringPreferencesKey("dataSyncId")
 val InnerTubeCookieKey = stringPreferencesKey("innerTubeCookie")
 val PoTokenKey = stringPreferencesKey("poToken")
 val AccountNameKey = stringPreferencesKey("accountName")
+
+/**
+ * The signed-in account's picture, kept so the avatar is there before - and without - a network.
+ * Coil already holds the bytes on disk; it only ever lacked the url to look them up by.
+ */
+val AccountAvatarUrlKey = stringPreferencesKey("accountAvatarUrl")
 val AccountEmailKey = stringPreferencesKey("accountEmail")
 val AccountChannelHandleKey = stringPreferencesKey("accountChannelHandle")
 val AccountRowIdentityEnabledKey = booleanPreferencesKey("accountRowIdentityEnabled")
