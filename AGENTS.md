@@ -22,11 +22,12 @@ playback, word-synced lyrics, offline downloads, playlist import and Last.fm/Lis
 
 | Thing | Value | Where |
 |---|---|---|
-| `versionCode` / `versionName` | **230** / **"2.3"** | `app/build.gradle.kts` |
+| `versionCode` / `versionName` | **255** / **"2.5"** | `app/build.gradle.kts` |
 | `applicationId` | `com.alexjames.applemusic` | `app/build.gradle.kts` |
 | Gradle `namespace` | the legacy upstream package id, kept unchanged on purpose (read it from the file) | `app/build.gradle.kts` |
 | Released APK filename | exactly `Apple-Music.apk` (no version in the name) | CI copies to `dist/Apple-Music.apk` |
-| Release tag | `Apple-Music-v2.3` — force-updated to the newest commit, only one release visible | GitHub releases |
+| Release tags | one tag per release, kept: `Apple-Music-v2.4`, `Apple-Music-v2.5`. Never move or re-point a tag | GitHub releases |
+| Release asset | `Apple-Music.apk` under the version's tag. Replacing it keeps every download link working; the versionCode stays put, so installs already on that version are not notified | GitHub releases |
 | Distribution | **GMS only** (the `foss` flavour still exists in Gradle but is not shipped) | `app/build.gradle.kts` |
 
 Changing any of the above is a product decision, not a cleanup. Confirm before touching.
@@ -146,15 +147,47 @@ CI: `.github/workflows/build.yml`, one matrix entry (`gms-mobile-universal`), ~1
 
 1. `./gradlew assembleGmsMobileUniversalRelease` (or a CI `workflow_dispatch` run) is green.
 2. Strings are in `strings.xml`, not hardcoded; the app still opens offline.
-3. No upstream project name in user-visible text; version still 2.3 / 230 unless the task says otherwise.
+3. No upstream project name in user-visible text; version still 2.5 / 255 unless the task says otherwise.
 4. If `docs/` changed, the page still has no external dependencies and its metadata still points
    at a real image.
 5. Commit message starts with `Apple-Music:` and the diff contains only the intended change.
 
 ## Branches
 
-- `main` — the only branch that moves. Everything ships from here.
-- `Apple-Music-v3.2-Backup` — frozen snapshot kept for reference; never commit to it.
+- `main` — the released line. A push here builds, and the guard step checks the release
+  identity before the APK is produced.
+- `dev` — the working line. **It currently sits on the same commit as `main`**, so it carries the
+  release identity as well.
+- No backup branches exist. The v2.4 and v2.5 release commits are held by their tags
+  (`Apple-Music-v2.4` → `44fbd41`, `Apple-Music-v2.5` → `ed53a14`); `.github/BACKUPS.txt` is the
+  map that has to move whenever this changes.
 
-Releases are cut by force-updating the `Apple-Music-v2.3` tag onto a `main` commit; the version
-stays 2.3 / 230 on every build.
+## Cutting a release
+
+1. Bump `versionCode` by at least one and set `versionName` — never lower either. 2.5 is 255, so
+   the next release is 2.6 / 256.
+2. Add `.github/release-notes/Apple-Music-vX.Y.md`: the filename must match the `versionName`
+   character for character, first line `### What changed in vX.Y`, second line the release date.
+3. Merge to `main` and let the build go green. The guard step fails the run unless
+   `applicationId` is `com.alexjames.applemusic`, the label is `Apple Music`, and all three
+   shortcuts in `res/xml-v25/shortcuts.xml` point at that package.
+4. Tag the commit `Apple-Music-vX.Y` and publish the release with `dist/Apple-Music.apk`
+   attached as `Apple-Music.apk`.
+5. `docs/index.html` must show the same version and the same size as the asset, or the site is
+   lying about what it hands out.
+
+## Building a side-by-side test APK
+
+`dev` carries the release identity, so a build from it **updates the installed app** rather than
+sitting next to it. To test beside the released build, change four things and change them back
+before merging:
+
+| Where | Release value | Test value |
+|---|---|---|
+| `app/build.gradle.kts` | `com.alexjames.applemusic` | `com.alexjames.applemusic.dev` |
+| `app/build.gradle.kts` | `versionCode = 255` | any number on its own ladder, never lower than the last test build |
+| `res/values/app_name.xml` | `Apple Music` | `Apple Music DEV` |
+| `res/xml-v25/shortcuts.xml` | `com.alexjames.applemusic` (3×) | `com.alexjames.applemusic.dev` |
+
+The guard step does not run on `dev`, so an identity slip there is caught by the person installing
+the APK, not by CI.
