@@ -20,6 +20,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
+
+/** The launcher icon the user picked, kept beside the component state so it survives an update. */
+val AppIconSelectionKey = stringPreferencesKey("appIconSelection")
 val CustomThemeColorKey = stringPreferencesKey("customThemeColor")
 val RandomThemeOnStartupKey = booleanPreferencesKey("randomThemeOnStartup")
 val DarkModeKey = stringPreferencesKey("darkMode")

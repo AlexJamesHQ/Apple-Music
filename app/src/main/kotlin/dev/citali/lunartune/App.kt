@@ -25,8 +25,13 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import dev.citali.lunartune.appicon.LoadAppIconsUseCase
 import dev.citali.lunartune.utils.isLowRamDevice
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -124,6 +129,7 @@ class App :
         JapaneseLanguagePackManager.initialize(this)
         BotGuardTokenGenerator.initialize(this)
         PreferenceStore.start(this)
+        restoreLauncherIcon()
         // stream source modules (beta): attach inbuilt modules with their hosts
         dev.citali.lunartune.modules.StreamSourceManager.attachAll(this)
         // Start-up no longer blocks on the data store.
@@ -153,6 +159,26 @@ class App :
         initializeGatekeeper()
         initializeCriticalSync()
         initializeDeferredAsync()
+    }
+
+    /**
+     * Puts the picked launcher icon back at start-up.
+     *
+     * The pick lives in PackageManager as an enabled activity-alias, and that survives a reboot -
+     * but not an update that drops the alias it named: the component vanishes, nothing is left
+     * enabled, and the launcher shows the default icon while the choice sits forgotten in the
+     * preference store. Reading the catalogue on every start is what closes that gap, and it is
+     * cheap: one small asset, no network, and no work at all when the alias is already right.
+     */
+    private fun restoreLauncherIcon() {
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                EntryPointAccessors
+                    .fromApplication(this@App, AppIconEntryPoint::class.java)
+                    .loadAppIcons()
+                    .invoke()
+            }
+        }
     }
 
     /**
@@ -558,6 +584,12 @@ class App :
             }
         }
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AppIconEntryPoint {
+    fun loadAppIcons(): LoadAppIconsUseCase
 }
 
 internal data class ImageDiskCacheConfig(

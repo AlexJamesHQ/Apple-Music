@@ -1,20 +1,10 @@
 [
   {
     "Id": "29030",
-    "Name": "Apple black",
+    "Name": "YouTube Music",
     "Author": "AlexJamesHQ",
-    "Source": "Apple_Black.svg",
-    "BackgroundColor": "#FFFFFF",
-    "Link": "https://github.com/AlexJamesHQ",
-    "GitHubAuthorUrl": "https://github.com/AlexJamesHQ"
-  },
-  {
-    "Id": "29031",
-    "Name": "Apple white",
-    "Author": "AlexJamesHQ",
-    "Source": "Apple_White.svg",
-    "BackgroundColor": "#000000",
-    "Link": "https://github.com/AlexJamesHQ",
+    "Source": "Mochy.svg",
+    "Link": "https://github.com/realidkroo/Mochy-Music",
     "GitHubAuthorUrl": "https://github.com/AlexJamesHQ"
   },
   {
