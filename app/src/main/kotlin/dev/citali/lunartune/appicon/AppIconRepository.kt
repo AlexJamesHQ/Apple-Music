@@ -92,10 +92,14 @@ class AppIconRepository
                     .open(CatalogAssetPath)
                     .bufferedReader()
                     .use { reader -> json.decodeFromString<List<GeneratedAppIcon>>(reader.readText()) }
-                    // Only the Keqing community icon ships in this fork; the rest of the pack
+                    // Only the community icons this fork ships are kept; the rest of the pack
                     // (Flora, Panda, Miku, Totoro, Monochrome, ...) is filtered out here, which
-                    // also keeps the picker from offering them.
-                    .filter { generated -> generated.name.equals(KeqingIconName, ignoreCase = true) }
+                    // also keeps the picker from offering them. Nothing is shipped at the moment,
+                    // so the pack is empty until the next icon is added - to ShippedIconNames as
+                    // well as to IconPack/metadata.json.
+                    .filter { generated ->
+                        ShippedIconNames.any { name -> name.equals(generated.name, ignoreCase = true) }
+                    }
                     .map { generated ->
                         val drawableResId =
                             context.resources.getIdentifier(
@@ -217,8 +221,8 @@ class AppIconRepository
         private companion object {
             const val CatalogAssetPath = "icon_pack/catalog.json"
 
-            /** The one community icon this fork keeps. */
-            const val KeqingIconName = "Keqing"
+            /** The community icons this fork keeps, by metadata Name. */
+            val ShippedIconNames: Set<String> = setOf("Apple black", "Apple white")
 
             /** Shown under every app icon row instead of the upstream pack author. */
             val OwnerName: String = Owner.Name
