@@ -1,0 +1,35 @@
+Apple-Music - backup map
+© cognitiveshadows03 · © 2026 ΛLΞX JΛMΞS · GPL-3.0
+
+What is a backup here
+  A backup is a branch or a tag that marks a point in the history which can be
+  rebuilt or rolled back to. Neither one publishes a release: only a tag named
+  Apple-Music-v* (or v*) puts an APK on the releases page, and a backup tag is
+  refused by the workflow on purpose - a backup must never become the newest
+  thing the updater offers.
+
+Branches
+  main                      cab6792  the released line, site included, versionCode 255 / 2.5
+  dev                       ac1930d  the working line, .dev identity, versionCode 254 / 2.5
+  Apple-Music-v2.5-Backup   ed53a14  added for 2.5: the exact commit the v2.5 release was built from
+                                     (applicationId com.alexjames.applemusic, 255 / 2.5)
+  Apple-Music-v2.4-Backup   7f94e11  the 2.4 roll-back point (250 / 2.4)
+  backup/pre-telegram-ci    497baf0  the state before the Telegram CI work
+
+Tags
+  Apple-Music-v2.5          ed53a14  released, Apple-Music.apk 18.33 MB
+  Apple-Music-v2.4          44fbd41  released
+
+Removed
+  backup-249-68ee559        deleted. It was a tag only - no release, no branch - and
+                            it was noise in the releases feed. The commit it pointed at,
+                            68ee559 "do not fetch a canvas clip the decoder will refuse",
+                            is an ancestor of both main and dev, so nothing was lost.
+
+Changed in this pass
+  1. Apple-Music-v2.5-Backup created at ed53a14, the v2.5 release commit.
+  2. backup-249-68ee559 deleted from the remote and from the local clone.
+  3. docs/index.html corrected after the 2.5 bump: the size card said 18.32 MB, the
+     version card said V2.4 and the spec row said 2.4 (250). They now read 18.33 MB,
+     V2.5 and 2.5 (255); the download links already pointed at Apple-Music-v2.5.
+  4. This file, so the next person does not have to ask which backup is which.
