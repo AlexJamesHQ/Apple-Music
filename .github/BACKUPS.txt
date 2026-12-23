@@ -9,27 +9,39 @@ What is a backup here
   thing the updater offers.
 
 Branches
-  main                      cab6792  the released line, site included, versionCode 255 / 2.5
-  dev                       ac1930d  the working line, .dev identity, versionCode 254 / 2.5
-  Apple-Music-v2.5-Backup   ed53a14  added for 2.5: the exact commit the v2.5 release was built from
-                                     (applicationId com.alexjames.applemusic, 255 / 2.5)
-  Apple-Music-v2.4-Backup   7f94e11  the 2.4 roll-back point (250 / 2.4)
-  backup/pre-telegram-ci    497baf0  the state before the Telegram CI work
+  main                      686c883  the released line, site included, versionCode 255 / 2.5
+  dev                       686c883  the working line, now on the same commit as main:
+                                     applicationId com.alexjames.applemusic, label "Apple Music",
+                                     versionCode 255 / 2.5. It no longer carries the .dev
+                                     identity, so a build made from it is the released app,
+                                     not a side-by-side install.
 
 Tags
-  Apple-Music-v2.5          ed53a14  released, Apple-Music.apk 18.33 MB
+  Apple-Music-v2.5          ed53a14  released, Apple-Music.apk 18,548,316 bytes (17.69 MB)
   Apple-Music-v2.4          44fbd41  released
 
 Removed
-  backup-249-68ee559        deleted. It was a tag only - no release, no branch - and
+  Apple-Music-v2.5-Backup   deleted. It pointed at ed53a14, which the tag
+                            Apple-Music-v2.5 still holds, so no commit was lost.
+  Apple-Music-v2.4-Backup   deleted (was 7f94e11, 250 / 2.4). Nothing else pointed at it.
+  backup/pre-telegram-ci    deleted (was 497baf0). Nothing else pointed at it.
+  backup-249-68ee559        deleted earlier. It was a tag only - no release, no branch - and
                             it was noise in the releases feed. The commit it pointed at,
                             68ee559 "do not fetch a canvas clip the decoder will refuse",
                             is an ancestor of both main and dev, so nothing was lost.
 
+  The three branches removed in this pass were kept in a local bundle before they
+  went: Apple-Music-extra-branches-2026-12-23.bundle (18 MB) holds 7f94e11,
+  497baf0 and ed53a14. `git fetch <bundle>` brings any of them back verbatim.
+
 Changed in this pass
-  1. Apple-Music-v2.5-Backup created at ed53a14, the v2.5 release commit.
-  2. backup-249-68ee559 deleted from the remote and from the local clone.
-  3. docs/index.html corrected after the 2.5 bump: the size card said 18.32 MB, the
-     version card said V2.4 and the spec row said 2.4 (250). They now read 18.33 MB,
-     V2.5 and 2.5 (255); the download links already pointed at Apple-Music-v2.5.
-  4. This file, so the next person does not have to ask which backup is which.
+  1. The v2.5 release asset was replaced: the old 19,224,968-byte APK was deleted and
+     the build from 686c883's tree uploaded under the same name, so every download
+     link keeps working and hands out the current build. The versionCode stayed 255,
+     which means installs already on 2.5 are not notified - only a 2.6 / 256 release
+     would do that.
+  2. docs/index.html now says 17.69 MB, the size the asset actually is. The telephone
+     shows the same file as 18.55 MB because Android counts in decimal megabytes.
+  3. dev was fast-forwarded to main. Both branches are the same commit; there is no
+     separate dev identity to keep in step any more.
+  4. This file, so the map matches the branches that exist.
