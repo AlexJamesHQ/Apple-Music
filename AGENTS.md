@@ -51,7 +51,7 @@ canvas/              canvas/visual provider
 shazamkit/           audio recognition
 spotifycore/         Spotify metadata helpers
 buildSrc/            Gradle tasks, incl. GenerateIconPackTask (icon packs)
-IconPack/            shipped icon-pack SVG catalog (Keqing etc.)
+IconPack/            shipped icon-pack SVG catalog (Mochy, the fork's one icon)
 core/, lyrics/, morideobfuscator/   **git submodules** (rukamori/*) — not vendored
 docs/                the website: index.html + assets/ → GitHub Pages
 fastlane/            store metadata + screenshots (same files README shows)
