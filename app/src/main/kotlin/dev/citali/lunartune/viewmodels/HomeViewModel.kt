@@ -1,6 +1,7 @@
 /*
  * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -29,6 +30,7 @@ import dev.citali.lunartune.aicontentfilter.ObserveAiContentFilterUseCase
 import dev.citali.lunartune.auth.SwitchSavedYouTubeAccountUseCase
 import dev.citali.lunartune.constants.AccountChannelHandleKey
 import dev.citali.lunartune.constants.AccountEmailKey
+import dev.citali.lunartune.constants.AccountAvatarUrlKey
 import dev.citali.lunartune.constants.AccountNameKey
 import dev.citali.lunartune.constants.DataSyncIdKey
 import dev.citali.lunartune.constants.HideExplicitKey
@@ -65,6 +67,7 @@ import dev.citali.lunartune.utils.SyncUtils
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.parseSpeedDialPins
+import dev.citali.lunartune.utils.NetworkConnectivityObserver
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.utils.toPlaybackAuthState
 import timber.log.Timber
@@ -200,6 +203,7 @@ class HomeViewModel
         private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
         private val filterAiContent: FilterAiContentUseCase,
         private val loadPersonalizedQuickPicksUseCase: LoadPersonalizedQuickPicksUseCase,
+        private val networkConnectivity: NetworkConnectivityObserver,
     ) : ViewModel() {
         private val isRefreshing = MutableStateFlow(false)
         private val isLoading = MutableStateFlow(false)
@@ -783,6 +787,13 @@ class HomeViewModel
             _accountImageUrl.value = null
             accountPlaylists.value = null
             _accountChannelsState.value = AccountChannelsState.Empty
+            // The cached copy goes too, or the next launch would greet the account just signed
+            // out with its own face.
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching {
+                    context.dataStore.edit { preferences -> preferences.remove(AccountAvatarUrlKey) }
+                }
+            }
         }
 
         private fun prepareYouTubeAccount(cookie: String): Boolean =
@@ -795,8 +806,9 @@ class HomeViewModel
             }
 
         private suspend fun refreshAccountIdentity() {
-            _accountName.value = ""
-            _accountImageUrl.value = null
+            // The name and the picture are deliberately *not* blanked first any more. With no
+            // network at launch this used to wipe the cached identity and then fail, so the
+            // avatar stayed empty until the app was restarted somewhere with wifi.
             _accountChannelsState.value = AccountChannelsState.Loading
 
             try {
@@ -805,6 +817,15 @@ class HomeViewModel
                     .onSuccess { info ->
                         _accountName.value = info.name
                         _accountImageUrl.value = info.thumbnailUrl
+                        // Written down so the next launch can show it before any request is made.
+                        runCatching {
+                            context.dataStore.edit { preferences ->
+                                preferences[AccountNameKey] = info.name
+                                info.thumbnailUrl
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let { preferences[AccountAvatarUrlKey] = it }
+                            }
+                        }
                     }.onFailure { error ->
                         Timber.w(error, "Failed to fetch account info")
                     }
@@ -1101,6 +1122,32 @@ class HomeViewModel
 
         init {
             observeQuickPicks()
+
+            viewModelScope.launch(Dispatchers.IO) {
+                // Show the last known identity straight away: its bytes are already in Coil's
+                // disk cache, all that was missing offline was the url to look them up by.
+                val preferences = context.dataStore.data.first()
+                preferences[AccountNameKey]
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { if (_accountName.value.isEmpty()) _accountName.value = it }
+                preferences[AccountAvatarUrlKey]
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { if (_accountImageUrl.value == null) _accountImageUrl.value = it }
+            }
+
+            viewModelScope.launch(Dispatchers.IO) {
+                networkConnectivity.onlineEpoch.drop(1).collect {
+                    // Wifi came back while the app was open: fetch what failed, without needing a
+                    // restart first.
+                    val cookie = context.dataStore.data.first()[InnerTubeCookieKey]
+                    if (hasYouTubeLoginCookie(cookie)) {
+                        refreshAccountIdentity()
+                    }
+                    if (homePage.value == null || loadError.value != null) {
+                        load()
+                    }
+                }
+            }
 
             viewModelScope.launch(Dispatchers.IO) {
                 load()

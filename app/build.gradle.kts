@@ -70,8 +70,8 @@ android {
         targetSdk = 37
         // dev carries a higher build number than the released 2.3 (230) so that a sideloaded
         // dev APK is a real update instead of a same-version reinstall the installer can skip.
-        versionCode = 250
-        versionName = "2.4"
+        versionCode = 255
+        versionName = "2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

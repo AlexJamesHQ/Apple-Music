@@ -1,6 +1,7 @@
 /*
  * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -15,10 +16,12 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Network
+import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.animation.core.Animatable
@@ -98,60 +101,94 @@ private val IosPink = Color(0xFFFF375F)
 private val IosIndigo = Color(0xFF5E5CE6)
 
 /**
- * Reads the live connection state straight from the platform: polled every 30 seconds,
- * plus once whenever the app comes back to the foreground.
+ * Reads the live connection state and keeps it live: the platform's network callback, the Wi-Fi
+ * switch's own broadcast and the app coming back to the foreground all trigger a reading, and a
+ * slow poll stays behind them as a safety net for a callback that never arrives.
  */
 @Composable
 internal fun rememberConnectionKind(): ConnectionKind {
     val context = LocalContext.current
-    var kind by remember { mutableStateOf(readConnectionKind(context)) }
     val handler = remember { Handler(Looper.getMainLooper()) }
-    val refresh = remember(context) { { handler.post { kind = readConnectionKind(context) } } }
+    var kind by remember { mutableStateOf(readConnection(context).kind) }
 
-    // Turning Wi-Fi or mobile data off was taking up to half a minute to show, because the
-    // only thing watching was the poll below. The platform's own network callback fires the
-    // instant the default network changes, so the stamp follows the switch immediately.
-    DisposableEffect(context) {
+    val watcher =
+        remember(context) {
+            ConnectionWatcher(context) { next -> handler.post { kind = next } }
+        }
+
+    DisposableEffect(context, watcher) {
         val manager =
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+
+        // One trigger is not enough: right after a callback the platform may still hand back the
+        // route that is being torn down, so each change is read again as the dust settles.
+        val settleDelays = longArrayOf(0L, 250L, 700L, 1_500L, 3_400L)
+        val scheduleChecks = { settleDelays.forEach { ms -> handler.postDelayed({ watcher.check() }, ms) } }
+
         val callback =
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    refresh()
+                    scheduleChecks()
                 }
 
                 override fun onLost(network: Network) {
-                    refresh()
+                    scheduleChecks()
                 }
 
                 override fun onCapabilitiesChanged(
                     network: Network,
                     networkCapabilities: NetworkCapabilities,
                 ) {
-                    refresh()
+                    scheduleChecks()
                 }
             }
-        val registered = manager?.let { runCatching { it.registerDefaultNetworkCallback(callback) }.isSuccess } == true
+        val callbackRegistered =
+            manager?.let { runCatching { it.registerDefaultNetworkCallback(callback) }.isSuccess } == true
+
+        // Switching Wi-Fi off is broadcast before the default network has finished moving, and
+        // that is the exact moment the stamp used to miss completely.
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                    scheduleChecks()
+                }
+            }
+        val filter =
+            IntentFilter().apply {
+                addAction(WifiManager.WIFI_STATE_CHANGED_ACTION)
+                addAction(ConnectivityManager.CONNECTIVITY_ACTION)
+            }
+        val receiverRegistered =
+            runCatching {
+                ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            }.isSuccess
+
+        scheduleChecks()
+
         onDispose {
-            if (registered) {
+            runCatching { handler.removeCallbacksAndMessages(null) }
+            if (callbackRegistered) {
                 runCatching { manager?.unregisterNetworkCallback(callback) }
+            }
+            if (receiverRegistered) {
+                runCatching { context.unregisterReceiver(receiver) }
             }
         }
     }
 
-    LaunchedEffect(context) {
+    LaunchedEffect(watcher) {
         while (true) {
-            kind = readConnectionKind(context)
+            watcher.check()
             delay(StatusPollIntervalMs)
         }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, context) {
+    DisposableEffect(lifecycleOwner, watcher) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    kind = readConnectionKind(context)
+                    watcher.check()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -284,22 +321,126 @@ internal fun rememberWiredAudioConnected(): Boolean {
     return connected
 }
 
-private fun readConnectionKind(context: Context): ConnectionKind {
+/** What the platform says about the network the phone is actually using. */
+private data class ConnectionReading(
+    val kind: ConnectionKind,
+    /** True only once the platform has confirmed the network really reaches the internet. */
+    val hasInternet: Boolean,
+)
+
+private fun readConnection(context: Context): ConnectionReading {
     val manager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return ConnectionKind.OFFLINE
-    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
-        ?: return ConnectionKind.OFFLINE
+            ?: return ConnectionReading(ConnectionKind.OFFLINE, false)
+    val active = manager.activeNetwork ?: return ConnectionReading(ConnectionKind.OFFLINE, false)
+    val capabilities =
+        manager.getNetworkCapabilities(active)
+            ?: return ConnectionReading(ConnectionKind.OFFLINE, false)
+
+    // No default network, or one that does not claim internet: nothing is carrying the app.
     if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
-        return ConnectionKind.OFFLINE
+        return ConnectionReading(ConnectionKind.OFFLINE, false)
     }
-    return when {
-        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> ConnectionKind.WIFI
 
-        capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> ConnectionKind.CELLULAR
+    // Which radio is doing the work. Mobile data counts exactly as much as Wi-Fi here - a phone
+    // with Wi-Fi off and data on is online, and a crossed icon would be a lie.
+    val kind =
+        when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> ConnectionKind.WIFI
 
-        else -> ConnectionKind.WIFI
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> ConnectionKind.CELLULAR
+
+            // A VPN hides the transport it runs over; ask what is underneath it.
+            else -> underlyingTransport(manager) ?: ConnectionKind.WIFI
+        }
+
+    // `VALIDATED` is the platform saying "I reached the internet over this one". A Wi-Fi bar
+    // with no route out - a dead router, a captive portal - is not online, which is why this is
+    // asked for separately instead of being inferred from Wi-Fi being switched on.
+    val hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    return ConnectionReading(kind, hasInternet)
+}
+
+/** The transport under a VPN, or null when the platform will not say. */
+private fun underlyingTransport(manager: ConnectivityManager): ConnectionKind? =
+    runCatching {
+        manager.allNetworks
+            .asSequence()
+            .mapNotNull { manager.getNetworkCapabilities(it) }
+            .filter {
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            }
+            .mapNotNull { caps ->
+                when {
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> ConnectionKind.WIFI
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> ConnectionKind.CELLULAR
+                    else -> null
+                }
+            }.firstOrNull()
+    }.getOrNull()
+
+/** How long a "nothing is carrying us" reading has to survive before the stamp believes it. */
+private const val OfflineConfirmMs = 600L
+
+/**
+ * How long a brand new default network may take to prove it reaches the internet before the
+ * stamp calls it offline. Without this every reconnect would flash a crossed icon.
+ */
+private const val ValidationGraceMs = 3_000L
+
+/**
+ * Decides when the stamp's network reading changes.
+ *
+ * Two things were wrong with reading the platform once per callback: the read can land while the
+ * old route is still being torn down (Wi-Fi off, still reported as Wi-Fi, and no further callback
+ * to correct it), and a handover between Wi-Fi and mobile data walks through an instant where no
+ * default network exists at all. So an offline reading is held for [OfflineConfirmMs], a new
+ * network gets [ValidationGraceMs] to prove itself, and every change is read again shortly after
+ * it arrives.
+ */
+private class ConnectionWatcher(
+    private val context: Context,
+    private val publish: (ConnectionKind) -> Unit,
+) {
+    private var shown: ConnectionKind = readConnection(context).kind
+    private var offlineConfirmedAtMs = 0L
+    private var validationDeadlineMs = 0L
+
+    fun check() {
+        val now = SystemClock.elapsedRealtime()
+        val reading = readConnection(context)
+
+        // A network that is up but has not yet said it reaches the internet: keep showing the
+        // radio it arrived on, and only give up on it when the grace runs out.
+        if (reading.kind != ConnectionKind.OFFLINE && !reading.hasInternet) {
+            if (validationDeadlineMs == 0L) validationDeadlineMs = now + ValidationGraceMs
+            if (now < validationDeadlineMs) {
+                publishKind(reading.kind)
+            } else {
+                publishKind(ConnectionKind.OFFLINE)
+            }
+            return
+        }
+        validationDeadlineMs = 0L
+
+        if (reading.kind == ConnectionKind.OFFLINE && shown != ConnectionKind.OFFLINE) {
+            if (offlineConfirmedAtMs == 0L) {
+                offlineConfirmedAtMs = now + OfflineConfirmMs
+                return
+            }
+            if (now < offlineConfirmedAtMs) return
+        }
+        offlineConfirmedAtMs = 0L
+        publishKind(reading.kind)
+    }
+
+    private fun publishKind(next: ConnectionKind) {
+        if (next == shown) return
+        shown = next
+        publish(next)
     }
 }
 

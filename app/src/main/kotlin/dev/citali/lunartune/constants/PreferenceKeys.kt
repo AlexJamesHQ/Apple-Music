@@ -1,6 +1,7 @@
 /*
  * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -874,6 +875,12 @@ val DataSyncIdKey = stringPreferencesKey("dataSyncId")
 val InnerTubeCookieKey = stringPreferencesKey("innerTubeCookie")
 val PoTokenKey = stringPreferencesKey("poToken")
 val AccountNameKey = stringPreferencesKey("accountName")
+
+/**
+ * The signed-in account's picture, kept so the avatar is there before - and without - a network.
+ * Coil already holds the bytes on disk; it only ever lacked the url to look them up by.
+ */
+val AccountAvatarUrlKey = stringPreferencesKey("accountAvatarUrl")
 val AccountEmailKey = stringPreferencesKey("accountEmail")
 val AccountChannelHandleKey = stringPreferencesKey("accountChannelHandle")
 val AccountRowIdentityEnabledKey = booleanPreferencesKey("accountRowIdentityEnabled")
