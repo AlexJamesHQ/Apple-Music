@@ -12,6 +12,9 @@ import android.content.Context
 import com.google.common.collect.ImmutableList
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -95,9 +98,13 @@ class HomeRepository
                     .take(limit)
             // YouTube's history is a first-class source, not a filler for an empty shelf: it is
             // what follows the listener to a new phone, and it knows artists this device never
-            // played. The two lists are interleaved so neither can crowd the other out, then
-            // deduped by song and by lead artist.
-            val remoteSeeds = loadRemoteQuickPickSeeds(limit * REMOTE_HISTORY_LOOKUP_MULTIPLIER)
+            // played. It also must never be able to hold the shelf hostage - a slow connection used
+            // to sit in front of the whole screen - so the request is time-boxed and a miss simply
+            // leaves the local seeds in charge.
+            val remoteSeeds =
+                withTimeoutOrNull(REMOTE_HISTORY_TIMEOUT_MS) {
+                    loadRemoteQuickPickSeeds(limit * REMOTE_HISTORY_LOOKUP_MULTIPLIER)
+                }.orEmpty()
             return interleave(localSeeds, remoteSeeds)
                 .distinctBy(QuickPickSeed::id)
                 .distinctBy(QuickPickSeed::primaryArtistKey)
@@ -249,5 +256,8 @@ class HomeRepository
         private companion object {
             const val YOUTUBE_VIDEO_ID_LENGTH = 11
             const val REMOTE_HISTORY_LOOKUP_MULTIPLIER = 6
+
+            /** How long the account's history may hold up the shelf before it is skipped. */
+            const val REMOTE_HISTORY_TIMEOUT_MS = 4000L
         }
     }

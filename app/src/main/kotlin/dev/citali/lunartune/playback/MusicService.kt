@@ -5578,6 +5578,33 @@ class MusicService :
         onInfiniteQueueEnabled()
     }
 
+    /**
+     * Keeps one artist from filling the endless queue: after two songs by the same artist, later
+     * ones by that artist are moved back rather than dropped, so a page that only knows one artist
+     * still plays instead of leaving a hole.
+     */
+    private fun diversifyByArtist(items: List<MediaItem>): List<MediaItem> {
+        val artistCounts = HashMap<String, Int>()
+        val firstPass = ArrayList<MediaItem>(items.size)
+        val overflow = ArrayList<MediaItem>()
+        for (item in items) {
+            val artist =
+                item.mediaMetadata.artist
+                    ?.toString()
+                    ?.trim()
+                    ?.lowercase()
+                    .orEmpty()
+            val seen = artistCounts.getOrDefault(artist, 0)
+            if (artist.isEmpty() || seen < INFINITE_QUEUE_ARTIST_CAP) {
+                artistCounts[artist] = seen + 1
+                firstPass += item
+            } else {
+                overflow += item
+            }
+        }
+        return firstPass + overflow
+    }
+
     fun onInfiniteQueueEnabled() {
         val currentMeta = player.currentMetadata ?: return
         if (isCurrentPlaybackItemLocal(currentMeta)) return
@@ -5632,8 +5659,21 @@ class MusicService :
                     if (generation != infiniteQueueGeneration) return@launch
 
                     if (newItems.isNotEmpty()) {
-                        player.addMediaItems(newItems)
-                        newItems.forEach { autoAddedMediaIds.add(it.mediaId) }
+                        // What the endless queue adds should feel like a continuation, not a loop of
+                        // the last hour: songs heard in the previous four hours stay out, and one
+                        // artist may not take more than two of every ten slots. Both are ordering
+                        // decisions - nothing is thrown away unless the whole page is recent, in
+                        // which case the first few are kept rather than leaving the queue to die.
+                        val recentIds =
+                            withContext(Dispatchers.IO) {
+                                database.songIdsPlayedSince(
+                                    since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
+                                )
+                            }.toHashSet()
+                        val freshItems = newItems.filterNot { item -> item.mediaId in recentIds }
+                        val ordered = diversifyByArtist(freshItems.ifEmpty { newItems })
+                        player.addMediaItems(ordered)
+                        ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
                     }
 
                     currentQueue = activeQueue
@@ -10501,6 +10541,12 @@ class MusicService :
             startInForegroundRequired: Boolean,
             hasResumablePlayback: Boolean,
         ): Boolean = startInForegroundRequired || hasResumablePlayback
+
+        /** How far back the endless queue looks when deciding a song is "just played". */
+        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L
+
+        /** Songs by one artist allowed before the rest are moved to the back. */
+        const val INFINITE_QUEUE_ARTIST_CAP = 2
 
         const val ROOT = "root"
         const val HOME = "home"

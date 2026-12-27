@@ -94,7 +94,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
-          fetch-depth: 0
+          # One commit is all this job needs (it reads `git log -1`); the release job below still
+          # asks for the full history because it derives the notes from `git describe` and `git log`.
+          fetch-depth: 1
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5

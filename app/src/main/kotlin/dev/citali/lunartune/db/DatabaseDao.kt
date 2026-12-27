@@ -1616,6 +1616,22 @@ interface DatabaseDao {
     @Query("SELECT songId FROM event ORDER BY rowId DESC LIMIT 1")
     fun lastEventSongId(): Flow<String?>
 
+    /** Songs heard since [since], most recent first — the endless queue keeps them out. */
+    @Query(
+        """
+        SELECT event.songId
+        FROM event
+        WHERE event.timestamp > :since
+        GROUP BY event.songId
+        ORDER BY MAX(event.timestamp) DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun songIdsPlayedSince(
+        since: Long,
+        limit: Int = 200,
+    ): List<String>
+
     /** Timestamp of the most recent play, or `null` when there is no listening history at all. */
     @Query("SELECT MAX(timestamp) FROM event")
     fun latestEventTimestamp(): Flow<Long?>
