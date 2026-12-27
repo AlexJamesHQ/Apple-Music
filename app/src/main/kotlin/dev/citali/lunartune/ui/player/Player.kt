@@ -187,6 +187,7 @@ import dev.citali.lunartune.constants.DisableBlurKey
 import dev.citali.lunartune.constants.EnableHapticFeedbackKey
 import dev.citali.lunartune.constants.InnerTubeCookieKey
 import dev.citali.lunartune.constants.LyricsMode
+import dev.citali.lunartune.constants.PerSongLyricsSyncOffsetKey
 import dev.citali.lunartune.constants.LyricsModeKey
 import dev.citali.lunartune.constants.MaxCanvasCacheSizeKey
 import dev.citali.lunartune.constants.PlayerBackgroundStyle
@@ -236,6 +237,8 @@ import dev.citali.lunartune.utils.parseTabMap
 import dev.citali.lunartune.utils.rememberEnumPreference
 import dev.citali.lunartune.utils.rememberLowDataModeActive
 import dev.citali.lunartune.utils.rememberPreference
+import dev.citali.lunartune.utils.parseTabMap
+import dev.citali.lunartune.utils.setTabMapValue
 import dev.citali.lunartune.utils.resolvePlayerDesignStyle
 import java.util.Locale
 import kotlin.math.abs
@@ -522,8 +525,37 @@ fun BottomSheetPlayer(
     var duration by rememberSaveable(mediaMetadata?.id) {
         mutableLongStateOf(playerConnection.player.duration)
     }
+    val (lyricsOffsetOverrides, onLyricsOffsetOverridesChange) =
+        rememberPreference(PerSongLyricsSyncOffsetKey, "")
+    fun savedLyricsOffset(songId: String?): Int =
+        if (songId == null) {
+            0
+        } else {
+            parseTabMap(lyricsOffsetOverrides)[songId]?.toIntOrNull() ?: 0
+        }
+    // A lyric file that runs a second or two off is a property of one song, not of the app - every
+    // other song lines up. A session-scoped offset therefore had to be re-dialled on every play and
+    // was gone after a restart. The correction is stored against the song id instead, in the same
+    // tab-map shape the per-song tag and album-art overrides already use. Zero is stored as absent,
+    // so a song the listener never touched carries no entry at all.
     var lyricsSyncOffset by rememberSaveable(mediaMetadata?.id) {
-        mutableIntStateOf(0)
+        mutableIntStateOf(savedLyricsOffset(mediaMetadata?.id))
+    }
+    val applyLyricsSyncOffset: (Int) -> Unit = { value ->
+        lyricsSyncOffset = value
+        val songId = mediaMetadata?.id
+        if (songId != null) {
+            onLyricsOffsetOverridesChange(
+                setTabMapValue(lyricsOffsetOverrides, songId, value.takeIf { it != 0 }?.toString()),
+            )
+        }
+    }
+    // The preference arrives asynchronously on a cold start, so the first composition can see an
+    // empty map; put the stored value back once it lands. Both sides equal is a no-op, which is why
+    // this cannot fight the slider the listener is dragging.
+    LaunchedEffect(mediaMetadata?.id, lyricsOffsetOverrides) {
+        val stored = savedLyricsOffset(mediaMetadata?.id)
+        if (stored != lyricsSyncOffset) lyricsSyncOffset = stored
     }
     // The full lyrics overlay is removed after its close transition. Hoist each mode's state so
     // opening the same song again does not make the library animate from item zero every time.
@@ -2041,7 +2073,7 @@ fun BottomSheetPlayer(
                                 // page was being built, so the page's opening animation was dropped.
                                 appleMusicLyricsOpen = playerDesignStyle == PlayerDesignStyle.V10 && isLyricsScreenVisible,
                                 lyricsSyncOffset = lyricsSyncOffset,
-                                onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+                                onLyricsSyncOffsetChange = applyLyricsSyncOffset,
                                 onCloseLyrics = { isLyricsScreenVisible = false },
                                 appleMusicQueueOpen = playerDesignStyle == PlayerDesignStyle.V10 && isAppleQueueOpen,
                                 onCloseAppleMusicQueue = { isAppleQueueOpen = false },
@@ -2202,7 +2234,7 @@ fun BottomSheetPlayer(
                     mediaMetadata = metadata,
                     navController = navController,
                     lyricsSyncOffset = lyricsSyncOffset,
-                    onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+                    onLyricsSyncOffsetChange = applyLyricsSyncOffset,
                     enhancedLyricsListState = enhancedLyricsListState,
                     v2LyricsListState = v2LyricsListState,
                     lyricsRenderViewModel = lyricsRenderViewModel,
@@ -2222,7 +2254,7 @@ fun BottomSheetPlayer(
                     mediaMetadata = metadata,
                     navController = navController,
                     lyricsSyncOffset = lyricsSyncOffset,
-                    onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+                    onLyricsSyncOffsetChange = applyLyricsSyncOffset,
                     enhancedLyricsListState = enhancedLyricsListState,
                     v2LyricsListState = v2LyricsListState,
                     lyricsRenderViewModel = lyricsRenderViewModel,

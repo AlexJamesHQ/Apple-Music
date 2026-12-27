@@ -42,6 +42,10 @@ val PlayerDesignStyleKey = stringPreferencesKey("playerDesignStyle")
 val PlayerDesignStyleOverridesKey = stringPreferencesKey("playerDesignStyleOverrides")
 val PerSongAlbumArtOverridesKey = stringPreferencesKey("perSongAlbumArtOverrides")
 val PerSongTagsKey = stringPreferencesKey("perSongTags")
+
+/** Per-song lyric offset, song id to milliseconds. A lyric file that is a second off is a
+ *  property of that one song, so the correction belongs beside the song and not in the session. */
+val PerSongLyricsSyncOffsetKey = stringPreferencesKey("perSongLyricsSyncOffset")
 val NeverRecommendSongIdsKey = stringPreferencesKey("neverRecommendSongIds")
 val ShowPlayerVolumeBarKey = booleanPreferencesKey("showPlayerVolumeBar")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
