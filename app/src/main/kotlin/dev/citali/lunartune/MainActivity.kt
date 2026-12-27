@@ -39,6 +39,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -2412,12 +2413,33 @@ class MainActivity : FragmentActivity() {
                                         // not readable
                                         val navDriftDensity = LocalDensity.current
 
+                                        // Settings pages reserve room for the mini player, but on a
+                                        // phone the row is drawn higher than that room and covers
+                                        // whichever control is last - reported twice, on Player and
+                                        // audio and on Appearance. Correcting the shared geometry for it
+                                        // made other pages worse, so the row simply steps aside here and
+                                        // comes back when the listener leaves. Audio keeps playing.
+                                        val settingsRouteActive =
+                                            navController
+                                                .currentBackStackEntryAsState()
+                                                .value
+                                                ?.destination
+                                                ?.route
+                                                ?.startsWith("settings") == true
+                                        val pillHideFraction by
+                                            animateFloatAsState(
+                                                targetValue = if (settingsRouteActive) 1f else 0f,
+                                                animationSpec = tween(200),
+                                                label = "settingsPillHide",
+                                            )
+
                                         BottomSheetPlayer(
                                             state = playerBottomSheetState,
                                             navController = navController,
                                             pureBlack = pureBlack,
                                             isMiniPlayerPairedWithNavigation = areBottomBarsPaired,
                                             hazeState = hazeState,
+                                            hideRowFraction = { pillHideFraction },
                                             navbarHiddenOffset = {
                                                 // While the bar is away the collapsed mini
                                                 // player drifts down into its footprint on
