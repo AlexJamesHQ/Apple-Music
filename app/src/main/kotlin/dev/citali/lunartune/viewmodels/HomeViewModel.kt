@@ -64,7 +64,9 @@ import dev.citali.lunartune.models.SimilarRecommendation
 import dev.citali.lunartune.utils.SavedAccount
 import dev.citali.lunartune.utils.SpeedDialPinType
 import dev.citali.lunartune.utils.SyncUtils
+import dev.citali.lunartune.constants.NeverRecommendSongIdsKey
 import dev.citali.lunartune.utils.dataStore
+import dev.citali.lunartune.utils.parseIdSet
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.parseSpeedDialPins
 import dev.citali.lunartune.utils.NetworkConnectivityObserver
@@ -441,14 +443,28 @@ class HomeViewModel
                     .filter { it is Song || it is Album }
         }
 
+        /**
+         * Songs the listener has explicitly silenced ("never recommend"), honoured here as well as
+         * in the queue. The home shelf used to ignore the setting entirely, so a song that had been
+         * switched off kept coming back to the one place the listener looks first.
+         */
+        private suspend fun neverRecommendedSongIds(): Set<String> =
+            parseIdSet(context.dataStore.data.first()[NeverRecommendSongIdsKey].orEmpty())
+
         private suspend fun quickPicksWithFallback(primary: List<Song>): List<Song> {
-            val primaryPicks = primary.toQuickPickSample()
+            val silenced = neverRecommendedSongIds()
+            val primaryPicks = primary.toQuickPickSample().filterNot { song -> song.id in silenced }
             if (primaryPicks.isNotEmpty()) return primaryPicks
 
-            val recentPicks = database.recentSongs(limit = 60).first().toQuickPickSample()
+            val recentPicks =
+                database
+                    .recentSongs(limit = 60)
+                    .first()
+                    .toQuickPickSample()
+                    .filterNot { song -> song.id in silenced }
             if (recentPicks.isNotEmpty()) return recentPicks
 
-            return database.allSongs().first().toQuickPickSample()
+            return database.allSongs().first().toQuickPickSample().filterNot { song -> song.id in silenced }
         }
 
         private fun lastListenQuickPicksFlow(): Flow<List<Song>> =

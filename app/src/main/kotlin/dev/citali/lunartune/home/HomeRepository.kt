@@ -70,9 +70,17 @@ class HomeRepository
         suspend fun loadQuickPickSeeds(limit: Int): List<QuickPickSeed> {
             val mostPlayed =
                 database
-                    .mostPlayedSongs(fromTimeStamp = 0L, limit = limit * 3)
+                    .quickPickSeedsByWeight(limit = limit * 3)
                     .first()
                     .filter { song -> song.isYouTubeRecommendationSeed() }
+                    .ifEmpty {
+                        // Nothing has been finished yet (fresh library, or everything so far was
+                        // skipped): fall back to the plain play count so the shelf is not empty.
+                        database
+                            .mostPlayedSongs(fromTimeStamp = 0L, limit = limit * 3)
+                            .first()
+                            .filter { song -> song.isYouTubeRecommendationSeed() }
+                    }
             val localCandidates =
                 mostPlayed.ifEmpty {
                     database
@@ -85,10 +93,12 @@ class HomeRepository
                     .map { song -> song.toQuickPickSeed() }
                     .distinctBy(QuickPickSeed::primaryArtistKey)
                     .take(limit)
-            if (localSeeds.size >= limit) return localSeeds
-
+            // YouTube's history is a first-class source, not a filler for an empty shelf: it is
+            // what follows the listener to a new phone, and it knows artists this device never
+            // played. The two lists are interleaved so neither can crowd the other out, then
+            // deduped by song and by lead artist.
             val remoteSeeds = loadRemoteQuickPickSeeds(limit * REMOTE_HISTORY_LOOKUP_MULTIPLIER)
-            return (localSeeds + remoteSeeds)
+            return interleave(localSeeds, remoteSeeds)
                 .distinctBy(QuickPickSeed::id)
                 .distinctBy(QuickPickSeed::primaryArtistKey)
                 .take(limit)
@@ -139,6 +149,20 @@ class HomeRepository
         }
 
         suspend fun loadLibrarySongIds(): Set<String> = database.librarySongIds().toSet()
+
+        /** Alternates the two lists so a long local history cannot bury the remote one. */
+        private fun interleave(
+            first: List<QuickPickSeed>,
+            second: List<QuickPickSeed>,
+        ): List<QuickPickSeed> {
+            val merged = ArrayList<QuickPickSeed>(first.size + second.size)
+            val longest = maxOf(first.size, second.size)
+            for (index in 0 until longest) {
+                first.getOrNull(index)?.let(merged::add)
+                second.getOrNull(index)?.let(merged::add)
+            }
+            return merged
+        }
 
         private suspend fun loadRemoteQuickPickSeeds(limit: Int): List<QuickPickSeed> {
             val songs =
