@@ -65,12 +65,17 @@ android {
         // Deliberately different from upstream's dev.citali.lunartune: this fork installs side by
         // side with the original app instead of trying to replace/update it (a different signing
         // key would otherwise make INSTALL_FAILED_UPDATE_INCOMPATIBLE).
-        applicationId = "com.alexjames.applemusic"
+        applicationId = "com.alexjames.applemusic.dev"
         minSdk = 26
         targetSdk = 37
         // dev carries a higher build number than the released 2.3 (230) so that a sideloaded
         // dev APK is a real update instead of a same-version reinstall the installer can skip.
-        versionCode = 255
+        // A .dev identity build is a test build. It carries the commit-hash badge and never asks
+        // to update itself: the updater would otherwise offer the release APK, which has a
+        // different package name and cannot replace this one. Derived from the applicationId so
+        // the release line can never inherit the flag by accident.
+        buildConfigField("boolean", "SHOW_BUILD_HASH", "${applicationId?.endsWith(".dev") ?: false}")
+        versionCode = 257
         versionName = "2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
