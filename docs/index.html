@@ -184,7 +184,7 @@
   section{padding:clamp(42px,7vw,74px) 0 0}
   .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px;padding:0 4px}
   h2{font-size:clamp(26px,3.6vw,34px);letter-spacing:-.03em;line-height:1.1;margin:0;font-weight:700}
-  .sec-head .more{font-size:15px;color:var(--music-b);font-weight:500;letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
+  .sec-head .more{font-size:15px;color:var(--label-3);font-weight:500;letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
   .sec-sub{color:var(--label-2);font-size:15px;margin:6px 4px 20px;max-width:56ch}
 
   /* ---------------- grouped list (iOS inset list) ---------------- */
@@ -334,7 +334,7 @@
   .faq .body a{color:var(--music-b)}
 
   /* ---------------- footer + tab bar ---------------- */
-  footer{padding:44px 0 20px;text-align:center}
+  footer{padding:44px 0 92px;text-align:center}   /* the tab bar floats here: keep the last line clear of it */
   footer .credit{font-size:12px;color:var(--label-3);line-height:1.7}
   footer .dots-line{width:44px;height:.5px;background:var(--sep);margin:0 auto 18px}
   footer .foot-brand{display:flex;flex-direction:column;align-items:center;gap:11px;margin:0 auto 12px}
@@ -372,9 +372,31 @@
       background:rgba(28,28,30,.72);
       box-shadow:0 24px 60px -24px rgba(0,0,0,.95),0 1px 0 rgba(255,255,255,.1) inset;
     }
-    .tab{min-width:78px;font-size:10.5px}
-    footer{padding-bottom:52px}
+    /* on a computer the five tabs sit in a bar under the title, not floating over the page */
+    .tabbar{
+      top:52px;bottom:auto;left:0;right:0;transform:none;border-radius:0;border:0;
+      border-bottom:.5px solid rgba(255,255,255,.09);
+      background:#0c0c0e;box-shadow:none;padding:0 12px;
+    }
+    /* on a computer the tabs read as a quiet text row, like a menu under the title */
+    .tabs{width:auto;gap:30px}
+    .tab{flex:0 0 auto;min-width:0;flex-direction:row;gap:0;padding:9px 2px;font-size:13px;
+      font-weight:500;letter-spacing:-.005em;color:var(--label-3)}
+    .tab .ic{display:none}
+    .tab:hover{color:var(--label)}
+    .tab.active,.tab.active:hover{color:var(--music-b)}
+    footer{padding-bottom:44px}
+    /* a computer has no phone status bar: time, wifi and battery go away */
+    .statusbar{display:none}
+    .chrome{background:#0c0c0e;border-bottom:0}
+    .nav-title{opacity:1;transform:none}   /* the name is always there on a computer */
+    :root{--stick:104px}
   }
+  /* a mouse drags the picture strip the way a finger does */
+  .carousel{cursor:grab}
+  .carousel.dragging{cursor:grabbing;scroll-snap-type:none}
+  .carousel.dragging .shot{cursor:grabbing}
+  .shot img{-webkit-user-drag:none;user-drag:none}
 
   /* ---------------- how to install ---------------- */
   .steps{background:var(--card);border-radius:var(--radius-card);overflow:hidden}
@@ -497,8 +519,7 @@
     .nf-col a:hover,.nf-soc a:hover{transform:none}
   }
   /* ================= report form ================= */
-  section[id]{scroll-margin-top:104px}
-  #report{scroll-margin-top:104px}
+  section[id],#report{scroll-margin-top:var(--stick,104px)}
   .nff{margin-top:16px;padding:20px 18px 18px;background:var(--card);border-radius:22px;
     box-shadow:0 0 0 .5px rgba(255,255,255,.09)}
   .nff-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0;
@@ -531,6 +552,26 @@
   .nff-area .k{padding-top:4px}
   .nff-area textarea{resize:vertical;min-height:96px;line-height:1.5}
   .nff-row:focus-within{background:rgba(255,255,255,.045)}
+
+  /* ---- add a file: a picture of the bug, or a log ---- */
+  .nff-files{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .nff-addf{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 11px;
+    border:0;border-radius:11px;background:rgba(255,255,255,.08);color:var(--label);
+    font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+    transition:background .18s var(--ease-soft)}
+  .nff-addf:hover{background:rgba(255,255,255,.14)}
+  .nff-addf svg{width:15px;height:15px;display:block;opacity:.85}
+  .nff-fmeta{font-size:12.5px;color:var(--label-3)}
+  .nff-flist{list-style:none;margin:9px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .nff-fchip{display:flex;align-items:center;gap:9px;padding:8px 9px 8px 11px;border-radius:11px;
+    background:rgba(255,255,255,.045);font-size:13px;min-width:0}
+  .nff-fchip .nm{color:var(--label-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nff-fchip .sz{color:var(--label-3);font-size:12px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .nff-fx{margin-left:auto;flex:0 0 auto;width:24px;height:24px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.07);color:var(--label-2);font-size:14px;line-height:1;cursor:pointer;
+    display:grid;place-items:center;font-family:inherit}
+  .nff-fx:hover{background:rgba(255,255,255,.14);color:var(--label)}
+  .nff-fgh{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--label-3)}
 
   .nff-check{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
   .nff-robot{display:inline-flex;align-items:center;gap:9px;font-size:13.5px;color:var(--label-2);cursor:pointer}
@@ -567,6 +608,7 @@
   .nff-send[disabled]{background:rgba(235,235,245,.13);color:var(--label-3);box-shadow:none;cursor:not-allowed}
   .nff-send[disabled]:active{transform:none;filter:none}
   .nff-send.busy{background:rgba(235,235,245,.13);color:var(--label);box-shadow:none;cursor:progress}
+  .nff-send.cooling{background:rgba(235,235,245,.10);color:var(--label-3);box-shadow:none;cursor:not-allowed;font-size:14px}
   .nff-hint{font-size:12.5px;color:var(--label-3)}
   .nff-hint:empty{display:none}
   .nff-alt{font-size:12.5px;color:var(--label-3)}
@@ -576,7 +618,21 @@
     box-shadow:0 0 0 .5px rgba(48,209,88,.34)}
   .nff-done b{display:block;font-size:14.5px;margin-bottom:3px}
   .nff-done p{margin:0 0 8px;font-size:13px;line-height:1.5;color:var(--label-2)}
-  .nff-done a{font-size:13px;color:#6ee7a0;text-decoration:underline;text-underline-offset:3px}
+  .nff-done-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:2px}
+  .nff-open{border:0;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:#6ee7a0;
+    background:rgba(48,209,88,.14);border-radius:100px;padding:7px 14px;transition:background .18s}
+  .nff-open:hover{background:rgba(48,209,88,.22)}
+  .nff-cool{font-size:12.5px;color:var(--label-3);font-variant-numeric:tabular-nums}
+  .nff-sent{margin-top:12px;padding:12px 13px;border-radius:12px;background:rgba(255,255,255,.04);
+    box-shadow:0 0 0 .5px rgba(255,255,255,.07)}
+  .nff-sent-row{display:flex;gap:12px;padding:5px 0;font-size:13px}
+  .nff-sent-row + .nff-sent-row{border-top:.5px solid var(--sep)}
+  .nff-sent-row span:first-child{flex:0 0 46px;color:var(--label-3)}
+  .nff-sent-row span:last-child{flex:1;min-width:0;color:var(--label-2);text-align:right;overflow-wrap:anywhere}
+  .nff-sent-issue{display:flex;flex-direction:column;gap:3px;padding:8px 0 2px;border-top:.5px solid var(--sep);font-size:13px}
+  .nff-sent-issue span:first-child{color:var(--label-3)}
+  .nff-sent-issue span:last-child{color:var(--label-2);white-space:pre-wrap;line-height:1.5}
+  .nff-sent-foot{margin-top:9px;font-size:11.5px;color:var(--label-3);letter-spacing:.02em}
   @media(max-width:620px){
     .nff{padding:18px 14px 16px}
     .nff-row .k{width:44px;font-size:13.5px}
@@ -638,7 +694,7 @@
   <section id="screens">
     <div class="sec-head rv">
       <h2>The app, screen by screen</h2>
-      <a class="more" href="#screens">9 photos</a>
+      <span class="more">9 photos</span>
     </div>
     <p class="sec-sub rv">Nine captures from the shipping build. Nothing staged, nothing retouched — this is what opens when you tap the icon.</p>
     <div class="carousel rv" id="carousel">
@@ -846,7 +902,7 @@
       </div>
       <div class="item">
         <button type="button" aria-expanded="false"><span class="q">What leaves my phone?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
-        <div class="body"><div><p>Streams and library requests go to YouTube Music, so Google sees them the way it would in any client. Update checks hit GitHub. Last.fm, ListenBrainz and Discord talk to their services only once you connect them.</p></div></div>
+        <div class="body"><div><p>Streams and library requests go to YouTube Music, so Google sees them the way it would in any client. The report form is sent through FormSubmit to the developer&rsquo;s inbox. Update checks hit GitHub. Last.fm, ListenBrainz and Discord talk to their services only once you connect them.</p></div></div>
       </div>
       <div class="item">
         <button type="button" aria-expanded="false"><span class="q">Play Protect says the app is unsafe</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
@@ -906,8 +962,7 @@
 
 
 
-    <div id="report" aria-hidden="true"></div>
-    <form class="nff" id="reportForm" novalidate>
+    <form class="nff" id="report" novalidate>
       <div class="nff-head">
         <h3>Report a problem</h3>
         <p id="nffSub">Something wrong with the app or this page? Send it here — it goes straight to my inbox.</p>
@@ -934,6 +989,18 @@
         </label>
       </div>
 
+      <div class="nff-files">
+        <button class="nff-addf" type="button" id="nffAdd">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 11.5 12 20a5.5 5.5 0 0 1-7.8-7.8l8.7-8.7a3.7 3.7 0 0 1 5.2 5.2l-8.7 8.7a1.9 1.9 0 0 1-2.6-2.6l8-8"/></svg>
+          Add file
+        </button>
+        <span class="nff-fmeta" id="nffFMeta">A picture of the problem, or a log — optional</span>
+        <input id="f-file" type="file" multiple hidden
+               accept="image/*,.txt,.log,.json,.zip">
+      </div>
+      <ul class="nff-flist" id="nffFList" hidden></ul>
+      <p class="nff-fgh" id="nffFGh" hidden>GitHub cannot take the file from this page — once the issue opens, drag it into the box.</p>
+
       <div class="nff-check">
         <label class="nff-robot" for="f-human">
           <input id="f-human" type="checkbox">
@@ -955,9 +1022,19 @@
       </div>
 
       <div class="nff-done" id="nffDone" hidden>
-        <b>Message ready</b>
-        <p id="nffDoneT">Your mail app is opening with the message filled in — press send there and it reaches me.</p>
-        <a id="nffLink" href="mailto:alexjames7830@gmail.com">Open it again</a>
+        <b>Thank you for helping this project</b>
+        <p id="nffDoneT">Your message has gone. You can send another one in five minutes.</p>
+        <div class="nff-done-row">
+          <button type="button" class="nff-open" id="nffOpen" aria-expanded="false">Open message</button>
+          <span class="nff-cool" id="nffCool"></span>
+        </div>
+        <div class="nff-sent" id="nffSent" hidden>
+          <div class="nff-sent-row"><span>Date</span><span id="sDate"></span></div>
+          <div class="nff-sent-row"><span>Title</span><span id="sTitle"></span></div>
+          <div class="nff-sent-issue"><span>Issue</span><span id="sIssue"></span></div>
+          <div class="nff-sent-row" id="sFilesRow" hidden><span>Files</span><span id="sFiles"></span></div>
+          <div class="nff-sent-foot">Sent from the Apple Music website</div>
+        </div>
       </div>
     </form>
 
@@ -1091,11 +1168,36 @@
     dots.forEach(function(d, i){ d.classList.toggle('on', i === best); });
   }, {passive:true});
 
+  // drag the strip with a mouse the way a finger does on a phone
+  (function(){
+    var down = false, startX = 0, startLeft = 0, dragged = false;
+    carousel.addEventListener('pointerdown', function(e){
+      if (e.pointerType !== 'mouse') return;
+      down = true; dragged = false; startX = e.clientX; startLeft = carousel.scrollLeft;
+    });
+    window.addEventListener('pointermove', function(e){
+      if (!down) return;
+      var dx = e.clientX - startX;
+      if (Math.abs(dx) > 4){ dragged = true; carousel.classList.add('dragging'); }
+      carousel.scrollLeft = startLeft - dx;
+    });
+    window.addEventListener('pointerup', function(){
+      if (!down) return;
+      down = false;
+      carousel.classList.remove('dragging');
+      if (dragged) carousel.dataset.blockClick = '1';
+      setTimeout(function(){ delete carousel.dataset.blockClick; }, 60);
+    });
+  })();
+
   // lightbox
   var lb = document.getElementById('lb'), lbimg = document.getElementById('lbimg');
   shots.forEach(function(s){
     var img = s.querySelector('img');
-    s.addEventListener('click', function(){ lbimg.src = img.src; lbimg.alt = img.alt; lb.classList.add('on'); });
+    s.addEventListener('click', function(){
+      if (carousel.dataset.blockClick) return;      /* a drag is not a tap */
+      lbimg.src = img.src; lbimg.alt = img.alt; lb.classList.add('on');
+    });
   });
   function closeLb(){ lb.classList.remove('on'); setTimeout(function(){ lbimg.removeAttribute('src'); lbimg.removeAttribute('alt'); }, 260); }
   document.getElementById('lbclose').addEventListener('click', closeLb);
@@ -1121,12 +1223,18 @@
     var target = id ? document.getElementById(id) : null;
     if (!target) return;
     e.preventDefault();
+    // the tab bar lights up the moment it is pressed, not when the scrolling stops
+    if (window.AMTab) window.AMTab(id);
     // A preview frame can refuse history access and refuse smooth scrolling; neither may stop
     // the jump itself, so both are best effort and the plain scroll is the fallback.
-    try {
-      target.scrollIntoView({behavior:'smooth', block:'start'});
-    } catch (_) {
-      window.scrollTo(0, target.getBoundingClientRect().top + window.pageYOffset - 8);
+    if (id === 'top'){
+      try { window.scrollTo({top:0, behavior:'smooth'}); } catch (_) { window.scrollTo(0,0); }
+    } else {
+      try {
+        target.scrollIntoView({behavior:'smooth', block:'start'});
+      } catch (_) {
+        window.scrollTo(0, target.getBoundingClientRect().top + window.pageYOffset - 8);
+      }
     }
     try {
       if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
@@ -1140,10 +1248,22 @@
                   {id:'get', el:document.getElementById('get')},
                   {id:'faq', el:document.getElementById('faq')},
                   {id:'report', el:document.getElementById('report')}];
+  var reportCard = document.querySelector('.nff') || sections[4].el;
+  sections[4].el = reportCard;          /* #report is an empty anchor: measure the card itself */
   function setActive(id){
     tabs.forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-target') === id); });
   }
+  // a pressed tab keeps its red until the page actually stops moving there
+  var lockUntil = 0;
+  window.AMTab = function(id){ setActive(id); lockUntil = Date.now() + 1200; };
+  function releaseLock(){ lockUntil = 0; }
+  ['wheel','touchstart','keydown','mousedown'].forEach(function(ev){
+    window.addEventListener(ev, releaseLock, {passive:true});
+  });
   window.addEventListener('scroll', function(){
+    if (Date.now() < lockUntil) return;
+    var doc = document.documentElement;
+    var atBottom = window.scrollY + window.innerHeight >= doc.scrollHeight - 6;
     var y = window.scrollY + window.innerHeight * 0.42, current = 'top';
     // offsetTop lies when a section sits inside a positioned parent (the footer),
     // so measure from the top of the document instead
@@ -1152,6 +1272,7 @@
       var top = s.el.getBoundingClientRect().top + window.pageYOffset;
       if (top <= y) current = s.id;
     });
+    if (atBottom) current = 'report';   /* the last stretch of the page is always Report */
     setActive(current);
   }, {passive:true});
 })();
@@ -1159,18 +1280,27 @@
 
 <script>
 (function(){
-  var form=document.getElementById('reportForm'); if(!form) return;
+  var form=document.getElementById('report'); if(!form) return;
   var dateEl=document.getElementById('f-date'), titleEl=document.getElementById('f-title'),
       msgEl=document.getElementById('f-msg'), humanEl=document.getElementById('f-human'),
       mathEl=document.getElementById('f-math'), qEl=document.getElementById('mathq'),
       hpEl=document.getElementById('f-hp'), errEl=document.getElementById('nffErr'),
-      doneEl=document.getElementById('nffDone'), linkEl=document.getElementById('nffLink'),
+      doneEl=document.getElementById('nffDone'),
       doneT=document.getElementById('nffDoneT');
   var TO='alexjames7830@gmail.com', a=0,b=0, mode='email', busy=false;
   var GH='https://github.com/AlexJamesHQ/Apple-Music/issues/new';
   var tabs=document.querySelector('.nff-tabs'), tabEls=document.querySelectorAll('.nff-tab'),
       sendEl=document.getElementById('nffSend'),
-      subEl=document.getElementById('nffSub');
+      subEl=document.getElementById('nffSub'),
+      openEl=document.getElementById('nffOpen'),
+      sentEl=document.getElementById('nffSent'),
+      coolEl=document.getElementById('nffCool'),
+      sDate=document.getElementById('sDate'), sTitle=document.getElementById('sTitle'),
+      sIssue=document.getElementById('sIssue'),
+      addBtn=document.getElementById('nffAdd'), fileEl=document.getElementById('f-file'),
+      fList=document.getElementById('nffFList'), fMeta=document.getElementById('nffFMeta'),
+      fGh=document.getElementById('nffFGh'), sFilesRow=document.getElementById('sFilesRow'),
+      sFiles=document.getElementById('sFiles');
 
   /* ---- date: empty by default, typed as MM/DD/YYYY, placeholder 00/00/0000 ---- */
   dateEl.value='';
@@ -1183,6 +1313,43 @@
 
   function newSum(){ a=2+Math.floor(Math.random()*8); b=2+Math.floor(Math.random()*8);
     qEl.textContent = a+' + '+b; mathEl.value=''; }
+
+  /* ---- files: a screenshot, a log, a zip of logs. 10 MB is the hard ceiling ---- */
+  var picked = [], MAX_FILES = 3, MAX_BYTES = 10 * 1024 * 1024;
+  function totalBytes(){ return picked.reduce(function(n,f){ return n + f.size; }, 0); }
+  function kb(n){ return n < 1024 ? n + ' B' : (n < 1048576 ? Math.round(n/1024) + ' KB' : (n/1048576).toFixed(1) + ' MB'); }
+  function drawFiles(){
+    fList.innerHTML = '';
+    picked.forEach(function(f, i){
+      var li = document.createElement('li'); li.className = 'nff-fchip';
+      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = f.name;
+      var sz = document.createElement('span'); sz.className = 'sz'; sz.textContent = kb(f.size);
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'nff-fx';
+      x.setAttribute('aria-label', 'Remove ' + f.name); x.textContent = '×';
+      x.addEventListener('click', function(){ picked.splice(i,1); drawFiles(); });
+      li.appendChild(nm); li.appendChild(sz); li.appendChild(x); fList.appendChild(li);
+    });
+    fList.hidden = picked.length === 0;
+    fMeta.hidden = picked.length > 0;
+    fGh.hidden = !(picked.length > 0 && mode === 'github');
+    /* the real input has to hold exactly the files that are still on the list */
+    try {
+      var dt = new DataTransfer();
+      picked.forEach(function(f){ dt.items.add(f); });
+      fileEl.files = dt.files;
+    } catch (_) {}
+  }
+  addBtn.addEventListener('click', function(){ fileEl.click(); });
+  fileEl.addEventListener('change', function(){
+    var incoming = Array.prototype.slice.call(fileEl.files || []);
+    errEl.textContent = '';
+    incoming.forEach(function(f){
+      if (picked.length >= MAX_FILES){ errEl.textContent = 'Three files is the most one message can carry.'; return; }
+      if (totalBytes() + f.size > MAX_BYTES){ errEl.textContent = 'The files are too big together — keep them under 10 MB.'; return; }
+      picked.push(f);
+    });
+    drawFiles();
+  });
 
   function dateOk(){
     var v=dateEl.value.trim();
@@ -1203,6 +1370,7 @@
     if(!dateOk()) return {m:'The date is empty or not a real date — write it like 00/00/0000.', el:dateEl};
     if(titleEl.value.trim().length<4) return {m:'Give the problem a short title (at least four letters).', el:titleEl};
     if(msgEl.value.trim().length<15) return {m:'Write a little more about the issue — what happened, and where.', el:msgEl};
+    if(totalBytes() > MAX_BYTES) return {m:'The files are too big together — keep them under 10 MB.', el:null};
     if(mode==='email' && !humanEl.checked) return {m:'Tick “I am not a robot” first.', el:null};
     if(mode==='email' && parseInt(mathEl.value,10)!==a+b){
       newSum(); return {m:'The human check is not right — a new sum is on the screen.', el:mathEl};
@@ -1216,10 +1384,12 @@
       var on=t.dataset.mode===m; t.classList.toggle('on',on); t.setAttribute('aria-selected',on?'true':'false');
     });
     sendEl.textContent = m==='github' ? 'Open on GitHub' : 'Send by email';
+    coolTick();
     subEl.textContent = m==='github'
       ? 'A public issue on GitHub, filled in from what you write here.'
       : 'Something wrong with the app or this page? Send it here — it goes straight to my inbox.';
     if(m==='github'){ humanEl.checked=false; mathEl.value=''; }
+    fGh.hidden = !(picked.length > 0 && m === 'github');
     newSum(); gate();
   }
   tabEls.forEach(function(t){ t.addEventListener('click', function(){ setMode(t.dataset.mode); }); });
@@ -1236,40 +1406,162 @@
   function ghUrl(f){
     var qs='?title='+encodeURIComponent('[Website] '+f.t)
           +'&body='+encodeURIComponent('**Date:** '+f.d+'\n\n**What happened:**\n'+f.m
+          + (picked.length ? '\n\n**Files to attach:** '+picked.map(function(x){return x.name;}).join(', ')
+                           + ' — drag them into this box.' : '')
           +'\n\n---\n_sent from the Apple Music website. App 2.5 (270) · Android_');
     return GH+qs;
   }
 
   newSum(); gate();
 
-  form.addEventListener('submit', function(e){
+  /* ---- one message every five minutes; nothing can hammer the inbox ---- */
+  var COOL=5*60*1000, KEY='am_report_last';
+  function lastSend(){ try{ return parseInt(localStorage.getItem(KEY)||'0',10)||0; }catch(_){ return 0; } }
+  function markSend(){ try{ localStorage.setItem(KEY, String(Date.now())); }catch(_){} }
+  function leftMs(){ return Math.max(0, COOL - (Date.now() - lastSend())); }
+  function mmss(ms){ var t=Math.ceil(ms/1000), m=Math.floor(t/60), sec=t%60;
+    return m+':' + (sec<10?'0':'') + sec; }
+  function coolTick(){
+    var left=leftMs();
+    if(left>0){
+      sendEl.classList.add('cooling');
+      sendEl.textContent = 'Send again in ' + mmss(left);
+      setTimeout(coolTick, 1000);
+    } else {
+      sendEl.classList.remove('cooling');
+      sendEl.textContent = mode==='github' ? 'Open on GitHub' : 'Send by email';
+    }
+  }
+  coolTick();
+
+  /* back from FormSubmit after a message with files: the thank-you card is already waiting */
+  (function(){
+    if (!/[?&]sent=1/.test(location.search)) return;
+    var f = recall();
+    doneEl.hidden = false;
+    doneT.textContent = 'Your message has gone. You can send another one in five minutes.';
+    showSent(f);
+    openEl.textContent = 'Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden = true;
+    if (f) clearFields();
+    try { history.replaceState(null, '', location.pathname + '#report'); } catch (_) {}
+  })();
+  drawFiles();
+
+  /* "Open message" — shows exactly what was sent */
+  openEl.addEventListener('click', function(){
+    var open = sentEl.hidden;
+    sentEl.hidden = !open;
+    openEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+    openEl.textContent = open ? 'Hide message' : 'Open message';
+  });
+
+  function sendWithFiles(f){
+    /* The form itself is posted, so the browser carries the real file bytes.
+       FormSubmit only documents attachments on a multipart form post — not on AJAX. */
+    var extra = { _subject:'[Apple Music] ' + f.t, _template:'table', _captcha:'false',
+                  _next: location.origin + location.pathname + '?sent=1#report',
+                  from:'Apple Music website' };
+    Object.keys(extra).forEach(function(k){
+      var ex = form.querySelector('input[data-extra="'+k+'"]');
+      if (!ex){ ex = document.createElement('input'); ex.type='hidden'; ex.name=k;
+                ex.setAttribute('data-extra', k); form.appendChild(ex); }
+      ex.value = extra[k];
+    });
+    fileEl.name = 'attachment';
+    form.setAttribute('method', 'POST');
+    form.setAttribute('action', 'https://formsubmit.co/' + TO);
+    form.setAttribute('enctype', 'multipart/form-data');
+    remember(f);
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (_) {}
+    form.submit();                   /* goes to FormSubmit and straight back to ?sent=1 */
+  }
+
+  /* what was sent, kept for the thank-you panel after that round trip */
+  function remember(f){
+    try {
+      localStorage.setItem('am_report_sent', JSON.stringify(
+        { d:f.d, t:f.t, m:f.m, files: picked.map(function(x){ return x.name; }) }));
+    } catch (_) {}
+  }
+  function recall(){
+    try { return JSON.parse(localStorage.getItem('am_report_sent') || 'null'); } catch (_) { return null; }
+  }
+  function showSent(f){
+    if (!f) return;
+    sDate.textContent = f.d || ''; sTitle.textContent = f.t || ''; sIssue.textContent = f.m || '';
+    var names = (f.files && f.files.length) ? f.files : picked.map(function(x){ return x.name; });
+    if (names.length){ sFiles.textContent = names.join(', '); sFilesRow.hidden = false; }
+    else { sFiles.textContent = ''; sFilesRow.hidden = true; }
+  }
+  function clearFields(){
+    titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value='';
+    picked = []; drawFiles(); newSum();
+  }
+
+  async function postForm(f){
+    var res = await fetch('https://formsubmit.co/ajax/'+TO, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body: JSON.stringify({
+        _subject: '[Apple Music] ' + f.t,
+        _template: 'table',
+        _captcha: 'false',
+        date: f.d, title: f.t, issue: f.m,
+        from: 'Apple Music website'
+      })
+    });
+    if(!res.ok) throw new Error('http '+res.status);
+    var data = await res.json().catch(function(){ return {}; });
+    if(data && data.success === 'false') throw new Error('rejected');
+    return true;
+  }
+
+  form.addEventListener('submit', async function(e){
     e.preventDefault();
     errEl.textContent='';
-    if(hpEl.value){ doneEl.hidden=false; doneT.textContent='Thanks — nothing else to do.'; return; }
+    if(hpEl.value){ return; }                       /* a bot filled the hidden field: nothing happens */
     if(busy) return;
+    if(leftMs()>0){ errEl.textContent='Please wait '+mmss(leftMs())+' before sending another message.'; return; }
     var pb=firstProblem();
     if(pb){ errEl.textContent=pb.m; if(pb.el) pb.el.focus(); return; }
     var f=fields();
+
+    if(mode==='github'){
+      window.open(ghUrl(f),'_blank','noopener');
+      doneEl.hidden=false;
+      doneT.textContent='GitHub is opening in a new tab with the issue filled in — sign in there and press “Submit new issue”.';
+      remember(f);
+      showSent(recall() || f);
+      clearFields();
+      return;
+    }
+
+    if(picked.length){                      /* a file cannot travel in a JSON body */
+      sendEl.classList.add('busy');
+      sendEl.textContent='Sending…';
+      remember(f);
+      try { if (window.AMTab) window.AMTab('report'); } catch (_) {}
+      sendWithFiles(f);
+      return;
+    }
+
     busy=true;
     sendEl.classList.add('busy');
-    sendEl.textContent='Working…';
-    setTimeout(function(){
-      var url = mode==='github' ? ghUrl(f) : mailUrl(f);
-      linkEl.href=url; doneEl.hidden=false;
-      if(mode==='github'){
-        doneT.textContent='GitHub is opening in a new tab with the issue filled in — sign in there and press “Submit new issue”.';
-        linkEl.textContent='Open GitHub again';
-        window.open(url,'_blank','noopener');
-      } else {
-        doneT.textContent='Your mail app is opening with the date, title and issue filled in — press send there and it reaches me.';
-        linkEl.textContent='Open it again';
-        window.location.href=url;
-      }
-      titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value='';
-      busy=false; sendEl.classList.remove('busy'); newSum();
-      sendEl.textContent = mode==='github' ? 'Open on GitHub' : 'Send by email';
-      gate();
-    }, 650);
+    sendEl.textContent='Sending…';
+    try{
+      await postForm(f);
+      markSend();
+      remember(f);
+      doneEl.hidden=false;
+      doneT.textContent='Your message has gone. You can send another one in five minutes.';
+      showSent(f);
+      openEl.textContent='Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden=true;
+      clearFields();
+    }catch(err){
+      errEl.textContent='The message could not go just now — check the connection and try again in a minute.';
+    }
+    busy=false; sendEl.classList.remove('busy');
+    gate(); coolTick();
   });
 })();
 </script>
