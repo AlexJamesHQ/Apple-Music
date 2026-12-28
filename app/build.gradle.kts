@@ -75,7 +75,7 @@ android {
         // different package name and cannot replace this one. Derived from the applicationId so
         // the release line can never inherit the flag by accident.
         buildConfigField("boolean", "SHOW_BUILD_HASH", "${applicationId?.endsWith(".dev") ?: false}")
-        versionCode = 266
+        versionCode = 267
         versionName = "2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
