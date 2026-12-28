@@ -165,9 +165,8 @@ jobs:
           TOGETHER_BEARER_TOKEN: ${{ secrets.TOGETHER_BEARER_TOKEN }}
           CANVAS_BEARER_TOKEN: ${{ secrets.CANVAS_BEARER_TOKEN }}
           LRC_RED_CONTACT: ${{ secrets.LRC_RED_CONTACT }}
-        # A push to dev is a test build: skip R8 so the run lands in a fraction of the time. Tag
-        # builds keep minify + resource shrinking - that is what a shipped release is.
-        env:
+          # A push to dev is a test build: skip R8 so the run lands in a fraction of the time. Tag
+          # builds keep minify + resource shrinking - that is what a shipped release is.
           FAST_DEV: ${{ startsWith(github.ref, 'refs/tags/') && 'false' || 'true' }}
         run: |
           echo "fastDevBuild=$FAST_DEV"
