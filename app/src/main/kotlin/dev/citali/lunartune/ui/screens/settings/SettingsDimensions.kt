@@ -39,17 +39,7 @@ object SettingsDimensions {
                 ScreenHorizontalPadding
             }
 
-    /**
-     * Room under the last row of a settings list.
-     *
-     * On a phone the mini player is drawn about 190dp above the screen edge on these pages while
-     * the shared inset reports far less, so 32dp left the last control under it. The row now stays
-     * visible on every page - hiding it while the page still held its slot produced a black plate -
-     * so the room has to come from the page that needs it. 200dp clears the measured row with
-     * margin; the cost is empty space at the end of a list when playback is dismissed, which is
-     * cheaper than a switch nobody can reach.
-     */
-    val ScreenBottomPadding = 200.dp
+    val ScreenBottomPadding = 32.dp
     val SectionSpacing = 14.dp
     val SegmentedGroupHorizontalPadding = 26.dp
 

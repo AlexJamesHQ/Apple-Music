@@ -5579,14 +5579,23 @@ class MusicService :
     }
 
     /**
-     * Keeps one artist from filling the endless queue: after two songs by the same artist, later
-     * ones by that artist are moved back rather than dropped, so a page that only knows one artist
-     * still plays instead of leaving a hole.
+     * Keeps one artist from filling the endless queue.
+     *
+     * The previous version moved extra songs by a repeated artist to the back instead of dropping
+     * them, which on a page that is mostly one artist changed nothing: they still played, three
+     * songs later. The songs are now dropped, and [priorArtistCounts] carries what the queue already
+     * holds, so the cap cannot be spent again on every page.
+     *
+     * A page that is *only* one artist still has to play - [cap] is relaxed by the caller rather
+     * than leaving the listener in silence.
      */
-    private fun diversifyByArtist(items: List<MediaItem>): List<MediaItem> {
-        val artistCounts = HashMap<String, Int>()
-        val firstPass = ArrayList<MediaItem>(items.size)
-        val overflow = ArrayList<MediaItem>()
+    private fun diversifyByArtist(
+        items: List<MediaItem>,
+        priorArtistCounts: Map<String, Int>,
+        cap: Int,
+    ): List<MediaItem> {
+        val artistCounts = HashMap<String, Int>(priorArtistCounts)
+        val kept = ArrayList<MediaItem>(items.size)
         for (item in items) {
             val artist =
                 item.mediaMetadata.artist
@@ -5595,14 +5604,32 @@ class MusicService :
                     ?.lowercase()
                     .orEmpty()
             val seen = artistCounts.getOrDefault(artist, 0)
-            if (artist.isEmpty() || seen < INFINITE_QUEUE_ARTIST_CAP) {
+            if (artist.isEmpty() || seen < cap) {
                 artistCounts[artist] = seen + 1
-                firstPass += item
-            } else {
-                overflow += item
+                kept += item
             }
         }
-        return firstPass + overflow
+        return kept
+    }
+
+    /** Songs by each artist in the queue's tail, so the artist cap spans pages, not one page. */
+    private fun artistCountsInQueueTail(tailSize: Int = 24): Map<String, Int> {
+        val counts = HashMap<String, Int>()
+        if (player.mediaItemCount == 0) return counts
+        val from = (player.mediaItemCount - tailSize).coerceAtLeast(0)
+        for (index in from until player.mediaItemCount) {
+            val artist =
+                player
+                    .getMediaItemAt(index)
+                    .mediaMetadata
+                    .artist
+                    ?.toString()
+                    ?.trim()
+                    ?.lowercase()
+                    .orEmpty()
+            if (artist.isNotEmpty()) counts[artist] = counts.getOrDefault(artist, 0) + 1
+        }
+        return counts
     }
 
     fun onInfiniteQueueEnabled() {
@@ -5659,11 +5686,10 @@ class MusicService :
                     if (generation != infiniteQueueGeneration) return@launch
 
                     if (newItems.isNotEmpty()) {
-                        // What the endless queue adds should feel like a continuation, not a loop of
-                        // the last hour: songs heard in the previous four hours stay out, and one
-                        // artist may not take more than two of every ten slots. Both are ordering
-                        // decisions - nothing is thrown away unless the whole page is recent, in
-                        // which case the first few are kept rather than leaving the queue to die.
+                        // What the endless queue adds should continue the mood the listener is in -
+                        // the radio is seeded from the song playing right now, so the mood is already
+                        // right - without becoming a loop: songs heard in the previous four hours
+                        // stay out, and one artist may not take more than two of every ten slots.
                         val recentIds =
                             withContext(Dispatchers.IO) {
                                 database.songIdsPlayedSince(
@@ -5671,9 +5697,62 @@ class MusicService :
                                 )
                             }.toHashSet()
                         val freshItems = newItems.filterNot { item -> item.mediaId in recentIds }
-                        val ordered = diversifyByArtist(freshItems.ifEmpty { newItems })
-                        player.addMediaItems(ordered)
-                        ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
+                        val priorCounts = artistCountsInQueueTail()
+                        val pool = freshItems.toMutableList()
+                        var ordered =
+                            diversifyByArtist(pool, priorCounts, INFINITE_QUEUE_ARTIST_CAP)
+                        // One radio page is often four or five songs, all from the same corner of
+                        // the catalogue. When the cap leaves too little to listen to, the next page
+                        // is pulled in and the cap is applied to the combined pool, so the queue
+                        // keeps its variety instead of just ending early.
+                        var refillPages = 0
+                        while (
+                            ordered.size < INFINITE_QUEUE_MIN_APPEND &&
+                            filter == QueueFilter.ALL &&
+                            activeQueue.hasNextPage() &&
+                            refillPages < INFINITE_QUEUE_REFILL_PAGES
+                        ) {
+                            refillPages++
+                            val page =
+                                withContext(Dispatchers.IO) {
+                                    activeQueue
+                                        .nextPage()
+                                        .filterPlaybackContent(hideExplicit, hideVideo)
+                                }
+                            val added =
+                                page.filter { item ->
+                                    item.mediaId !in knownIds && item.mediaId !in recentIds
+                                }
+                            if (added.isEmpty()) break
+                            knownIds.addAll(added.map { it.mediaId })
+                            pool += added
+                            ordered =
+                                diversifyByArtist(pool, priorCounts, INFINITE_QUEUE_ARTIST_CAP)
+                        }
+                        // A radio page that knows one artist only would be emptied by the cap. Widen
+                        // it a step at a time instead of going quiet.
+                        if (ordered.isEmpty() && freshItems.isNotEmpty()) {
+                            ordered =
+                                diversifyByArtist(
+                                    freshItems,
+                                    priorCounts,
+                                    INFINITE_QUEUE_RELAXED_ARTIST_CAP,
+                                )
+                        }
+                        if (ordered.isEmpty()) {
+                            ordered = freshItems
+                        }
+                        Timber.d(
+                            "Endless queue: %d of %d songs kept (%d recent dropped, artist cap %d)",
+                            ordered.size,
+                            newItems.size,
+                            newItems.size - freshItems.size,
+                            INFINITE_QUEUE_ARTIST_CAP,
+                        )
+                        if (ordered.isNotEmpty()) {
+                            player.addMediaItems(ordered)
+                            ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
+                        }
                     }
 
                     currentQueue = activeQueue
@@ -10545,8 +10624,17 @@ class MusicService :
         /** How far back the endless queue looks when deciding a song is "just played". */
         const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L
 
-        /** Songs by one artist allowed before the rest are moved to the back. */
+        /** Songs by one artist allowed in the queue's tail before the rest are dropped. */
         const val INFINITE_QUEUE_ARTIST_CAP = 2
+
+        /** The cap used when a page knows a single artist, so the queue never goes silent. */
+        const val INFINITE_QUEUE_RELAXED_ARTIST_CAP = 4
+
+        /** Below this many songs the endless queue pulls another radio page before giving up. */
+        const val INFINITE_QUEUE_MIN_APPEND = 5
+
+        /** How many extra pages one endless-queue pass may pull. */
+        const val INFINITE_QUEUE_REFILL_PAGES = 2
 
         const val ROOT = "root"
         const val HOME = "home"

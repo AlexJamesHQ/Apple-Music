@@ -347,6 +347,13 @@ fun BottomSheetPlayer(
     hazeState: HazeState? = null,
     /** Downward drift (px) for the collapsed row while the navigation bar is away. */
     navbarHiddenOffset: (() -> Float)? = null,
+    /**
+     * How far the collapsed row has stepped aside for the page on screen: 0 stays put, 1 is out
+     * of the way. Settings pages reserve room for the row, but the row is drawn higher than that
+     * room and covers whichever control happens to sit last, so on those pages it slides out and
+     * returns on the way back. Paint only - playback is never touched.
+     */
+    hideRowFraction: (() -> Float)? = null,
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -1345,13 +1352,14 @@ fun BottomSheetPlayer(
             playerConnection.service.stopAndClearPlayback(clearPersistentState = true)
         },
         backHandlerEnabled = !aodModeEnabled,
-        // The drift is clamped to the row's own footprint: a page whose navigation bar is away
-        // used to be able to push the row further than that, which drew it off the screen and read
-        // as the mini player randomly disappearing. Past that point there is nothing left to move
-        // into.
         collapsedOffsetPx = {
             val drift = navbarHiddenOffset?.invoke() ?: 0f
-            drift.coerceIn(0f, hiddenRowOffsetPx)
+            val hidden = hideRowFraction?.invoke() ?: 0f
+            // Far enough that the row clears the screen edge and the navigation footprint under
+            // it; anything less leaves a sliver of artwork over the last setting.
+            // Clamped to the row's own footprint: a page whose navigation bar is away could push the
+            // row past the screen edge, which read as the mini player randomly disappearing.
+            (drift + (hidden * hiddenRowOffsetPx)).coerceIn(0f, hiddenRowOffsetPx)
         },
         // Only the row itself is clickable. The rest of the collapsed slot is the
         // navigation bar's footprint, and a tap there must reach the page or the
