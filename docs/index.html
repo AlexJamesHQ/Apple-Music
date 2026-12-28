@@ -1404,8 +1404,8 @@
   /* the message is written here, then handed to the visitor's own mail app */
   function mailUrl(f){
     var to = 'alexjames' + '7830' + '@' + 'gmail.com';
-    /* the letterhead is the app name; the title only lives in the subject */
-    var lines = ['Apple Music', 'Date: ' + f.d];
+    /* the letterhead is the app name, then the title the visitor gave */
+    var lines = ['Apple Music', 'Title: ' + f.t, 'Date: ' + f.d];
     if (f.e) lines.push('From: ' + f.e);
     lines.push('', 'Issue:', f.m, '', 'Your friends from,', 'Apple Music');
     return 'mailto:' + to
