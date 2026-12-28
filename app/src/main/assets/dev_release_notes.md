@@ -1,5 +1,5 @@
 ### What changed in v2.5
-December 20, 2026
+January 01, 2027
 
 - The mini player no longer covers the last setting.
 - The black band under it is gone, and the player no longer disappears on Home.
