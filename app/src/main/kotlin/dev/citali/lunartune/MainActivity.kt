@@ -395,6 +395,7 @@ import moe.rukamori.archivetune.innertube.models.AlbumItem
 import moe.rukamori.archivetune.innertube.models.ArtistItem
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.SongItem
+import timber.log.Timber
 
 @Suppress("DEPRECATION", "ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
 @AndroidEntryPoint
@@ -1643,13 +1644,13 @@ class MainActivity : FragmentActivity() {
                     // that is not drawn but still owns 70dp looks like a black band under the last
                     // setting, which is exactly what it did the first time. One fraction drives
                     // both the row and the padding, so the two travel on one clock.
-                    val currentRoute =
+                    val playerRowRoute =
                         navController
                             .currentBackStackEntryAsState()
                             .value
                             ?.destination
                             ?.route
-                    val settingsRouteActive = currentRoute?.startsWith("settings") == true
+                    val settingsRouteActive = playerRowRoute?.startsWith("settings") == true
                     // One object, written by one animation, read by both consumers - the row and the
                     // page's bottom padding. It used to be a value recomposed into a lambda, and a
                     // stale lambda is the only way the row could end up drawn away on a page that
@@ -1659,13 +1660,13 @@ class MainActivity : FragmentActivity() {
                     // Keyed on the route itself rather than a boolean: if the value is ever left at 1
                     // by a navigation that skipped the toggle, walking back to another route still
                     // animates it home, so it heals itself instead of waiting for a restart.
-                    LaunchedEffect(currentRoute) {
+                    LaunchedEffect(playerRowRoute) {
                         val target = if (settingsRouteActive) 1f else 0f
                         animate(pillHideFraction.floatValue, target) { value, _ ->
                             pillHideFraction.floatValue = value
                         }
                         pillHideFraction.floatValue = target
-                        Timber.d("Player row hide: route=%s fraction=%.2f", currentRoute, target)
+                        Timber.d("Player row hide: route=%s fraction=%.2f", playerRowRoute, target)
                     }
                     val currentBottomInset = rememberUpdatedState(bottomInset)
                     val currentNavBarShown = rememberUpdatedState(shouldShowNavigationBar && !useRail)
