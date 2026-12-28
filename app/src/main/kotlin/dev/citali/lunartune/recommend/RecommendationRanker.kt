@@ -60,6 +60,8 @@ object RecommendationRanker {
         items: List<MediaItem>,
         profile: TasteProfile,
         queuedArtistKeys: Set<String>,
+        /** Year of the song that is playing - the anchor for era continuity. */
+        currentYear: Int? = null,
     ): List<Scored> {
         if (items.isEmpty()) return emptyList()
         val size = items.size
@@ -69,7 +71,17 @@ object RecommendationRanker {
                 val artist = item.artistKey()
                 val affinity = profile.affinityOf(artist)
                 val year = item.yearOrNull()
+                // Era is two things: the years this listener lives in, and how close this song is to
+                // the one playing now. A radio that jumps from a 1998 track to a 2024 one and back
+                // sounds broken even when both are liked.
                 val eraFit = profile.eraFit(year)
+                val eraProximity =
+                    if (year != null && currentYear != null) {
+                        (1.0 - (kotlin.math.abs(year - currentYear) / ERA_PROXIMITY_SPAN_YEARS)).coerceIn(0.0, 1.0)
+                    } else {
+                        0.5
+                    }
+                val eraScore = eraFit * 0.6 + eraProximity * 0.4
                 val known = profile.knows(artist)
                 val discovery = if (known) 0.0 else 1.0
                 // The first item of a page is YouTube's own best guess, the last is its worst.
@@ -80,7 +92,7 @@ object RecommendationRanker {
                 var score =
                     similarity * WEIGHT_RADIO_SIMILARITY +
                         affinity * WEIGHT_ARTIST_AFFINITY +
-                        eraFit * WEIGHT_ERA_FIT +
+                        eraScore * WEIGHT_ERA_FIT +
                         discovery * WEIGHT_DISCOVERY +
                         (if (repeat) 0.0 else 1.0) * WEIGHT_FRESHNESS
                 if (repeat) score -= PENALTY_QUEUE_REPEAT
@@ -108,9 +120,13 @@ object RecommendationRanker {
         items: List<MediaItem>,
         profile: TasteProfile,
         queuedArtistKeys: Set<String>,
-    ): List<MediaItem> = rank(items, profile, queuedArtistKeys).map(Scored::item)
+        currentYear: Int? = null,
+    ): List<MediaItem> = rank(items, profile, queuedArtistKeys, currentYear).map(Scored::item)
 
     private const val STRONG_AFFINITY = 0.55
+
+    /** Ten years away from the playing song reads as "a different era" for proximity purposes. */
+    private const val ERA_PROXIMITY_SPAN_YEARS = 10.0
 
     private fun TasteProfile.knows(artistKey: String): Boolean =
         artistKey.isNotEmpty() &&

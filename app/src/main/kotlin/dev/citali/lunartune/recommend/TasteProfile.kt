@@ -50,6 +50,13 @@ data class TasteProfile(
         return (short * 0.5 + mid * 0.3 + long * 0.2).coerceIn(0.0, 1.0)
     }
 
+    /** True once this device has played [artistKey] at all, in any window. */
+    fun knowsArtist(artistKey: String): Boolean =
+        artistKey.isNotEmpty() &&
+            (shortTermArtists.containsKey(artistKey) ||
+                midTermArtists.containsKey(artistKey) ||
+                longTermArtists.containsKey(artistKey))
+
     /** How well [year] matches the eras this listener lives in; 0.5 when nothing is known. */
     fun eraFit(year: Int?): Double {
         if (year == null || eraWeights.isEmpty()) return 0.5
