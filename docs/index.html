@@ -578,9 +578,6 @@
   .nff-err{margin:10px 0 0;font-size:13px;color:#ff8a9b;min-height:0}
   .nff-err:empty{display:none}
   .nff-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
-  .nff-fallback{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--label-3)}
-  .nff-fallback a{color:#0a84ff;text-decoration:none}
-  .nff-fallback a:hover{text-decoration:underline}
   .nff-send{display:inline-flex;align-items:center;justify-content:center;gap:8px;
     padding:13px 26px;border-radius:100px;border:0;cursor:pointer;
     font-family:inherit;font-size:15.5px;font-weight:700;letter-spacing:-.01em;color:#fff;
@@ -900,7 +897,7 @@
       </div>
       <div class="item">
         <button type="button" aria-expanded="false"><span class="q">What leaves my phone?</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
-        <div class="body"><div><p>Streams and library requests go to YouTube Music, so Google sees them the way it would in any client. The report form is sent through FormSubmit to the developer&rsquo;s inbox. Update checks hit GitHub. Last.fm, ListenBrainz and Discord talk to their services only once you connect them.</p></div></div>
+        <div class="body"><div><p>Streams and library requests go to YouTube Music, so Google sees them the way it would in any client. The report form opens your own mail app, so nothing is sent from this page. Update checks hit GitHub. Last.fm, ListenBrainz and Discord talk to their services only once you connect them.</p></div></div>
       </div>
       <div class="item">
         <button type="button" aria-expanded="false"><span class="q">Play Protect says the app is unsafe</span><span class="chev"><svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5L6.5 6.5l-5 5"/></svg></span></button>
@@ -963,7 +960,7 @@
     <form class="nff" id="report" novalidate>
       <div class="nff-head">
         <h3>Report a problem</h3>
-        <p id="nffSub">Something wrong with the app or this page? Send it here — it goes straight to my inbox.</p>
+        <p id="nffSub">Something wrong with the app or this page? Write it here — it opens in your mail app, ready to send.</p>
       </div>
 
       <div class="nff-tabs" role="tablist" aria-label="Where to send">
@@ -980,6 +977,10 @@
         <label class="nff-row" for="f-title">
           <span class="k">Title</span>
           <input id="f-title" name="title" type="text" maxlength="80" placeholder="What went wrong" autocomplete="off">
+        </label>
+        <label class="nff-row" for="f-email">
+          <span class="k">Email</span>
+          <input id="f-email" name="email" type="email" maxlength="120" placeholder="you@example.com — so a reply reaches you" autocomplete="email">
         </label>
         <label class="nff-row nff-area" for="f-msg">
           <span class="k">Issue</span>
@@ -1006,8 +1007,6 @@
       <div class="nff-actions">
         <button class="nff-send" type="submit" id="nffSend">Send by email</button>
       </div>
-      <p class="nff-fallback" id="nffFall" hidden>No answer from the mail service.
-        <a href="#" id="nffMail">Send it with your own mail app instead</a></p>
 
       <div class="nff-done" id="nffDone" hidden>
         <b>Thank you for helping this project</b>
@@ -1020,6 +1019,7 @@
           <div class="nff-sent-row"><span>Date</span><span id="sDate"></span></div>
           <div class="nff-sent-row"><span>Title</span><span id="sTitle"></span></div>
           <div class="nff-sent-issue"><span>Issue</span><span id="sIssue"></span></div>
+          <div class="nff-sent-row" id="sEmailRow" hidden><span>Email</span><span id="sEmail"></span></div>
           <div class="nff-sent-foot">Sent from the Apple Music website</div>
         </div>
       </div>
@@ -1274,7 +1274,7 @@
       hpEl=document.getElementById('f-hp'), errEl=document.getElementById('nffErr'),
       doneEl=document.getElementById('nffDone'),
       doneT=document.getElementById('nffDoneT');
-  var TO='alexjames7830@gmail.com', a=0,b=0, mode='email', busy=false;
+  var a=0,b=0, mode='email', busy=false;
   var GH='https://github.com/AlexJamesHQ/Apple-Music/issues/new';
   var tabs=document.querySelector('.nff-tabs'), tabEls=document.querySelectorAll('.nff-tab'),
       sendEl=document.getElementById('nffSend'),
@@ -1283,8 +1283,9 @@
       sentEl=document.getElementById('nffSent'),
       coolEl=document.getElementById('nffCool'),
       sDate=document.getElementById('sDate'), sTitle=document.getElementById('sTitle'),
-      sIssue=document.getElementById('sIssue'),
-      fallEl=document.getElementById('nffFall'), mailEl=document.getElementById('nffMail');
+      sIssue=document.getElementById('sIssue'), emailEl=document.getElementById('f-email'),
+      sEmail=document.getElementById('sEmail'), sEmailRow=document.getElementById('sEmailRow');
+
 
   /* ---- date: empty by default, typed as MM/DD/YYYY, placeholder 00/00/0000 ---- */
   dateEl.value='';
@@ -1315,6 +1316,8 @@
   });
   function firstProblem(){
     if(!dateOk()) return {m:'The date is empty or not a real date — write it like 00/00/0000.', el:dateEl};
+    if(emailEl && emailEl.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailEl.value.trim()))
+      return {m:'That email address does not look right — leave it empty if you would rather not give one.', el:emailEl};
     if(titleEl.value.trim().length<4) return {m:'Give the problem a short title (at least four letters).', el:titleEl};
     if(msgEl.value.trim().length<15) return {m:'Write a little more about the issue — what happened, and where.', el:msgEl};
     if(mode==='email' && !humanEl.checked) return {m:'Tick “I am not a robot” first.', el:null};
@@ -1333,14 +1336,15 @@
     coolTick();
     subEl.textContent = m==='github'
       ? 'A public issue on GitHub, filled in from what you write here.'
-      : 'Something wrong with the app or this page? Send it here — it goes straight to my inbox.';
+      : 'Something wrong with the app or this page? Write it here — it opens in your mail app, ready to send.';
     if(m==='github'){ humanEl.checked=false; mathEl.value=''; }
     newSum(); gate();
   }
   tabEls.forEach(function(t){ t.addEventListener('click', function(){ setMode(t.dataset.mode); }); });
 
   function fields(){
-    return { d: dateEl.value.trim(),
+    return { e: (emailEl && emailEl.value.trim()) || '',
+             d: dateEl.value.trim(),
              t: titleEl.value.trim(), m: msgEl.value.trim() };
   }
   function mailUrl(f){
@@ -1387,61 +1391,35 @@
 
   /* what was sent, kept so the panel can repeat it */
   function remember(f){
-    try { localStorage.setItem('am_report_sent', JSON.stringify({ d:f.d, t:f.t, m:f.m })); } catch (_) {}
+    try { localStorage.setItem('am_report_sent', JSON.stringify({ d:f.d, t:f.t, m:f.m, e:f.e || '' })); } catch (_) {}
   }
   function showSent(f){
     if (!f) return;
     sDate.textContent = f.d || ''; sTitle.textContent = f.t || ''; sIssue.textContent = f.m || '';
+    if (sEmail && sEmailRow){
+      if (f.e){ sEmail.textContent = f.e; sEmailRow.hidden = false; }
+      else { sEmail.textContent = ''; sEmailRow.hidden = true; }
+    }
   }
   function clearFields(){
-    titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value=''; newSum();
+    titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value='';
+    if (emailEl) emailEl.value=''; newSum();
   }
 
-  /* a slow or silent mail service must not leave the button saying "Sending…" for ever */
-  function withTimeout(promise, ms){
-    return new Promise(function(resolve, reject){
-      var t = setTimeout(function(){ reject(new Error('timeout')); }, ms);
-      promise.then(function(v){ clearTimeout(t); resolve(v); },
-                   function(e){ clearTimeout(t); reject(e); });
-    });
-  }
-
-  async function postForm(f){
-    var res = await withTimeout(fetch('https://formsubmit.co/ajax/'+TO, {
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body: JSON.stringify({
-        _subject: '[Apple Music] ' + f.t,
-        _template: 'table',
-        _captcha: 'false',
-        date: f.d, title: f.t, issue: f.m,
-        from: 'Apple Music website'
-      })
-    }), 20000);
-    if(!res.ok) throw new Error('http '+res.status);
-    var data = await res.json().catch(function(){ return {}; });
-    if(data && data.success === 'false'){
-      /* FormSubmit says plainly when it is still waiting for its activation click */
-      if(/activat/i.test(String(data.message || ''))) throw new Error('activation');
-      throw new Error('rejected');
-    }
-    return true;
-  }
-
-  mailEl.addEventListener('click', function(ev){
-    ev.preventDefault();
-    var f = fields();
+  /* the message is written here, then handed to the visitor's own mail app */
+  function mailUrl(f){
     var to = 'alexjames' + '7830' + '@' + 'gmail.com';
-    var body = 'Date: ' + (f.d || '-') + '\nTitle: ' + (f.t || '-') + '\n\nIssue:\n' + (f.m || '-')
-             + '\n\n--\nsent from the Apple Music website';
-    location.href = 'mailto:' + to + '?subject=' + encodeURIComponent('[Apple Music] ' + (f.t || 'report'))
-                  + '&body=' + encodeURIComponent(body);
-  });
+    var lines = ['Date: ' + f.d, 'Title: ' + f.t];
+    if (f.e) lines.push('From: ' + f.e);
+    lines.push('', 'Issue:', f.m, '', '—', 'Apple Music website');
+    return 'mailto:' + to
+         + '?subject=' + encodeURIComponent('Apple Music — ' + f.t)
+         + '&body=' + encodeURIComponent(lines.join('\n'));
+  }
 
   form.addEventListener('submit', async function(e){
     e.preventDefault();
     errEl.textContent='';
-    fallEl.hidden = true;
     if(hpEl.value){ return; }                       /* a bot filled the hidden field: nothing happens */
     if(busy) return;
     if(leftMs()>0){ errEl.textContent='Please wait '+mmss(leftMs())+' before sending another message.'; return; }
@@ -1459,30 +1437,15 @@
       return;
     }
 
-    busy=true;
-    sendEl.classList.add('busy');
-    sendEl.textContent='Sending…';
-    try{
-      await postForm(f);
-      markSend();
-      remember(f);
-      fallEl.hidden = true;
-      doneEl.hidden=false;
-      doneT.textContent='Your message has gone. You can send another one in five minutes.';
-      showSent(f);
-      openEl.textContent='Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden=true;
-      clearFields();
-    }catch(err){
-      var why = err && err.message;
-      if (why === 'activation')
-        errEl.textContent = 'The form is not switched on yet — FormSubmit is waiting for one click on its activation link. After that this will work.';
-      else if (why === 'timeout')
-        errEl.textContent = 'Nothing came back from the mail service, so this may not have gone. Try once more — or use the mail app link below.';
-      else
-        errEl.textContent = 'The message could not go just now — check the connection and try again in a minute.';
-      fallEl.hidden = false;   /* the words are not lost either way */
-    }
-    busy=false; sendEl.classList.remove('busy');
+    /* hand the words to the visitor's own mail app, then say thank you */
+    try { window.location.href = mailUrl(f); } catch (_) { window.open(mailUrl(f), '_self'); }
+    markSend();
+    remember(f);
+    doneEl.hidden=false;
+    doneT.textContent='Your message is waiting in your mail app — press Send there. You can send another one in five minutes.';
+    showSent(f);
+    openEl.textContent='Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden=true;
+    clearFields();
     gate(); coolTick();
   });
 })();
