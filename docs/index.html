@@ -578,6 +578,9 @@
   .nff-err{margin:10px 0 0;font-size:13px;color:#ff8a9b;min-height:0}
   .nff-err:empty{display:none}
   .nff-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+  .nff-fallback{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--label-3)}
+  .nff-fallback a{color:#0a84ff;text-decoration:none}
+  .nff-fallback a:hover{text-decoration:underline}
   .nff-send{display:inline-flex;align-items:center;justify-content:center;gap:8px;
     padding:13px 26px;border-radius:100px;border:0;cursor:pointer;
     font-family:inherit;font-size:15.5px;font-weight:700;letter-spacing:-.01em;color:#fff;
@@ -1003,6 +1006,8 @@
       <div class="nff-actions">
         <button class="nff-send" type="submit" id="nffSend">Send by email</button>
       </div>
+      <p class="nff-fallback" id="nffFall" hidden>No answer from the mail service.
+        <a href="#" id="nffMail">Send it with your own mail app instead</a></p>
 
       <div class="nff-done" id="nffDone" hidden>
         <b>Thank you for helping this project</b>
@@ -1278,7 +1283,8 @@
       sentEl=document.getElementById('nffSent'),
       coolEl=document.getElementById('nffCool'),
       sDate=document.getElementById('sDate'), sTitle=document.getElementById('sTitle'),
-      sIssue=document.getElementById('sIssue');
+      sIssue=document.getElementById('sIssue'),
+      fallEl=document.getElementById('nffFall'), mailEl=document.getElementById('nffMail');
 
   /* ---- date: empty by default, typed as MM/DD/YYYY, placeholder 00/00/0000 ---- */
   dateEl.value='';
@@ -1391,8 +1397,17 @@
     titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value=''; newSum();
   }
 
+  /* a slow or silent mail service must not leave the button saying "Sending…" for ever */
+  function withTimeout(promise, ms){
+    return new Promise(function(resolve, reject){
+      var t = setTimeout(function(){ reject(new Error('timeout')); }, ms);
+      promise.then(function(v){ clearTimeout(t); resolve(v); },
+                   function(e){ clearTimeout(t); reject(e); });
+    });
+  }
+
   async function postForm(f){
-    var res = await fetch('https://formsubmit.co/ajax/'+TO, {
+    var res = await withTimeout(fetch('https://formsubmit.co/ajax/'+TO, {
       method:'POST',
       headers:{'Content-Type':'application/json','Accept':'application/json'},
       body: JSON.stringify({
@@ -1402,7 +1417,7 @@
         date: f.d, title: f.t, issue: f.m,
         from: 'Apple Music website'
       })
-    });
+    }), 20000);
     if(!res.ok) throw new Error('http '+res.status);
     var data = await res.json().catch(function(){ return {}; });
     if(data && data.success === 'false'){
@@ -1413,9 +1428,20 @@
     return true;
   }
 
+  mailEl.addEventListener('click', function(ev){
+    ev.preventDefault();
+    var f = fields();
+    var to = 'alexjames' + '7830' + '@' + 'gmail.com';
+    var body = 'Date: ' + (f.d || '-') + '\nTitle: ' + (f.t || '-') + '\n\nIssue:\n' + (f.m || '-')
+             + '\n\n--\nsent from the Apple Music website';
+    location.href = 'mailto:' + to + '?subject=' + encodeURIComponent('[Apple Music] ' + (f.t || 'report'))
+                  + '&body=' + encodeURIComponent(body);
+  });
+
   form.addEventListener('submit', async function(e){
     e.preventDefault();
     errEl.textContent='';
+    fallEl.hidden = true;
     if(hpEl.value){ return; }                       /* a bot filled the hidden field: nothing happens */
     if(busy) return;
     if(leftMs()>0){ errEl.textContent='Please wait '+mmss(leftMs())+' before sending another message.'; return; }
@@ -1440,15 +1466,21 @@
       await postForm(f);
       markSend();
       remember(f);
+      fallEl.hidden = true;
       doneEl.hidden=false;
       doneT.textContent='Your message has gone. You can send another one in five minutes.';
       showSent(f);
       openEl.textContent='Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden=true;
       clearFields();
     }catch(err){
-      errEl.textContent = (err && err.message === 'activation')
-        ? 'The form is not switched on yet — FormSubmit is waiting for one click on its activation link. After that this will work.'
-        : 'The message could not go just now — check the connection and try again in a minute.';
+      var why = err && err.message;
+      if (why === 'activation')
+        errEl.textContent = 'The form is not switched on yet — FormSubmit is waiting for one click on its activation link. After that this will work.';
+      else if (why === 'timeout')
+        errEl.textContent = 'Nothing came back from the mail service, so this may not have gone. Try once more — or use the mail app link below.';
+      else
+        errEl.textContent = 'The message could not go just now — check the connection and try again in a minute.';
+      fallEl.hidden = false;   /* the words are not lost either way */
     }
     busy=false; sendEl.classList.remove('busy');
     gate(); coolTick();
