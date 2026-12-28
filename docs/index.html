@@ -948,13 +948,10 @@
         <input class="nff-hp" id="f-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
       </div>
 
-      <p class="nff-note" id="nffNote" hidden>Issues are public — leave account names, e-mail and passwords out.</p>
-
       <p class="nff-err" id="nffErr" role="alert"></p>
 
       <div class="nff-actions">
-        <button class="nff-send" type="submit" id="nffSend" disabled aria-disabled="true">Send by email</button>
-        <span class="nff-hint" id="nffHint">Write the date first — day/month/year, like 12/28/2026.</span>
+        <button class="nff-send" type="submit" id="nffSend">Send by email</button>
       </div>
 
       <div class="nff-done" id="nffDone" hidden>
@@ -1172,8 +1169,8 @@
   var TO='alexjames7830@gmail.com', a=0,b=0, mode='email', busy=false;
   var GH='https://github.com/AlexJamesHQ/Apple-Music/issues/new';
   var tabs=document.querySelector('.nff-tabs'), tabEls=document.querySelectorAll('.nff-tab'),
-      sendEl=document.getElementById('nffSend'), noteEl=document.getElementById('nffNote'),
-      subEl=document.getElementById('nffSub'), hintEl=document.getElementById('nffHint');
+      sendEl=document.getElementById('nffSend'),
+      subEl=document.getElementById('nffSub');
 
   /* ---- date: empty by default, typed as MM/DD/YYYY, placeholder 00/00/0000 ---- */
   dateEl.value='';
@@ -1187,45 +1184,37 @@
   function newSum(){ a=2+Math.floor(Math.random()*8); b=2+Math.floor(Math.random()*8);
     qEl.textContent = a+' + '+b; mathEl.value=''; }
 
-  /* ---- nothing can be sent until every field is filled ---- */
   function dateOk(){
     var v=dateEl.value.trim();
     if(!/^\d{2}\/\d{2}\/\d{4}$/.test(v)) return false;
     var m=parseInt(v.slice(0,2),10), d=parseInt(v.slice(3,5),10), y=parseInt(v.slice(6),10);
     if(m<1||m>12||y<2000||y>2100) return false;
     var dt=new Date(y,m-1,d);
-    return dt.getMonth()===m-1 && dt.getDate()===d;   /* 02/31 must not pass */
+    return dt.getMonth()===m-1 && dt.getDate()===d;
   }
-  function ready(){
-    var t=titleEl.value.trim().length>=4, m=msgEl.value.trim().length>=15;
-    if(!dateOk()) return false;
-    if(mode==='github') return t && m;
-    return t && m && humanEl.checked && parseInt(mathEl.value,10)===a+b;
-  }
-  function gate(){
-    var ok=ready();
-    sendEl.disabled = !ok || busy;
-    sendEl.setAttribute('aria-disabled', String(!ok||busy));
-    if(ok){ hintEl.textContent=''; }
-    else if(!dateOk()){ hintEl.textContent='Write the date first — day/month/year, like 12/28/2026.'; }
-    else if(titleEl.value.trim().length<4 || msgEl.value.trim().length<15){
-      hintEl.textContent='Fill the title and the issue first.';
-    } else if(mode==='email' && !humanEl.checked){ hintEl.textContent='Tick “I am not a robot”.'; }
-    else { hintEl.textContent='Finish the human check.'; }
-    return ok;
-  }
+
+  /* every field is checked the moment Send is pressed — nothing is printed under the button */
+  function gate(){}
   ['input','change','blur'].forEach(function(ev){
     titleEl.addEventListener(ev,gate); msgEl.addEventListener(ev,gate);
     mathEl.addEventListener(ev,gate); humanEl.addEventListener(ev,gate);
   });
-
+  function firstProblem(){
+    if(!dateOk()) return {m:'The date is empty or not a real date — write it like 12/28/2026.', el:dateEl};
+    if(titleEl.value.trim().length<4) return {m:'Give the problem a short title (at least four letters).', el:titleEl};
+    if(msgEl.value.trim().length<15) return {m:'Write a little more about the issue — what happened, and where.', el:msgEl};
+    if(mode==='email' && !humanEl.checked) return {m:'Tick “I am not a robot” first.', el:null};
+    if(mode==='email' && parseInt(mathEl.value,10)!==a+b){
+      newSum(); return {m:'The human check is not right — a new sum is on the screen.', el:mathEl};
+    }
+    return null;
+  }
   function setMode(m){
     mode=m; errEl.textContent=''; doneEl.hidden=true;
     tabs.classList.toggle('gh', m==='github'); form.classList.toggle('gh', m==='github');
     tabEls.forEach(function(t){
       var on=t.dataset.mode===m; t.classList.toggle('on',on); t.setAttribute('aria-selected',on?'true':'false');
     });
-    noteEl.hidden = m!=='github';
     sendEl.textContent = m==='github' ? 'Open on GitHub' : 'Send by email';
     subEl.textContent = m==='github'
       ? 'A public issue on GitHub, filled in from what you write here.'
@@ -1258,10 +1247,10 @@
     errEl.textContent='';
     if(hpEl.value){ doneEl.hidden=false; doneT.textContent='Thanks — nothing else to do.'; return; }
     if(busy) return;
-    if(!gate()){ errEl.textContent='Every field has to be filled before a message can go.'; return; }
+    var pb=firstProblem();
+    if(pb){ errEl.textContent=pb.m; if(pb.el) pb.el.focus(); return; }
     var f=fields();
-    if(!dateOk()){ errEl.textContent='The date is empty or not a real date — it has to read like 12/28/2026.'; dateEl.focus(); return; }
-    busy=true; gate();
+    busy=true;
     sendEl.classList.add('busy');
     sendEl.textContent='Working…';
     setTimeout(function(){
