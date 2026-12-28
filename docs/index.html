@@ -1347,11 +1347,6 @@
              d: dateEl.value.trim(),
              t: titleEl.value.trim(), m: msgEl.value.trim() };
   }
-  function mailUrl(f){
-    var subject='[Apple Music] '+f.t;
-    var body='Date: '+f.d+'\nTitle: '+f.t+'\n\nIssue:\n'+f.m+'\n\n--\nsent from the Apple Music website';
-    return 'mailto:'+TO+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
-  }
   function ghUrl(f){
     var qs='?title='+encodeURIComponent('[Website] '+f.t)
           +'&body='+encodeURIComponent('**Date:** '+f.d+'\n\n**What happened:**\n'+f.m
@@ -1409,7 +1404,8 @@
   /* the message is written here, then handed to the visitor's own mail app */
   function mailUrl(f){
     var to = 'alexjames' + '7830' + '@' + 'gmail.com';
-    var lines = ['Date: ' + f.d, 'Title: ' + f.t];
+    /* the letterhead is the app name; the title only lives in the subject */
+    var lines = ['Apple Music', 'Date: ' + f.d];
     if (f.e) lines.push('From: ' + f.e);
     lines.push('', 'Issue:', f.m, '', 'Your friends from,', 'Apple Music');
     return 'mailto:' + to
