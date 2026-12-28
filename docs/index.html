@@ -1411,7 +1411,7 @@
     var to = 'alexjames' + '7830' + '@' + 'gmail.com';
     var lines = ['Date: ' + f.d, 'Title: ' + f.t];
     if (f.e) lines.push('From: ' + f.e);
-    lines.push('', 'Issue:', f.m, '', '—', 'Apple Music website');
+    lines.push('', 'Issue:', f.m, '', 'Your friends from,', 'Apple Music');
     return 'mailto:' + to
          + '?subject=' + encodeURIComponent('Apple Music — ' + f.t)
          + '&body=' + encodeURIComponent(lines.join('\n'));
