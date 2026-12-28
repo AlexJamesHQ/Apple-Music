@@ -39,6 +39,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -118,6 +119,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -1641,20 +1643,30 @@ class MainActivity : FragmentActivity() {
                     // that is not drawn but still owns 70dp looks like a black band under the last
                     // setting, which is exactly what it did the first time. One fraction drives
                     // both the row and the padding, so the two travel on one clock.
-                    val settingsRouteActive =
+                    val currentRoute =
                         navController
                             .currentBackStackEntryAsState()
                             .value
                             ?.destination
                             ?.route
-                            ?.startsWith("settings") == true
-                    val pillHideFraction by
-                        animateFloatAsState(
-                            targetValue = if (settingsRouteActive) 1f else 0f,
-                            animationSpec = tween(200),
-                            label = "settingsPillHide",
-                        )
-                    val currentPillHideFraction = rememberUpdatedState(pillHideFraction)
+                    val settingsRouteActive = currentRoute?.startsWith("settings") == true
+                    // One object, written by one animation, read by both consumers - the row and the
+                    // page's bottom padding. It used to be a value recomposed into a lambda, and a
+                    // stale lambda is the only way the row could end up drawn away on a page that
+                    // never asked for it (reported as the mini player occasionally missing on Home
+                    // until the app was restarted).
+                    val pillHideFraction = remember { mutableFloatStateOf(0f) }
+                    // Keyed on the route itself rather than a boolean: if the value is ever left at 1
+                    // by a navigation that skipped the toggle, walking back to another route still
+                    // animates it home, so it heals itself instead of waiting for a restart.
+                    LaunchedEffect(currentRoute) {
+                        val target = if (settingsRouteActive) 1f else 0f
+                        animate(pillHideFraction.floatValue, target) { value, _ ->
+                            pillHideFraction.floatValue = value
+                        }
+                        pillHideFraction.floatValue = target
+                        Timber.d("Player row hide: route=%s fraction=%.2f", currentRoute, target)
+                    }
                     val currentBottomInset = rememberUpdatedState(bottomInset)
                     val currentNavBarShown = rememberUpdatedState(shouldShowNavigationBar && !useRail)
                     val playerAwareWindowInsets =
@@ -1675,7 +1687,7 @@ class MainActivity : FragmentActivity() {
                                         navBarShown = currentNavBarShown,
                                         sheet = playerBottomSheetState,
                                         miniPlayerFootprint = MiniPlayerHeight + MiniPlayerBottomSpacing,
-                                        hiddenFraction = currentPillHideFraction,
+                                        hiddenFraction = pillHideFraction,
                                     ),
                                 )
                         }
@@ -2443,7 +2455,7 @@ class MainActivity : FragmentActivity() {
                                             pureBlack = pureBlack,
                                             isMiniPlayerPairedWithNavigation = areBottomBarsPaired,
                                             hazeState = hazeState,
-                                            hideRowFraction = { pillHideFraction },
+                                            hideRowFraction = { pillHideFraction.floatValue },
                                             navbarHiddenOffset = {
                                                 // While the bar is away the collapsed mini
                                                 // player drifts down into its footprint on
@@ -3487,7 +3499,7 @@ private class PlayerAwareBottomInsets(
             // The row's own footprint is reclaimed exactly as it steps aside: on a settings page
             // the player is drawn out of the way, so holding 70dp under it is reserved room for
             // nothing, and that is what read as a black band under the last setting.
-            val reclaim = miniPlayerFootprint * hiddenFraction.value
+            val reclaim = miniPlayerFootprint * hiddenFraction.value.coerceIn(0f, 1f)
             (bottom - reclaim).coerceAtLeast(insetBottom.value).roundToPx()
         }
 }

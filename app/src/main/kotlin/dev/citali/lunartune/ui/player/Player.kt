@@ -244,6 +244,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import timber.log.Timber
 
 private const val SeekbarSettleToleranceMs = 1_500L
 private const val V7BackdropMinArtworkSizePx = 1_024
@@ -1353,13 +1354,21 @@ fun BottomSheetPlayer(
         },
         backHandlerEnabled = !aodModeEnabled,
         collapsedOffsetPx = {
-            val drift = navbarHiddenOffset?.invoke() ?: 0f
-            val hidden = hideRowFraction?.invoke() ?: 0f
-            // Far enough that the row clears the screen edge and the navigation footprint under
-            // it; anything less leaves a sliver of artwork over the last setting.
-            // Clamped to the row's own footprint: a page whose navigation bar is away could push the
-            // row past the screen edge, which read as the mini player randomly disappearing.
-            (drift + (hidden * hiddenRowOffsetPx)).coerceIn(0f, hiddenRowOffsetPx)
+            val drift = (navbarHiddenOffset?.invoke() ?: 0f).coerceAtLeast(0f)
+            val hidden = (hideRowFraction?.invoke() ?: 0f).coerceIn(0f, 1f)
+            val total = drift + (hidden * hiddenRowOffsetPx)
+            // Fail-safe, not geometry: unless a settings page asked the row to step aside, the row is
+            // never allowed to travel the whole way off screen. A drift that large can only come from
+            // the navigation bar's travel being counted twice, which is what made the mini player
+            // vanish on Home now and then. Staying put is always better than disappearing.
+            if (hidden < 0.99f && total >= hiddenRowOffsetPx) {
+                Timber
+                    .tag("PlayerRow")
+                    .w("Row offset %.0fpx would hide the row; holding it in place", total)
+                0f
+            } else {
+                total.coerceIn(0f, hiddenRowOffsetPx)
+            }
         },
         // Only the row itself is clickable. The rest of the collapsed slot is the
         // navigation bar's footprint, and a tap there must reach the page or the

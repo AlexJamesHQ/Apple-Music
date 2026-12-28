@@ -75,7 +75,7 @@ android {
         // different package name and cannot replace this one. Derived from the applicationId so
         // the release line can never inherit the flag by accident.
         buildConfigField("boolean", "SHOW_BUILD_HASH", "${applicationId?.endsWith(".dev") ?: false}")
-        versionCode = 261
+        versionCode = 262
         versionName = "2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -192,8 +192,12 @@ android {
             if (hasReleaseSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Dev builds skip R8: minifying and shrinking this app is the single most expensive step
+            // in the pipeline (it dominates a twenty-eight minute run). Release builds - anything on
+            // a tag - keep both, which is where obfuscation and the small APK actually matter.
+            val fastDevBuild = (project.findProperty("fastDevBuild") as String?)?.toBoolean() ?: false
+            isMinifyEnabled = !fastDevBuild
+            isShrinkResources = !fastDevBuild
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
