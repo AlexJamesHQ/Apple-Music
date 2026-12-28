@@ -261,6 +261,7 @@ import dev.citali.lunartune.playback.queues.ListQueue
 import dev.citali.lunartune.playback.queues.Queue
 import dev.citali.lunartune.playback.queues.YouTubeQueue
 import dev.citali.lunartune.recommend.RecommendationRanker
+import dev.citali.lunartune.recommend.TasteProfile
 import dev.citali.lunartune.recommend.TasteProfileManager
 import dev.citali.lunartune.playback.queues.filterBlockedArtists
 import dev.citali.lunartune.playback.queues.filterExplicit
