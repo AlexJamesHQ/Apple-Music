@@ -1578,7 +1578,11 @@ class MusicService :
             }
 
         dataStore.data
-            .map { (it[PreloadQueueSongsCountKey] ?: 1).coerceIn(1, 10) }
+            // Three ahead, not one: a skip is the moment a listener notices a stall, and by then
+            // the next song has to be ready. The log measured roughly 0.9s per cold stream - about
+            // 0.4s of it BotGuard token minting - so warming three instead of one keeps fast
+            // skipping inside the wall the app already had.
+            .map { (it[PreloadQueueSongsCountKey] ?: DEFAULT_PRELOAD_QUEUE_COUNT).coerceIn(1, 10) }
             .distinctUntilChanged()
             .collectLatest(scope) { count ->
                 preloadQueueSongsCount = count
@@ -10753,6 +10757,9 @@ class MusicService :
 
         /** Two bootstrap passes may not run closer together than this. */
         const val INFINITE_QUEUE_MIN_INTERVAL_MS = 15_000L
+
+        /** Songs kept warm ahead of the playing one when the setting has never been touched. */
+        const val DEFAULT_PRELOAD_QUEUE_COUNT = 3
 
         const val ROOT = "root"
         const val HOME = "home"
