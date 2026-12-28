@@ -185,6 +185,7 @@ import dev.citali.lunartune.constants.HISTORY_DURATION_MAX
 import dev.citali.lunartune.constants.HISTORY_DURATION_MIN
 import dev.citali.lunartune.constants.HideExplicitKey
 import dev.citali.lunartune.constants.HideVideoKey
+import dev.citali.lunartune.constants.InfiniteSkipMemoryKey
 import dev.citali.lunartune.constants.HistoryDuration
 import dev.citali.lunartune.constants.LastFMSessionKey
 import dev.citali.lunartune.constants.LegacyLastFMSessionIdKey
@@ -259,6 +260,8 @@ import dev.citali.lunartune.playback.queues.EmptyQueue
 import dev.citali.lunartune.playback.queues.ListQueue
 import dev.citali.lunartune.playback.queues.Queue
 import dev.citali.lunartune.playback.queues.YouTubeQueue
+import dev.citali.lunartune.recommend.RecommendationRanker
+import dev.citali.lunartune.recommend.TasteProfileManager
 import dev.citali.lunartune.playback.queues.filterBlockedArtists
 import dev.citali.lunartune.playback.queues.filterExplicit
 import dev.citali.lunartune.playback.queues.filterVideo
@@ -333,6 +336,10 @@ class MusicService :
     PlaybackStatsListener.Callback {
     @Inject
     lateinit var database: MusicDatabase
+
+    /** What this device has learned about the listener; see [dev.citali.lunartune.recommend]. */
+    @Inject
+    lateinit var tasteProfileManager: TasteProfileManager
 
     @Inject
     lateinit var lyricsHelper: LyricsHelper
@@ -956,6 +963,7 @@ class MusicService :
     private var lastQueuedMediaItem: MediaItem? = null
     private var lastQueuedMediaItemAt: Long = 0L
     private var lastInfiniteBootstrapAtMs: Long = 0L
+    private var skipMemoryLoaded = false
 
     private var consecutivePlaybackErr = 0
 
@@ -5658,14 +5666,48 @@ class MusicService :
         if (artist.isEmpty()) return
         sessionCooledArtists[artist] =
             System.currentTimeMillis() + INFINITE_QUEUE_SKIP_COOLDOWN_MS
+        persistSkipMemory()
         Timber.d("Endless queue: cooling down %s after a skip", artist)
     }
 
-    /** Artists still cooling down from a skip, lower-cased. */
-    private fun cooledArtistsNow(): Set<String> {
+    /**
+     * Artists still cooling down from a skip, lower-cased.
+     *
+     * The list survives a restart: it is read back from DataStore the first time it is needed, so a
+     * skipped artist stays out of the rotation even after the app has been closed and reopened. The
+     * in-memory map stays as the fast path, and expiry is applied on every read.
+     */
+    private suspend fun cooledArtistsNow(): Set<String> {
+        if (!skipMemoryLoaded) {
+            skipMemoryLoaded = true
+            runCatching {
+                val stored = dataStore.get(InfiniteSkipMemoryKey, "").orEmpty()
+                val now = System.currentTimeMillis()
+                stored.split(';').forEach { entry ->
+                    val separator = entry.lastIndexOf('|')
+                    if (separator <= 0) return@forEach
+                    val artist = entry.substring(0, separator)
+                    val until = entry.substring(separator + 1).toLongOrNull() ?: return@forEach
+                    if (artist.isNotBlank() && until > now) {
+                        sessionCooledArtists[artist] = until
+                    }
+                }
+            }.onFailure { Timber.w(it, "Skip memory could not be read") }
+        }
         val now = System.currentTimeMillis()
         sessionCooledArtists.entries.removeAll { (_, until) -> until <= now }
         return sessionCooledArtists.keys.toSet()
+    }
+
+    /** Writes the cooling list back, so it outlives the process. */
+    private fun persistSkipMemory() {
+        val snapshot = sessionCooledArtists.entries.joinToString(";") { (artist, until) ->
+            "${artist.replace('|', ' ').replace(';', ' ')}|$until"
+        }
+        scope.launch(SilentHandler) {
+            runCatching { dataStore.edit { prefs -> prefs[InfiniteSkipMemoryKey] = snapshot } }
+                .onFailure { Timber.w(it, "Skip memory could not be written") }
+        }
     }
 
     private fun MediaItem.artistKey(): String =
@@ -5787,6 +5829,21 @@ class MusicService :
                         if (ordered.isEmpty()) {
                             ordered = freshItems
                         }
+                        // Ranking is the last thing that happens before the songs reach the queue:
+                        // the radio decides what is *near* this song, the profile decides what comes
+                        // first. Nothing is removed here - removal is the cap's job above - so a
+                        // ranked-away song simply waits behind the ones the listener is likelier to
+                        // finish.
+                        tasteProfileManager.updateCooledArtists(cooled)
+                        val profile = tasteProfileManager.profile()
+                        ordered =
+                            RecommendationRanker
+                                .rankItems(
+                                    items = ordered,
+                                    profile = profile,
+                                    queuedArtistKeys = priorCounts.keys,
+                                ).toMutableList()
+
                         Timber.d(
                             "Endless queue: %d of %d songs kept (%d recent dropped, artist cap %d)",
                             ordered.size,

@@ -1137,3 +1137,12 @@ fun PlayerBackgroundStyleKeyFor(designStyle: String) =
     stringPreferencesKey("playerBackgroundStyle_$designStyle")
 val SleepTimerFinishSongKey = booleanPreferencesKey("sleepTimerFinishSong")
 val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")
+
+/**
+ * Artists the endless queue is cooling down, and until when.
+ *
+ * "artist|epochMillis" pairs, semicolon separated. Kept in DataStore rather than the database so the
+ * recommendation layer can be added without a schema migration: the worst case of a corrupt value is
+ * one forgotten cooldown, never a failed database upgrade.
+ */
+val InfiniteSkipMemoryKey = stringPreferencesKey("infiniteSkipMemory")
