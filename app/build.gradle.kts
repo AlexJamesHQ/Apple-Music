@@ -65,7 +65,7 @@ android {
         // Deliberately different from upstream's dev.citali.lunartune: this fork installs side by
         // side with the original app instead of trying to replace/update it (a different signing
         // key would otherwise make INSTALL_FAILED_UPDATE_INCOMPATIBLE).
-        applicationId = "com.alexjames.applemusic"
+        applicationId = "com.alexjames.applemusic.dev"
         minSdk = 26
         targetSdk = 37
         // dev carries a higher build number than the released 2.3 (230) so that a sideloaded
@@ -75,7 +75,7 @@ android {
         // different package name and cannot replace this one. Derived from the applicationId so
         // the release line can never inherit the flag by accident.
         buildConfigField("boolean", "SHOW_BUILD_HASH", "${applicationId?.endsWith(".dev") ?: false}")
-        versionCode = 269
+        versionCode = 270
         versionName = "2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
