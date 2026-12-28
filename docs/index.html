@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DEMO 6 — Apple Music site, black + red + iOS type</title>
+<title>Apple Music — YouTube Music, without the ads</title>
 <meta name="description" content="Apple Music for Android — YouTube Music, without the ads. Background playback, word-synced lyrics, offline downloads. Open source, GPL-3.0, Android 8.0 and up.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -459,14 +459,14 @@
     .fact span{font-size:10px}
     .row-txt p{font-size:14px}
   }
-  /* -- copy demo only: keyword chips under each feature -- */
+  /* keyword chips under each feature */
   .row-txt .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
   .row-txt .chips span{
     font-size:11.5px;letter-spacing:.01em;color:var(--label-2);
     border:1px solid rgba(235,235,245,.14);border-radius:999px;
     padding:3px 9px;white-space:nowrap;background:rgba(235,235,245,.045);
   }
-  /* ================= new footer (demo only) ================= */
+  /* ================= footer ================= */
   footer.nf{position:relative;text-align:left;padding:6px 0 20px;margin-top:34px}
   .nf-top{position:relative;border-top:.5px solid rgba(235,235,245,.13);padding:30px 2px 0;
     display:flex;gap:34px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
@@ -553,26 +553,6 @@
   .nff-area textarea{resize:vertical;min-height:96px;line-height:1.5}
   .nff-row:focus-within{background:rgba(255,255,255,.045)}
 
-  /* ---- add a file: a picture of the bug, or a log ---- */
-  .nff-files{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-  .nff-addf{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 11px;
-    border:0;border-radius:11px;background:rgba(255,255,255,.08);color:var(--label);
-    font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
-    transition:background .18s var(--ease-soft)}
-  .nff-addf:hover{background:rgba(255,255,255,.14)}
-  .nff-addf svg{width:15px;height:15px;display:block;opacity:.85}
-  .nff-fmeta{font-size:12.5px;color:var(--label-3)}
-  .nff-flist{list-style:none;margin:9px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-  .nff-fchip{display:flex;align-items:center;gap:9px;padding:8px 9px 8px 11px;border-radius:11px;
-    background:rgba(255,255,255,.045);font-size:13px;min-width:0}
-  .nff-fchip .nm{color:var(--label-2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .nff-fchip .sz{color:var(--label-3);font-size:12px;font-variant-numeric:tabular-nums;flex:0 0 auto}
-  .nff-fx{margin-left:auto;flex:0 0 auto;width:24px;height:24px;border:0;border-radius:50%;
-    background:rgba(255,255,255,.07);color:var(--label-2);font-size:14px;line-height:1;cursor:pointer;
-    display:grid;place-items:center;font-family:inherit}
-  .nff-fx:hover{background:rgba(255,255,255,.14);color:var(--label)}
-  .nff-fgh{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--label-3)}
-
   .nff-check{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
   .nff-robot{display:inline-flex;align-items:center;gap:9px;font-size:13.5px;color:var(--label-2);cursor:pointer}
   .nff-robot input{position:absolute;opacity:0;width:0;height:0}
@@ -643,6 +623,21 @@
   a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
   .nff-tab:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--music-b);outline-offset:2px;border-radius:6px}
   .nff-row:focus-within .k{color:var(--label)}
+
+  /* ================= wide screens ================= */
+  @media(min-width:1000px){
+    /* the ten features read as a two-column card wall instead of one endless line */
+    #features .group{display:grid;grid-template-columns:1fr 1fr}
+    #features .row{flex-direction:column;gap:12px;padding:22px 24px;border-top:.5px solid var(--sep)}
+    #features .row:nth-child(-n+2){border-top:0}
+    #features .row:nth-child(odd){border-right:.5px solid var(--sep)}
+    #features .row + .row::before{display:none}
+    #features .row-txt p{max-width:46ch}
+    /* steps and answers keep a readable line length on a 1440 screen */
+    .steps .t p{max-width:76ch}
+    .faq .body p{max-width:76ch}
+    .fine{max-width:92ch}
+  }
 </style>
 </head>
 <body>
@@ -989,18 +984,6 @@
         </label>
       </div>
 
-      <div class="nff-files">
-        <button class="nff-addf" type="button" id="nffAdd">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 11.5 12 20a5.5 5.5 0 0 1-7.8-7.8l8.7-8.7a3.7 3.7 0 0 1 5.2 5.2l-8.7 8.7a1.9 1.9 0 0 1-2.6-2.6l8-8"/></svg>
-          Add file
-        </button>
-        <span class="nff-fmeta" id="nffFMeta">A picture of the problem, or a log — optional</span>
-        <input id="f-file" type="file" multiple hidden
-               accept="image/*,.txt,.log,.json,.zip">
-      </div>
-      <ul class="nff-flist" id="nffFList" hidden></ul>
-      <p class="nff-fgh" id="nffFGh" hidden>GitHub cannot take the file from this page — once the issue opens, drag it into the box.</p>
-
       <div class="nff-check">
         <label class="nff-robot" for="f-human">
           <input id="f-human" type="checkbox">
@@ -1032,7 +1015,6 @@
           <div class="nff-sent-row"><span>Date</span><span id="sDate"></span></div>
           <div class="nff-sent-row"><span>Title</span><span id="sTitle"></span></div>
           <div class="nff-sent-issue"><span>Issue</span><span id="sIssue"></span></div>
-          <div class="nff-sent-row" id="sFilesRow" hidden><span>Files</span><span id="sFiles"></span></div>
           <div class="nff-sent-foot">Sent from the Apple Music website</div>
         </div>
       </div>
@@ -1296,11 +1278,7 @@
       sentEl=document.getElementById('nffSent'),
       coolEl=document.getElementById('nffCool'),
       sDate=document.getElementById('sDate'), sTitle=document.getElementById('sTitle'),
-      sIssue=document.getElementById('sIssue'),
-      addBtn=document.getElementById('nffAdd'), fileEl=document.getElementById('f-file'),
-      fList=document.getElementById('nffFList'), fMeta=document.getElementById('nffFMeta'),
-      fGh=document.getElementById('nffFGh'), sFilesRow=document.getElementById('sFilesRow'),
-      sFiles=document.getElementById('sFiles');
+      sIssue=document.getElementById('sIssue');
 
   /* ---- date: empty by default, typed as MM/DD/YYYY, placeholder 00/00/0000 ---- */
   dateEl.value='';
@@ -1313,43 +1291,6 @@
 
   function newSum(){ a=2+Math.floor(Math.random()*8); b=2+Math.floor(Math.random()*8);
     qEl.textContent = a+' + '+b; mathEl.value=''; }
-
-  /* ---- files: a screenshot, a log, a zip of logs. 10 MB is the hard ceiling ---- */
-  var picked = [], MAX_FILES = 3, MAX_BYTES = 10 * 1024 * 1024;
-  function totalBytes(){ return picked.reduce(function(n,f){ return n + f.size; }, 0); }
-  function kb(n){ return n < 1024 ? n + ' B' : (n < 1048576 ? Math.round(n/1024) + ' KB' : (n/1048576).toFixed(1) + ' MB'); }
-  function drawFiles(){
-    fList.innerHTML = '';
-    picked.forEach(function(f, i){
-      var li = document.createElement('li'); li.className = 'nff-fchip';
-      var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = f.name;
-      var sz = document.createElement('span'); sz.className = 'sz'; sz.textContent = kb(f.size);
-      var x = document.createElement('button'); x.type = 'button'; x.className = 'nff-fx';
-      x.setAttribute('aria-label', 'Remove ' + f.name); x.textContent = '×';
-      x.addEventListener('click', function(){ picked.splice(i,1); drawFiles(); });
-      li.appendChild(nm); li.appendChild(sz); li.appendChild(x); fList.appendChild(li);
-    });
-    fList.hidden = picked.length === 0;
-    fMeta.hidden = picked.length > 0;
-    fGh.hidden = !(picked.length > 0 && mode === 'github');
-    /* the real input has to hold exactly the files that are still on the list */
-    try {
-      var dt = new DataTransfer();
-      picked.forEach(function(f){ dt.items.add(f); });
-      fileEl.files = dt.files;
-    } catch (_) {}
-  }
-  addBtn.addEventListener('click', function(){ fileEl.click(); });
-  fileEl.addEventListener('change', function(){
-    var incoming = Array.prototype.slice.call(fileEl.files || []);
-    errEl.textContent = '';
-    incoming.forEach(function(f){
-      if (picked.length >= MAX_FILES){ errEl.textContent = 'Three files is the most one message can carry.'; return; }
-      if (totalBytes() + f.size > MAX_BYTES){ errEl.textContent = 'The files are too big together — keep them under 10 MB.'; return; }
-      picked.push(f);
-    });
-    drawFiles();
-  });
 
   function dateOk(){
     var v=dateEl.value.trim();
@@ -1370,7 +1311,6 @@
     if(!dateOk()) return {m:'The date is empty or not a real date — write it like 00/00/0000.', el:dateEl};
     if(titleEl.value.trim().length<4) return {m:'Give the problem a short title (at least four letters).', el:titleEl};
     if(msgEl.value.trim().length<15) return {m:'Write a little more about the issue — what happened, and where.', el:msgEl};
-    if(totalBytes() > MAX_BYTES) return {m:'The files are too big together — keep them under 10 MB.', el:null};
     if(mode==='email' && !humanEl.checked) return {m:'Tick “I am not a robot” first.', el:null};
     if(mode==='email' && parseInt(mathEl.value,10)!==a+b){
       newSum(); return {m:'The human check is not right — a new sum is on the screen.', el:mathEl};
@@ -1389,7 +1329,6 @@
       ? 'A public issue on GitHub, filled in from what you write here.'
       : 'Something wrong with the app or this page? Send it here — it goes straight to my inbox.';
     if(m==='github'){ humanEl.checked=false; mathEl.value=''; }
-    fGh.hidden = !(picked.length > 0 && m === 'github');
     newSum(); gate();
   }
   tabEls.forEach(function(t){ t.addEventListener('click', function(){ setMode(t.dataset.mode); }); });
@@ -1406,8 +1345,6 @@
   function ghUrl(f){
     var qs='?title='+encodeURIComponent('[Website] '+f.t)
           +'&body='+encodeURIComponent('**Date:** '+f.d+'\n\n**What happened:**\n'+f.m
-          + (picked.length ? '\n\n**Files to attach:** '+picked.map(function(x){return x.name;}).join(', ')
-                           + ' — drag them into this box.' : '')
           +'\n\n---\n_sent from the Apple Music website. App 2.5 (270) · Android_');
     return GH+qs;
   }
@@ -1434,19 +1371,6 @@
   }
   coolTick();
 
-  /* back from FormSubmit after a message with files: the thank-you card is already waiting */
-  (function(){
-    if (!/[?&]sent=1/.test(location.search)) return;
-    var f = recall();
-    doneEl.hidden = false;
-    doneT.textContent = 'Your message has gone. You can send another one in five minutes.';
-    showSent(f);
-    openEl.textContent = 'Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden = true;
-    if (f) clearFields();
-    try { history.replaceState(null, '', location.pathname + '#report'); } catch (_) {}
-  })();
-  drawFiles();
-
   /* "Open message" — shows exactly what was sent */
   openEl.addEventListener('click', function(){
     var open = sentEl.hidden;
@@ -1455,47 +1379,16 @@
     openEl.textContent = open ? 'Hide message' : 'Open message';
   });
 
-  function sendWithFiles(f){
-    /* The form itself is posted, so the browser carries the real file bytes.
-       FormSubmit only documents attachments on a multipart form post — not on AJAX. */
-    var extra = { _subject:'[Apple Music] ' + f.t, _template:'table', _captcha:'false',
-                  _next: location.origin + location.pathname + '?sent=1#report',
-                  from:'Apple Music website' };
-    Object.keys(extra).forEach(function(k){
-      var ex = form.querySelector('input[data-extra="'+k+'"]');
-      if (!ex){ ex = document.createElement('input'); ex.type='hidden'; ex.name=k;
-                ex.setAttribute('data-extra', k); form.appendChild(ex); }
-      ex.value = extra[k];
-    });
-    fileEl.name = 'attachment';
-    form.setAttribute('method', 'POST');
-    form.setAttribute('action', 'https://formsubmit.co/' + TO);
-    form.setAttribute('enctype', 'multipart/form-data');
-    remember(f);
-    try { localStorage.setItem(KEY, String(Date.now())); } catch (_) {}
-    form.submit();                   /* goes to FormSubmit and straight back to ?sent=1 */
-  }
-
-  /* what was sent, kept for the thank-you panel after that round trip */
+  /* what was sent, kept so the panel can repeat it */
   function remember(f){
-    try {
-      localStorage.setItem('am_report_sent', JSON.stringify(
-        { d:f.d, t:f.t, m:f.m, files: picked.map(function(x){ return x.name; }) }));
-    } catch (_) {}
-  }
-  function recall(){
-    try { return JSON.parse(localStorage.getItem('am_report_sent') || 'null'); } catch (_) { return null; }
+    try { localStorage.setItem('am_report_sent', JSON.stringify({ d:f.d, t:f.t, m:f.m })); } catch (_) {}
   }
   function showSent(f){
     if (!f) return;
     sDate.textContent = f.d || ''; sTitle.textContent = f.t || ''; sIssue.textContent = f.m || '';
-    var names = (f.files && f.files.length) ? f.files : picked.map(function(x){ return x.name; });
-    if (names.length){ sFiles.textContent = names.join(', '); sFilesRow.hidden = false; }
-    else { sFiles.textContent = ''; sFilesRow.hidden = true; }
   }
   function clearFields(){
-    titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value='';
-    picked = []; drawFiles(); newSum();
+    titleEl.value=''; msgEl.value=''; humanEl.checked=false; dateEl.value=''; newSum();
   }
 
   async function postForm(f){
@@ -1535,17 +1428,8 @@
       doneEl.hidden=false;
       doneT.textContent='GitHub is opening in a new tab with the issue filled in — sign in there and press “Submit new issue”.';
       remember(f);
-      showSent(recall() || f);
+      showSent(f);
       clearFields();
-      return;
-    }
-
-    if(picked.length){                      /* a file cannot travel in a JSON body */
-      sendEl.classList.add('busy');
-      sendEl.textContent='Sending…';
-      remember(f);
-      try { if (window.AMTab) window.AMTab('report'); } catch (_) {}
-      sendWithFiles(f);
       return;
     }
 
