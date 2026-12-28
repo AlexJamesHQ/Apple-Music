@@ -1512,7 +1512,11 @@
     });
     if(!res.ok) throw new Error('http '+res.status);
     var data = await res.json().catch(function(){ return {}; });
-    if(data && data.success === 'false') throw new Error('rejected');
+    if(data && data.success === 'false'){
+      /* FormSubmit says plainly when it is still waiting for its activation click */
+      if(/activat/i.test(String(data.message || ''))) throw new Error('activation');
+      throw new Error('rejected');
+    }
     return true;
   }
 
@@ -1558,7 +1562,9 @@
       openEl.textContent='Open message'; openEl.setAttribute('aria-expanded','false'); sentEl.hidden=true;
       clearFields();
     }catch(err){
-      errEl.textContent='The message could not go just now — check the connection and try again in a minute.';
+      errEl.textContent = (err && err.message === 'activation')
+        ? 'The form is not switched on yet — FormSubmit is waiting for one click on its activation link. After that this will work.'
+        : 'The message could not go just now — check the connection and try again in a minute.';
     }
     busy=false; sendEl.classList.remove('busy');
     gate(); coolTick();
