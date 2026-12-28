@@ -954,7 +954,7 @@
 
       <div class="nff-actions">
         <button class="nff-send" type="submit" id="nffSend" disabled aria-disabled="true">Send by email</button>
-        <span class="nff-hint" id="nffHint">Fill the title and the issue first.</span>
+        <span class="nff-hint" id="nffHint">Write the date first — day/month/year, like 12/28/2026.</span>
       </div>
 
       <div class="nff-done" id="nffDone" hidden>
@@ -1188,8 +1188,17 @@
     qEl.textContent = a+' + '+b; mathEl.value=''; }
 
   /* ---- nothing can be sent until every field is filled ---- */
+  function dateOk(){
+    var v=dateEl.value.trim();
+    if(!/^\d{2}\/\d{2}\/\d{4}$/.test(v)) return false;
+    var m=parseInt(v.slice(0,2),10), d=parseInt(v.slice(3,5),10), y=parseInt(v.slice(6),10);
+    if(m<1||m>12||y<2000||y>2100) return false;
+    var dt=new Date(y,m-1,d);
+    return dt.getMonth()===m-1 && dt.getDate()===d;   /* 02/31 must not pass */
+  }
   function ready(){
     var t=titleEl.value.trim().length>=4, m=msgEl.value.trim().length>=15;
+    if(!dateOk()) return false;
     if(mode==='github') return t && m;
     return t && m && humanEl.checked && parseInt(mathEl.value,10)===a+b;
   }
@@ -1198,10 +1207,10 @@
     sendEl.disabled = !ok || busy;
     sendEl.setAttribute('aria-disabled', String(!ok||busy));
     if(ok){ hintEl.textContent=''; }
-    else if(mode==='github'){ hintEl.textContent='Fill the title and the issue first.'; }
+    else if(!dateOk()){ hintEl.textContent='Write the date first — day/month/year, like 12/28/2026.'; }
     else if(titleEl.value.trim().length<4 || msgEl.value.trim().length<15){
       hintEl.textContent='Fill the title and the issue first.';
-    } else if(!humanEl.checked){ hintEl.textContent='Tick “I am not a robot”.'; }
+    } else if(mode==='email' && !humanEl.checked){ hintEl.textContent='Tick “I am not a robot”.'; }
     else { hintEl.textContent='Finish the human check.'; }
     return ok;
   }
@@ -1227,7 +1236,7 @@
   tabEls.forEach(function(t){ t.addEventListener('click', function(){ setMode(t.dataset.mode); }); });
 
   function fields(){
-    return { d: dateEl.value || '00/00/0000',
+    return { d: dateEl.value.trim(),
              t: titleEl.value.trim(), m: msgEl.value.trim() };
   }
   function mailUrl(f){
@@ -1251,8 +1260,7 @@
     if(busy) return;
     if(!gate()){ errEl.textContent='Every field has to be filled before a message can go.'; return; }
     var f=fields();
-    var d=dateEl.value;
-    if(d && !/^\d{2}\/\d{2}\/\d{4}$/.test(d)){ errEl.textContent='The date should read like 12/28/2026 — or leave it empty.'; return; }
+    if(!dateOk()){ errEl.textContent='The date is empty or not a real date — it has to read like 12/28/2026.'; dateEl.focus(); return; }
     busy=true; gate();
     sendEl.classList.add('busy');
     sendEl.textContent='Working…';
