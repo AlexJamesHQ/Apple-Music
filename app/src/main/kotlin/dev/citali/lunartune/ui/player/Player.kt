@@ -187,6 +187,7 @@ import dev.citali.lunartune.constants.DisableBlurKey
 import dev.citali.lunartune.constants.EnableHapticFeedbackKey
 import dev.citali.lunartune.constants.InnerTubeCookieKey
 import dev.citali.lunartune.constants.LyricsMode
+import dev.citali.lunartune.constants.PerSongLyricsSyncOffsetKey
 import dev.citali.lunartune.constants.LyricsModeKey
 import dev.citali.lunartune.constants.MaxCanvasCacheSizeKey
 import dev.citali.lunartune.constants.PlayerBackgroundStyle
@@ -236,11 +237,14 @@ import dev.citali.lunartune.utils.parseTabMap
 import dev.citali.lunartune.utils.rememberEnumPreference
 import dev.citali.lunartune.utils.rememberLowDataModeActive
 import dev.citali.lunartune.utils.rememberPreference
+import dev.citali.lunartune.utils.parseTabMap
+import dev.citali.lunartune.utils.setTabMapValue
 import dev.citali.lunartune.utils.resolvePlayerDesignStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import timber.log.Timber
 
 private const val SeekbarSettleToleranceMs = 1_500L
 private const val V7BackdropMinArtworkSizePx = 1_024
@@ -344,10 +348,21 @@ fun BottomSheetPlayer(
     hazeState: HazeState? = null,
     /** Downward drift (px) for the collapsed row while the navigation bar is away. */
     navbarHiddenOffset: (() -> Float)? = null,
+    /**
+     * How far the collapsed row has stepped aside for the page on screen: 0 stays put, 1 is out
+     * of the way. Settings pages reserve room for the row, but the row is drawn higher than that
+     * room and covers whichever control happens to sit last, so on those pages it slides out and
+     * returns on the way back. Paint only - playback is never touched.
+     */
+    hideRowFraction: (() -> Float)? = null,
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val menuState = LocalMenuState.current
+
+    // 70dp row + the navigation footprint + a margin: the whole row has to be off screen, not
+    // faded, so nothing under it stays blocked.
+    val hiddenRowOffsetPx = with(LocalDensity.current) { 160.dp.toPx() }
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
 
@@ -522,8 +537,37 @@ fun BottomSheetPlayer(
     var duration by rememberSaveable(mediaMetadata?.id) {
         mutableLongStateOf(playerConnection.player.duration)
     }
+    val (lyricsOffsetOverrides, onLyricsOffsetOverridesChange) =
+        rememberPreference(PerSongLyricsSyncOffsetKey, "")
+    fun savedLyricsOffset(songId: String?): Int =
+        if (songId == null) {
+            0
+        } else {
+            parseTabMap(lyricsOffsetOverrides)[songId]?.toIntOrNull() ?: 0
+        }
+    // A lyric file that runs a second or two off is a property of one song, not of the app - every
+    // other song lines up. A session-scoped offset therefore had to be re-dialled on every play and
+    // was gone after a restart. The correction is stored against the song id instead, in the same
+    // tab-map shape the per-song tag and album-art overrides already use. Zero is stored as absent,
+    // so a song the listener never touched carries no entry at all.
     var lyricsSyncOffset by rememberSaveable(mediaMetadata?.id) {
-        mutableIntStateOf(0)
+        mutableIntStateOf(savedLyricsOffset(mediaMetadata?.id))
+    }
+    val applyLyricsSyncOffset: (Int) -> Unit = { value ->
+        lyricsSyncOffset = value
+        val songId = mediaMetadata?.id
+        if (songId != null) {
+            onLyricsOffsetOverridesChange(
+                setTabMapValue(lyricsOffsetOverrides, songId, value.takeIf { it != 0 }?.toString()),
+            )
+        }
+    }
+    // The preference arrives asynchronously on a cold start, so the first composition can see an
+    // empty map; put the stored value back once it lands. Both sides equal is a no-op, which is why
+    // this cannot fight the slider the listener is dragging.
+    LaunchedEffect(mediaMetadata?.id, lyricsOffsetOverrides) {
+        val stored = savedLyricsOffset(mediaMetadata?.id)
+        if (stored != lyricsSyncOffset) lyricsSyncOffset = stored
     }
     // The full lyrics overlay is removed after its close transition. Hoist each mode's state so
     // opening the same song again does not make the library animate from item zero every time.
@@ -1309,7 +1353,23 @@ fun BottomSheetPlayer(
             playerConnection.service.stopAndClearPlayback(clearPersistentState = true)
         },
         backHandlerEnabled = !aodModeEnabled,
-        collapsedOffsetPx = { navbarHiddenOffset?.invoke() ?: 0f },
+        collapsedOffsetPx = {
+            val drift = (navbarHiddenOffset?.invoke() ?: 0f).coerceAtLeast(0f)
+            val hidden = (hideRowFraction?.invoke() ?: 0f).coerceIn(0f, 1f)
+            val total = drift + (hidden * hiddenRowOffsetPx)
+            // Fail-safe, not geometry: unless a settings page asked the row to step aside, the row is
+            // never allowed to travel the whole way off screen. A drift that large can only come from
+            // the navigation bar's travel being counted twice, which is what made the mini player
+            // vanish on Home now and then. Staying put is always better than disappearing.
+            if (hidden < 0.99f && total >= hiddenRowOffsetPx) {
+                Timber
+                    .tag("PlayerRow")
+                    .w("Row offset %.0fpx would hide the row; holding it in place", total)
+                0f
+            } else {
+                total.coerceIn(0f, hiddenRowOffsetPx)
+            }
+        },
         // Only the row itself is clickable. The rest of the collapsed slot is the
         // navigation bar's footprint, and a tap there must reach the page or the
         // bar behind it instead of opening the player.
@@ -2041,7 +2101,7 @@ fun BottomSheetPlayer(
                                 // page was being built, so the page's opening animation was dropped.
                                 appleMusicLyricsOpen = playerDesignStyle == PlayerDesignStyle.V10 && isLyricsScreenVisible,
                                 lyricsSyncOffset = lyricsSyncOffset,
-                                onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+                                onLyricsSyncOffsetChange = applyLyricsSyncOffset,
                                 onCloseLyrics = { isLyricsScreenVisible = false },
                                 appleMusicQueueOpen = playerDesignStyle == PlayerDesignStyle.V10 && isAppleQueueOpen,
                                 onCloseAppleMusicQueue = { isAppleQueueOpen = false },
@@ -2202,7 +2262,7 @@ fun BottomSheetPlayer(
                     mediaMetadata = metadata,
                     navController = navController,
                     lyricsSyncOffset = lyricsSyncOffset,
-                    onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+                    onLyricsSyncOffsetChange = applyLyricsSyncOffset,
                     enhancedLyricsListState = enhancedLyricsListState,
                     v2LyricsListState = v2LyricsListState,
                     lyricsRenderViewModel = lyricsRenderViewModel,
@@ -2222,7 +2282,7 @@ fun BottomSheetPlayer(
                     mediaMetadata = metadata,
                     navController = navController,
                     lyricsSyncOffset = lyricsSyncOffset,
-                    onLyricsSyncOffsetChange = { lyricsSyncOffset = it },
+                    onLyricsSyncOffsetChange = applyLyricsSyncOffset,
                     enhancedLyricsListState = enhancedLyricsListState,
                     v2LyricsListState = v2LyricsListState,
                     lyricsRenderViewModel = lyricsRenderViewModel,

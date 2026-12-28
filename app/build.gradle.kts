@@ -70,7 +70,12 @@ android {
         targetSdk = 37
         // dev carries a higher build number than the released 2.3 (230) so that a sideloaded
         // dev APK is a real update instead of a same-version reinstall the installer can skip.
-        versionCode = 255
+        // A .dev identity build is a test build. It carries the commit-hash badge and never asks
+        // to update itself: the updater would otherwise offer the release APK, which has a
+        // different package name and cannot replace this one. Derived from the applicationId so
+        // the release line can never inherit the flag by accident.
+        buildConfigField("boolean", "SHOW_BUILD_HASH", "${applicationId?.endsWith(".dev") ?: false}")
+        versionCode = 269
         versionName = "2.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -187,8 +192,12 @@ android {
             if (hasReleaseSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Dev builds skip R8: minifying and shrinking this app is the single most expensive step
+            // in the pipeline (it dominates a twenty-eight minute run). Release builds - anything on
+            // a tag - keep both, which is where obfuscation and the small APK actually matter.
+            val fastDevBuild = (project.findProperty("fastDevBuild") as String?)?.toBoolean() ?: false
+            isMinifyEnabled = !fastDevBuild
+            isShrinkResources = !fastDevBuild
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

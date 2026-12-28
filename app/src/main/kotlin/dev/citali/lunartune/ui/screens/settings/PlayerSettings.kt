@@ -97,7 +97,9 @@ fun PlayerSettings(navController: NavController) {
     val (preloadQueueSongsCount, onPreloadQueueSongsCountChange) =
         rememberPreference(
             PreloadQueueSongsCountKey,
-            defaultValue = 1,
+            // Matches MusicService.DEFAULT_PRELOAD_QUEUE_COUNT: three warm songs is what keeps a
+            // skip instant on a connection where one stream takes about a second to resolve.
+            defaultValue = 3,
         )
     val (persistentQueue, onPersistentQueueChange) =
         rememberPreference(

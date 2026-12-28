@@ -12,6 +12,9 @@ import android.content.Context
 import com.google.common.collect.ImmutableList
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -70,9 +73,17 @@ class HomeRepository
         suspend fun loadQuickPickSeeds(limit: Int): List<QuickPickSeed> {
             val mostPlayed =
                 database
-                    .mostPlayedSongs(fromTimeStamp = 0L, limit = limit * 3)
+                    .quickPickSeedsByWeight(limit = limit * 3)
                     .first()
                     .filter { song -> song.isYouTubeRecommendationSeed() }
+                    .ifEmpty {
+                        // Nothing has been finished yet (fresh library, or everything so far was
+                        // skipped): fall back to the plain play count so the shelf is not empty.
+                        database
+                            .mostPlayedSongs(fromTimeStamp = 0L, limit = limit * 3)
+                            .first()
+                            .filter { song -> song.isYouTubeRecommendationSeed() }
+                    }
             val localCandidates =
                 mostPlayed.ifEmpty {
                     database
@@ -85,10 +96,16 @@ class HomeRepository
                     .map { song -> song.toQuickPickSeed() }
                     .distinctBy(QuickPickSeed::primaryArtistKey)
                     .take(limit)
-            if (localSeeds.size >= limit) return localSeeds
-
-            val remoteSeeds = loadRemoteQuickPickSeeds(limit * REMOTE_HISTORY_LOOKUP_MULTIPLIER)
-            return (localSeeds + remoteSeeds)
+            // YouTube's history is a first-class source, not a filler for an empty shelf: it is
+            // what follows the listener to a new phone, and it knows artists this device never
+            // played. It also must never be able to hold the shelf hostage - a slow connection used
+            // to sit in front of the whole screen - so the request is time-boxed and a miss simply
+            // leaves the local seeds in charge.
+            val remoteSeeds =
+                withTimeoutOrNull(REMOTE_HISTORY_TIMEOUT_MS) {
+                    loadRemoteQuickPickSeeds(limit * REMOTE_HISTORY_LOOKUP_MULTIPLIER)
+                }.orEmpty()
+            return interleave(localSeeds, remoteSeeds)
                 .distinctBy(QuickPickSeed::id)
                 .distinctBy(QuickPickSeed::primaryArtistKey)
                 .take(limit)
@@ -139,6 +156,20 @@ class HomeRepository
         }
 
         suspend fun loadLibrarySongIds(): Set<String> = database.librarySongIds().toSet()
+
+        /** Alternates the two lists so a long local history cannot bury the remote one. */
+        private fun interleave(
+            first: List<QuickPickSeed>,
+            second: List<QuickPickSeed>,
+        ): List<QuickPickSeed> {
+            val merged = ArrayList<QuickPickSeed>(first.size + second.size)
+            val longest = maxOf(first.size, second.size)
+            for (index in 0 until longest) {
+                first.getOrNull(index)?.let(merged::add)
+                second.getOrNull(index)?.let(merged::add)
+            }
+            return merged
+        }
 
         private suspend fun loadRemoteQuickPickSeeds(limit: Int): List<QuickPickSeed> {
             val songs =
@@ -225,5 +256,8 @@ class HomeRepository
         private companion object {
             const val YOUTUBE_VIDEO_ID_LENGTH = 11
             const val REMOTE_HISTORY_LOOKUP_MULTIPLIER = 6
+
+            /** How long the account's history may hold up the shelf before it is skipped. */
+            const val REMOTE_HISTORY_TIMEOUT_MS = 4000L
         }
     }

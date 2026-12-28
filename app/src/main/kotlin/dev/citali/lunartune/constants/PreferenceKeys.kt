@@ -42,6 +42,10 @@ val PlayerDesignStyleKey = stringPreferencesKey("playerDesignStyle")
 val PlayerDesignStyleOverridesKey = stringPreferencesKey("playerDesignStyleOverrides")
 val PerSongAlbumArtOverridesKey = stringPreferencesKey("perSongAlbumArtOverrides")
 val PerSongTagsKey = stringPreferencesKey("perSongTags")
+
+/** Per-song lyric offset, song id to milliseconds. A lyric file that is a second off is a
+ *  property of that one song, so the correction belongs beside the song and not in the session. */
+val PerSongLyricsSyncOffsetKey = stringPreferencesKey("perSongLyricsSyncOffset")
 val NeverRecommendSongIdsKey = stringPreferencesKey("neverRecommendSongIds")
 val ShowPlayerVolumeBarKey = booleanPreferencesKey("showPlayerVolumeBar")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
@@ -1133,3 +1137,12 @@ fun PlayerBackgroundStyleKeyFor(designStyle: String) =
     stringPreferencesKey("playerBackgroundStyle_$designStyle")
 val SleepTimerFinishSongKey = booleanPreferencesKey("sleepTimerFinishSong")
 val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")
+
+/**
+ * Artists the endless queue is cooling down, and until when.
+ *
+ * "artist|epochMillis" pairs, semicolon separated. Kept in DataStore rather than the database so the
+ * recommendation layer can be added without a schema migration: the worst case of a corrupt value is
+ * one forgotten cooldown, never a failed database upgrade.
+ */
+val InfiniteSkipMemoryKey = stringPreferencesKey("infiniteSkipMemory")

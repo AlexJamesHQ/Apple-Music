@@ -185,6 +185,7 @@ import dev.citali.lunartune.constants.HISTORY_DURATION_MAX
 import dev.citali.lunartune.constants.HISTORY_DURATION_MIN
 import dev.citali.lunartune.constants.HideExplicitKey
 import dev.citali.lunartune.constants.HideVideoKey
+import dev.citali.lunartune.constants.InfiniteSkipMemoryKey
 import dev.citali.lunartune.constants.HistoryDuration
 import dev.citali.lunartune.constants.LastFMSessionKey
 import dev.citali.lunartune.constants.LegacyLastFMSessionIdKey
@@ -259,6 +260,9 @@ import dev.citali.lunartune.playback.queues.EmptyQueue
 import dev.citali.lunartune.playback.queues.ListQueue
 import dev.citali.lunartune.playback.queues.Queue
 import dev.citali.lunartune.playback.queues.YouTubeQueue
+import dev.citali.lunartune.recommend.RecommendationRanker
+import dev.citali.lunartune.recommend.TasteProfile
+import dev.citali.lunartune.recommend.TasteProfileManager
 import dev.citali.lunartune.playback.queues.filterBlockedArtists
 import dev.citali.lunartune.playback.queues.filterExplicit
 import dev.citali.lunartune.playback.queues.filterVideo
@@ -333,6 +337,10 @@ class MusicService :
     PlaybackStatsListener.Callback {
     @Inject
     lateinit var database: MusicDatabase
+
+    /** What this device has learned about the listener; see [dev.citali.lunartune.recommend]. */
+    @Inject
+    lateinit var tasteProfileManager: TasteProfileManager
 
     @Inject
     lateinit var lyricsHelper: LyricsHelper
@@ -944,6 +952,19 @@ class MusicService :
     private lateinit var widgetUpdater: MusicServiceWidgetUpdater
 
     val autoAddedMediaIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    /**
+     * Artists the listener walked away from, and until when.
+     *
+     * Apple's autoplay learns inside a session; YouTube cannot - this app is not allowed to write
+     * history or send dislikes. So the lesson is kept here instead: a song the endless queue added
+     * that the listener skipped almost immediately takes its artist out of the rotation for a while.
+     */
+    private val sessionCooledArtists = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private var lastQueuedMediaItem: MediaItem? = null
+    private var lastQueuedMediaItemAt: Long = 0L
+    private var lastInfiniteBootstrapAtMs: Long = 0L
+    private var skipMemoryLoaded = false
 
     private var consecutivePlaybackErr = 0
 
@@ -1558,7 +1579,11 @@ class MusicService :
             }
 
         dataStore.data
-            .map { (it[PreloadQueueSongsCountKey] ?: 1).coerceIn(1, 10) }
+            // Three ahead, not one: a skip is the moment a listener notices a stall, and by then
+            // the next song has to be ready. The log measured roughly 0.9s per cold stream - about
+            // 0.4s of it BotGuard token minting - so warming three instead of one keeps fast
+            // skipping inside the wall the app already had.
+            .map { (it[PreloadQueueSongsCountKey] ?: DEFAULT_PRELOAD_QUEUE_COUNT).coerceIn(1, 10) }
             .distinctUntilChanged()
             .collectLatest(scope) { count ->
                 preloadQueueSongsCount = count
@@ -5398,7 +5423,7 @@ class MusicService :
             if (
                 autoLoadMoreEnabled &&
                 !queue.hasNextPage() &&
-                player.mediaItemCount - player.currentMediaItemIndex <= 3
+                player.mediaItemCount - player.currentMediaItemIndex <= 6
             ) {
                 onInfiniteQueueEnabled()
             }
@@ -5578,9 +5603,286 @@ class MusicService :
         onInfiniteQueueEnabled()
     }
 
+    /**
+     * Keeps one artist from filling the endless queue.
+     *
+     * The previous version moved extra songs by a repeated artist to the back instead of dropping
+     * them, which on a page that is mostly one artist changed nothing: they still played, three
+     * songs later. The songs are now dropped, and [priorArtistCounts] carries what the queue already
+     * holds, so the cap cannot be spent again on every page.
+     *
+     * A page that is *only* one artist still has to play - [cap] is relaxed by the caller rather
+     * than leaving the listener in silence.
+     */
+    private fun diversifyByArtist(
+        items: List<MediaItem>,
+        priorArtistCounts: Map<String, Int>,
+        cap: Int,
+        cooledArtists: Set<String> = emptySet(),
+    ): List<MediaItem> {
+        val artistCounts = HashMap<String, Int>(priorArtistCounts)
+        val kept = ArrayList<MediaItem>(items.size)
+        for (item in items) {
+            val artist = item.artistKey()
+            if (artist.isNotEmpty() && artist in cooledArtists) continue
+            val seen = artistCounts.getOrDefault(artist, 0)
+            if (artist.isEmpty() || seen < cap) {
+                artistCounts[artist] = seen + 1
+                kept += item
+            }
+        }
+        return kept
+    }
+
+    /**
+     * The second half of diversity: beyond the artist cap, one album may not take more than a
+     * couple of slots, and roughly a third of what is added should be an artist this device has
+     * never played - that "familiar but not the same three songs" balance is what makes a radio feel
+     * curated rather than shuffled.
+     *
+     * Nothing is dropped here unless an album would repeat inside its window; discovery is a
+     * reordering, because a listener who wants only familiar music must still get a full queue.
+     */
+    private fun diversifyAlbumsAndDiscovery(
+        items: List<MediaItem>,
+        profile: TasteProfile,
+        albumWindow: Int = ENDLESS_ALBUM_WINDOW,
+    ): List<MediaItem> {
+        if (items.isEmpty()) return items
+
+        val seenAlbums = HashMap<String, Int>()
+        val kept = ArrayList<MediaItem>(items.size)
+        val albumOverflow = ArrayList<MediaItem>()
+
+        for (item in items) {
+            val album = item.mediaMetadata.albumTitle?.toString()?.trim()?.lowercase().orEmpty()
+            if (album.isEmpty()) {
+                kept += item
+                continue
+            }
+            val used = seenAlbums.getOrDefault(album, 0)
+            if (used < ENDLESS_ALBUM_PER_WINDOW) {
+                seenAlbums[album] = used + 1
+                kept += item
+            } else {
+                albumOverflow += item
+            }
+        }
+
+        val combined = kept + albumOverflow
+        if (profile.isEmpty) return combined
+
+        // Keep a third of the batch for artists the device has never played, if the radio offered
+        // any: those go in front of the tail rather than replacing anything.
+        val targetDiscovery = (combined.size * ENDLESS_DISCOVERY_RATIO).toInt()
+        val discovery = combined.filter { item -> !profile.knowsArtist(item.artistKey()) }
+        if (discovery.size <= targetDiscovery) return combined
+        val familiar = combined.filterNot { item -> item in discovery }
+        val promoted = discovery.take(targetDiscovery)
+        val rest = discovery.drop(targetDiscovery)
+        return promoted + familiar + rest
+    }
+
+    /** Songs by each artist in the queue's tail, so the artist cap spans pages, not one page. */
+    private fun artistCountsInQueueTail(tailSize: Int = 24): Map<String, Int> {
+        val counts = HashMap<String, Int>()
+        if (player.mediaItemCount == 0) return counts
+        val from = (player.mediaItemCount - tailSize).coerceAtLeast(0)
+        for (index in from until player.mediaItemCount) {
+            val artist =
+                player
+                    .getMediaItemAt(index)
+                    .mediaMetadata
+                    .artist
+                    ?.toString()
+                    ?.trim()
+                    ?.lowercase()
+                    .orEmpty()
+            if (artist.isNotEmpty()) counts[artist] = counts.getOrDefault(artist, 0) + 1
+        }
+        return counts
+    }
+
+    private fun hasUsableConnection(): Boolean =
+        runCatching {
+            val network = connectivityManager.activeNetwork ?: return@runCatching false
+            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return@runCatching false
+            capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }.getOrDefault(true)
+
+    /**
+     * Fills the queue from the device when YouTube is not an option.
+     *
+     * Same rules as the online path - the last four hours stay out, an artist takes at most two
+     * slots, skipped artists are cooled - but the candidates come from the library: first the
+     * artist that is playing, then what has been played most, then what has not been heard in a
+     * while. Playback continues; nothing here claims to discover new music, because offline that is
+     * not possible.
+     */
+    private fun appendFromLibrary(currentMeta: MediaMetadata) {
+        if (infiniteQueueJob?.isActive == true) return
+        val generation = ++infiniteQueueGeneration
+        infiniteQueueLoading.value = true
+
+        infiniteQueueJob =
+            scope.launch(SilentHandler) {
+                try {
+                    val hideExplicit = dataStore.get(HideExplicitKey, false)
+                    val hideVideo = dataStore.get(HideVideoKey, false)
+                    val currentArtist = currentMeta.artists.firstOrNull()?.name?.trim()?.lowercase().orEmpty()
+                    val recentIds =
+                        withContext(Dispatchers.IO) {
+                            database.songIdsPlayedSince(
+                                since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
+                            )
+                        }.toHashSet()
+                    val knownIds =
+                        (0 until player.mediaItemCount)
+                            .mapTo(mutableSetOf()) { player.getMediaItemAt(it).mediaId }
+
+                    val pool =
+                        withContext(Dispatchers.IO) {
+                            // Only what can actually be played with no connection: a file on the
+                            // device, or a download whose format row proves a local copy exists.
+                            // Anything else would be a dead queue entry that fails the moment it is
+                            // reached, which is worse than the queue quietly ending.
+                            val offlinePlayableIds =
+                                runCatching {
+                                    database
+                                        .downloadedSongsList()
+                                        .mapTo(HashSet()) { song -> song.song.id }
+                                }.getOrElse { emptySet() }
+                            val played = database.mostPlayedSongs(fromTimeStamp = 0L, limit = 60).first()
+                            val recent = database.recentSongs(limit = 60).first()
+                            (played + recent)
+                                .distinctBy { song -> song.song.id }
+                                .filter { song ->
+                                    val item = song.song
+                                    when {
+                                        item.id in knownIds || item.id in recentIds -> false
+                                        hideVideo && item.isMusicVideo -> false
+                                        hideExplicit && item.explicit -> false
+                                        !item.isLocal && item.id !in offlinePlayableIds -> false
+                                        else -> true
+                                    }
+                                }
+                        }
+
+                    if (generation != infiniteQueueGeneration) return@launch
+
+                    val artistFirst =
+                        pool.sortedByDescending { song ->
+                            if (song.artists.any { artist -> artist.name.trim().lowercase() == currentArtist }) 1 else 0
+                        }
+                    val items = artistFirst.map { song -> song.toMediaItem() }
+                    val capped = diversifyByArtist(items, artistCountsInQueueTail(), INFINITE_QUEUE_ARTIST_CAP)
+                    val chosen = (capped.ifEmpty { items }).take(INFINITE_OFFLINE_BATCH_SIZE)
+
+                    if (chosen.isEmpty()) {
+                        Timber.d("Offline queue: the library has nothing left to add")
+                        return@launch
+                    }
+
+                    Timber.d("Offline queue: added %d songs from the library", chosen.size)
+                    player.addMediaItems(chosen)
+                    chosen.forEach { autoAddedMediaIds.add(it.mediaId) }
+
+                    if (player.playbackState == Player.STATE_ENDED ||
+                        player.mediaItemCount == player.currentMediaItemIndex + 1
+                    ) {
+                        player.seekToNext()
+                        player.play()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to build an offline queue")
+                } finally {
+                    if (generation == infiniteQueueGeneration) {
+                        infiniteQueueJob = null
+                        infiniteQueueLoading.value = false
+                    }
+                }
+            }
+    }
+
+    /** Reads one transition as a skip when an auto-added song is left almost at once. */
+    private fun noteInfiniteQueueSkip(
+        mediaItem: MediaItem?,
+        reason: Int,
+    ) {
+        val previous = lastQueuedMediaItem
+        val previousAt = lastQueuedMediaItemAt
+        lastQueuedMediaItem = mediaItem
+        lastQueuedMediaItemAt = System.currentTimeMillis()
+        if (previous == null || previousAt == 0L) return
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+        if (System.currentTimeMillis() - previousAt >= INFINITE_QUEUE_SKIP_WINDOW_MS) return
+        if (previous.mediaId !in autoAddedMediaIds) return
+        val artist = previous.artistKey()
+        if (artist.isEmpty()) return
+        sessionCooledArtists[artist] =
+            System.currentTimeMillis() + INFINITE_QUEUE_SKIP_COOLDOWN_MS
+        persistSkipMemory()
+        Timber.d("Endless queue: cooling down %s after a skip", artist)
+    }
+
+    /**
+     * Artists still cooling down from a skip, lower-cased.
+     *
+     * The list survives a restart: it is read back from DataStore the first time it is needed, so a
+     * skipped artist stays out of the rotation even after the app has been closed and reopened. The
+     * in-memory map stays as the fast path, and expiry is applied on every read.
+     */
+    private suspend fun cooledArtistsNow(): Set<String> {
+        if (!skipMemoryLoaded) {
+            skipMemoryLoaded = true
+            runCatching {
+                val stored = dataStore.get(InfiniteSkipMemoryKey, "").orEmpty()
+                val now = System.currentTimeMillis()
+                stored.split(';').forEach { entry ->
+                    val separator = entry.lastIndexOf('|')
+                    if (separator <= 0) return@forEach
+                    val artist = entry.substring(0, separator)
+                    val until = entry.substring(separator + 1).toLongOrNull() ?: return@forEach
+                    if (artist.isNotBlank() && until > now) {
+                        sessionCooledArtists[artist] = until
+                    }
+                }
+            }.onFailure { Timber.w(it, "Skip memory could not be read") }
+        }
+        val now = System.currentTimeMillis()
+        sessionCooledArtists.entries.removeAll { (_, until) -> until <= now }
+        return sessionCooledArtists.keys.toSet()
+    }
+
+    /** Writes the cooling list back, so it outlives the process. */
+    private fun persistSkipMemory() {
+        val snapshot = sessionCooledArtists.entries.joinToString(";") { (artist, until) ->
+            "${artist.replace('|', ' ').replace(';', ' ')}|$until"
+        }
+        scope.launch(SilentHandler) {
+            runCatching { dataStore.edit { prefs -> prefs[InfiniteSkipMemoryKey] = snapshot } }
+                .onFailure { Timber.w(it, "Skip memory could not be written") }
+        }
+    }
+
+    private fun MediaItem.artistKey(): String =
+        mediaMetadata.artist
+            ?.toString()
+            ?.trim()
+            ?.lowercase()
+            .orEmpty()
+
     fun onInfiniteQueueEnabled() {
         val currentMeta = player.currentMetadata ?: return
-        if (isCurrentPlaybackItemLocal(currentMeta)) return
+        // A local file, a downloaded song played from disk, or a phone with no connection: none of
+        // those can ask YouTube for a radio, and all three used to end with a silent queue. The
+        // library is enough to keep playing - see appendFromLibrary().
+        if (isCurrentPlaybackItemLocal(currentMeta) || !hasUsableConnection()) {
+            appendFromLibrary(currentMeta)
+            return
+        }
         if (infiniteQueueJob?.isActive == true) return
 
         val seedMediaId = currentMeta.id.trim().ifBlank { return }
@@ -5632,8 +5934,97 @@ class MusicService :
                     if (generation != infiniteQueueGeneration) return@launch
 
                     if (newItems.isNotEmpty()) {
-                        player.addMediaItems(newItems)
-                        newItems.forEach { autoAddedMediaIds.add(it.mediaId) }
+                        // What the endless queue adds should continue the mood the listener is in -
+                        // the radio is seeded from the song playing right now, so the mood is already
+                        // right - without becoming a loop: songs heard in the previous four hours
+                        // stay out, and one artist may not take more than two of every ten slots.
+                        val recentIds =
+                            withContext(Dispatchers.IO) {
+                                database.songIdsPlayedSince(
+                                    since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
+                                )
+                            }.toHashSet()
+                        val freshItems = newItems.filterNot { item -> item.mediaId in recentIds }
+                        val priorCounts = artistCountsInQueueTail()
+                        val pool = freshItems.toMutableList()
+                        val cooled = cooledArtistsNow()
+                        var ordered =
+                            diversifyByArtist(pool, priorCounts, INFINITE_QUEUE_ARTIST_CAP, cooled)
+                        // One radio page is often four or five songs, all from the same corner of
+                        // the catalogue. When the cap leaves too little to listen to, the next page
+                        // is pulled in and the cap is applied to the combined pool, so the queue
+                        // keeps its variety instead of just ending early.
+                        var refillPages = 0
+                        while (
+                            ordered.size < INFINITE_QUEUE_MIN_APPEND &&
+                            filter == QueueFilter.ALL &&
+                            activeQueue.hasNextPage() &&
+                            refillPages < INFINITE_QUEUE_REFILL_PAGES
+                        ) {
+                            refillPages++
+                            val page =
+                                withContext(Dispatchers.IO) {
+                                    activeQueue
+                                        .nextPage()
+                                        .filterPlaybackContent(hideExplicit, hideVideo)
+                                }
+                            val added =
+                                page.filter { item ->
+                                    item.mediaId !in knownIds && item.mediaId !in recentIds
+                                }
+                            if (added.isEmpty()) break
+                            knownIds.addAll(added.map { it.mediaId })
+                            pool += added
+                            ordered =
+                                diversifyByArtist(pool, priorCounts, INFINITE_QUEUE_ARTIST_CAP, cooled)
+                        }
+                        // A radio page that knows one artist only would be emptied by the cap. Widen
+                        // it a step at a time instead of going quiet.
+                        if (ordered.isEmpty() && freshItems.isNotEmpty()) {
+                            ordered =
+                                diversifyByArtist(
+                                    freshItems,
+                                    priorCounts,
+                                    INFINITE_QUEUE_RELAXED_ARTIST_CAP,
+                                    cooled,
+                                )
+                        }
+                        if (ordered.isEmpty()) {
+                            ordered = freshItems
+                        }
+                        // Ranking is the last thing that happens before the songs reach the queue:
+                        // the radio decides what is *near* this song, the profile decides what comes
+                        // first. Nothing is removed here - removal is the cap's job above - so a
+                        // ranked-away song simply waits behind the ones the listener is likelier to
+                        // finish.
+                        tasteProfileManager.updateCooledArtists(cooled)
+                        val profile = tasteProfileManager.profile()
+                        ordered =
+                            RecommendationRanker
+                                .rankItems(
+                                    items = ordered,
+                                    profile = profile,
+                                    queuedArtistKeys = priorCounts.keys,
+                                    currentYear = currentMeta.let { meta ->
+                                        // The year the playing song came from is the anchor for the
+                                        // era fit inside the ranker.
+                                        database.song(meta.id).first()?.song?.year
+                                    },
+                                ).toMutableList()
+                        // Length after ranking is unchanged; this only reorders within the batch.
+                        ordered = diversifyAlbumsAndDiscovery(ordered, profile).toMutableList()
+
+                        Timber.d(
+                            "Endless queue: %d of %d songs kept (%d recent dropped, artist cap %d)",
+                            ordered.size,
+                            newItems.size,
+                            newItems.size - freshItems.size,
+                            INFINITE_QUEUE_ARTIST_CAP,
+                        )
+                        if (ordered.isNotEmpty()) {
+                            player.addMediaItems(ordered)
+                            ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
+                        }
                     }
 
                     currentQueue = activeQueue
@@ -7988,6 +8379,8 @@ class MusicService :
     ) {
         super.onMediaItemTransition(mediaItem, reason)
 
+        noteInfiniteQueueSkip(mediaItem, reason)
+
         if (sleepTimer.pauseWhenSongEnd) {
             pauseFromSleepTimer()
             return
@@ -8084,9 +8477,14 @@ class MusicService :
             dataStore.get(AutoLoadMoreKey, true) &&
             reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
             player.repeatMode == REPEAT_MODE_OFF &&
-            player.mediaItemCount - player.currentMediaItemIndex <= 3 &&
-            !currentQueue.hasNextPage()
+            // Six songs, not three: Apple Music keeps a comfortable runway so the queue never runs
+            // dry mid-song, and re-seeding from whatever is playing now - rather than paging the
+            // same radio forever - is what keeps the mood drifting with the listener instead of
+            // circling one corner of the catalogue.
+            player.mediaItemCount - player.currentMediaItemIndex <= 6 &&
+            System.currentTimeMillis() - lastInfiniteBootstrapAtMs > INFINITE_QUEUE_MIN_INTERVAL_MS
         ) {
+            lastInfiniteBootstrapAtMs = System.currentTimeMillis()
             onInfiniteQueueEnabled()
         }
 
@@ -8162,11 +8560,18 @@ class MusicService :
                 Timber.tag(TAG).d("Transitions: %s ran after the transition settled", reason)
             }
             delay(TRANSITION_SETTLE_MS)
+            // Measured, not guessed: "slow frame" in the log never says who was late, so each
+            // transition job reports its own cost, and only when it actually outran a frame.
+            val startedAtMs = android.os.SystemClock.elapsedRealtime()
             runCatching { block() }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
                     Timber.tag(TAG).w(error, "Transitions: %s failed after the fade", reason)
                 }
+            val tookMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
+            if (tookMs >= TRANSITION_SLOW_WORK_MS) {
+                Timber.tag("Performance").w("Transition work '%s' took %dms", reason, tookMs)
+            }
         }
     }
 
@@ -10501,6 +10906,48 @@ class MusicService :
             startInForegroundRequired: Boolean,
             hasResumablePlayback: Boolean,
         ): Boolean = startInForegroundRequired || hasResumablePlayback
+
+        /** How far back the endless queue looks when deciding a song is "just played". */
+        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L
+
+        /** Songs by one artist allowed in the queue's tail before the rest are dropped. */
+        const val INFINITE_QUEUE_ARTIST_CAP = 2
+
+        /** The cap used when a page knows a single artist, so the queue never goes silent. */
+        const val INFINITE_QUEUE_RELAXED_ARTIST_CAP = 4
+
+        /** Below this many songs the endless queue pulls another radio page before giving up. */
+        const val INFINITE_QUEUE_MIN_APPEND = 5
+
+        /** How many extra pages one endless-queue pass may pull. */
+        const val INFINITE_QUEUE_REFILL_PAGES = 2
+
+        /** A song left sooner than this counts as skipped. */
+        const val INFINITE_QUEUE_SKIP_WINDOW_MS = 30_000L
+
+        /** How long an artist stays out of the rotation after a skip. */
+        const val INFINITE_QUEUE_SKIP_COOLDOWN_MS = 30L * 60L * 1000L
+
+        /** Two bootstrap passes may not run closer together than this. */
+        const val INFINITE_QUEUE_MIN_INTERVAL_MS = 15_000L
+
+        /** Transition work slower than this shows up in the log as a frame the app took. */
+        const val TRANSITION_SLOW_WORK_MS = 16L
+
+        /** Songs kept warm ahead of the playing one when the setting has never been touched. */
+        const val DEFAULT_PRELOAD_QUEUE_COUNT = 3
+
+        /** One album may take this many slots before its songs are pushed back. */
+        const val ENDLESS_ALBUM_PER_WINDOW = 2
+
+        /** Window used by the album cap, in songs. */
+        const val ENDLESS_ALBUM_WINDOW = 10
+
+        /** Roughly this share of a batch is kept for artists the device has never played. */
+        const val ENDLESS_DISCOVERY_RATIO = 0.3
+
+        /** How many library songs one offline pass adds. */
+        const val INFINITE_OFFLINE_BATCH_SIZE = 8
 
         const val ROOT = "root"
         const val HOME = "home"

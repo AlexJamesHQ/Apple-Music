@@ -75,7 +75,9 @@ class LogcatRepository
             withContext(Dispatchers.IO) {
                 require(content.isNotBlank())
 
-                val exportDirectory = File(context.cacheDir, "shared_logs")
+                // filesDir keeps the file alive until the target app has read it; the system is free
+                // to sweep cacheDir at any moment, including between write and share.
+                val exportDirectory = File(context.filesDir, "shared_logs")
                 if (!exportDirectory.exists() && !exportDirectory.mkdirs()) {
                     throw IOException("Unable to create log export directory")
                 }
@@ -83,7 +85,7 @@ class LogcatRepository
                 val exportFile =
                     File(
                         exportDirectory,
-                        "Apple-Music-log-${System.currentTimeMillis()}.txt",
+                        "Apple-Music-log-${System.currentTimeMillis()}-${(1000..9999).random()}.txt",
                     )
                 exportFile.bufferedWriter(Charsets.UTF_8).use { writer ->
                     writer.write(content)

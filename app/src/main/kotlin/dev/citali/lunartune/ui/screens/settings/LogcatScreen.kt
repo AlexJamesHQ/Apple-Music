@@ -90,6 +90,7 @@ import dev.citali.lunartune.viewmodels.LogcatUiEntry
 import dev.citali.lunartune.viewmodels.LogcatUiModel
 import dev.citali.lunartune.viewmodels.LogcatViewModel
 import dev.citali.lunartune.ui.component.IconButton as AppleMusicIconButton
+import timber.log.Timber
 
 @Composable
 fun LogcatScreen(
@@ -115,12 +116,16 @@ fun LogcatScreen(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, effect.text)
                         }
-                    context.startActivity(
-                        Intent.createChooser(
-                            shareIntent,
-                            context.getString(R.string.share_logs),
-                        ),
-                    )
+                    // A missing share target is a real possibility on a stripped-down ROM, and a
+                    // crash here would look like the log screen itself being broken.
+                    runCatching {
+                        context.startActivity(
+                            Intent.createChooser(
+                                shareIntent,
+                                context.getString(R.string.share_logs),
+                            ),
+                        )
+                    }.onFailure { Timber.tag("LogShare").e(it, "Text share failed") }
                 }
 
                 is LogcatEffect.Export -> {
@@ -131,12 +136,21 @@ fun LogcatScreen(
                             putExtra(Intent.EXTRA_STREAM, effect.uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                    context.startActivity(
-                        Intent.createChooser(
-                            exportIntent,
-                            context.getString(R.string.export),
-                        ),
-                    )
+                    val launched =
+                        runCatching {
+                            context.startActivity(
+                                Intent.createChooser(
+                                    exportIntent,
+                                    context.getString(R.string.export),
+                                ),
+                            )
+                        }.onFailure { Timber.tag("LogShare").e(it, "File share failed") }.isSuccess
+                    if (!launched) {
+                        // The file could not be handed over. Say so instead of blinking at the
+                        // listener - the old code let the failure vanish and it looked like the log
+                        // screen did nothing at all.
+                        snackbarHostState.showSnackbar(context.getString(R.string.error_unknown))
+                    }
                 }
 
                 is LogcatEffect.Message -> {
