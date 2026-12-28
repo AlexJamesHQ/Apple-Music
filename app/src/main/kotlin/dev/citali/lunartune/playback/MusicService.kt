@@ -5742,6 +5742,16 @@ class MusicService :
 
                     val pool =
                         withContext(Dispatchers.IO) {
+                            // Only what can actually be played with no connection: a file on the
+                            // device, or a download whose format row proves a local copy exists.
+                            // Anything else would be a dead queue entry that fails the moment it is
+                            // reached, which is worse than the queue quietly ending.
+                            val offlinePlayableIds =
+                                runCatching {
+                                    database
+                                        .downloadedSongsList()
+                                        .mapTo(HashSet()) { song -> song.song.id }
+                                }.getOrElse { emptySet() }
                             val played = database.mostPlayedSongs(fromTimeStamp = 0L, limit = 60).first()
                             val recent = database.recentSongs(limit = 60).first()
                             (played + recent)
@@ -5752,6 +5762,7 @@ class MusicService :
                                         item.id in knownIds || item.id in recentIds -> false
                                         hideVideo && item.isMusicVideo -> false
                                         hideExplicit && item.explicit -> false
+                                        !item.isLocal && item.id !in offlinePlayableIds -> false
                                         else -> true
                                     }
                                 }
