@@ -1407,7 +1407,7 @@
     /* the letterhead is the app name, then the title the visitor gave */
     var lines = ['Apple Music', 'Title: ' + f.t, 'Date: ' + f.d];
     if (f.e) lines.push('From: ' + f.e);
-    lines.push('', 'Issue:', f.m, '', 'Your friends from,', 'Apple Music');
+    lines.push('', 'Issue:', f.m, '', 'Thanks for helping,', 'Apple Music');
     return 'mailto:' + to
          + '?subject=' + encodeURIComponent('Apple Music — ' + f.t)
          + '&body=' + encodeURIComponent(lines.join('\n'));
