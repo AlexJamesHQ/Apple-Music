@@ -1200,7 +1200,7 @@
     mathEl.addEventListener(ev,gate); humanEl.addEventListener(ev,gate);
   });
   function firstProblem(){
-    if(!dateOk()) return {m:'The date is empty or not a real date — write it like 12/28/2026.', el:dateEl};
+    if(!dateOk()) return {m:'The date is empty or not a real date — write it like 00/00/0000.', el:dateEl};
     if(titleEl.value.trim().length<4) return {m:'Give the problem a short title (at least four letters).', el:titleEl};
     if(msgEl.value.trim().length<15) return {m:'Write a little more about the issue — what happened, and where.', el:msgEl};
     if(mode==='email' && !humanEl.checked) return {m:'Tick “I am not a robot” first.', el:null};
