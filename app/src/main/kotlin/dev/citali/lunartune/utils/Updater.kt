@@ -16,6 +16,8 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.citali.lunartune.about.Owner
 import dev.citali.lunartune.App
 import dev.citali.lunartune.BuildConfig
@@ -57,6 +59,15 @@ private data class ReleasesNetworkResult(
 
 object Updater {
     private const val ArtifactBaseName = "Apple-Music"
+
+    /**
+     * The changelog that ships in the APK.
+     *
+     * The notes have always come from GitHub, which leaves a phone with no connection looking at
+     * the version it runs and no word about it. The same text is inside the package, so the
+     * screens read it when the network cannot answer.
+     */
+    private const val BundledReleaseNotesAsset = "dev_release_notes.md"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
 
@@ -532,7 +543,47 @@ object Updater {
 
     suspend fun getLatestVersionName(): Result<String> = getLatestReleaseInfo().map(::getReleaseVersionName)
 
-    suspend fun getLatestReleaseNotes(): Result<String?> = getLatestReleaseInfo().map { it.body }
+    /** The notes written into the APK, or null when the package somehow carries none. */
+    suspend fun getBundledReleaseNotes(): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                    App.instance.assets.open(BundledReleaseNotesAsset).bufferedReader().use { it.readText() }
+                }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+        }
+
+    /**
+     * A stand-in release built from the notes inside the APK, so a screen with nothing from the
+     * network still has the changelog of the version the reader is holding.
+     */
+    suspend fun getBundledReleaseInfo(): ReleaseInfo? {
+        val notes = getBundledReleaseNotes() ?: return null
+        return ReleaseInfo(
+            tagName = "$ArtifactBaseName-v${BuildConfig.VERSION_NAME}",
+            name = releaseDisplayName(),
+            body = notes,
+            publishedAt = "",
+            htmlUrl = StableReleaseBaseUrl,
+        )
+    }
+
+    /**
+     * The notes as the screens should print them: GitHub's when it answers, the bundled copy when
+     * it cannot, and the original failure only when neither exists.
+     */
+    suspend fun getLatestReleaseNotes(): Result<String?> {
+        val remote = getLatestReleaseInfo()
+        val body = remote.getOrNull()?.body?.takeIf { it.isNotBlank() }
+        if (body != null) {
+            return Result.success(body)
+        }
+        val bundled = getBundledReleaseNotes()
+        if (bundled != null) {
+            return Result.success(bundled)
+        }
+        return remote.map { it.body }
+    }
 
     suspend fun getLatestReleaseInfo(forceRefresh: Boolean = false): Result<ReleaseInfo> =
         runCatchingCancellable {

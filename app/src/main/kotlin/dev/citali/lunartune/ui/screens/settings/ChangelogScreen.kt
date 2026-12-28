@@ -59,27 +59,31 @@ fun ChangelogScreen(
                 UpdateChannel.CANARY -> Updater.getAllCanaryReleases(forceRefresh = forceRefresh)
                 else -> Updater.getAllReleases(forceRefresh = forceRefresh)
             }
-        result
-            .onSuccess { r ->
-                releases = r
-                error = null
-                // GitHub's generated notes are often nothing but a compare link. When that is
-                // the case the screen falls back to the commit history, so there is always
-                // something that actually says what changed.
-                if (r.firstOrNull()?.let { notesArePlaceholder(Updater.cleanReleaseNotes(it.body)) } != false) {
-                    commits = Updater.getCommitHistory(count = 20).getOrDefault(emptyList())
-                } else {
-                    commits = emptyList()
+        // Nothing from GitHub - no cache, no network - still leaves the changelog of the version
+        // in hand: the notes are in the APK, so the newest card is built from them. A release
+        // channel only; the canary screen is about test builds and has no bundled equivalent.
+        val loaded =
+            result.getOrNull().orEmpty()
+                .ifEmpty {
+                    if (channel == UpdateChannel.CANARY) {
+                        emptyList()
+                    } else {
+                        listOfNotNull(Updater.getBundledReleaseInfo())
+                    }
                 }
-            }.onFailure { e ->
-                if (releases.isEmpty()) {
-                    // GitHub is rate-limited per IP and phones share carrier addresses, so a
-                    // failed fetch is routine. Fall back to the commit list rather than showing
-                    // an empty screen with an error on it.
-                    commits = Updater.getCommitHistory(count = 20).getOrDefault(emptyList())
-                    error = e.message
-                }
+        releases = loaded
+        val placeholder =
+            loaded.firstOrNull()?.let { notesArePlaceholder(Updater.cleanReleaseNotes(it.body)) }
+        // GitHub's generated notes are often nothing but a compare link. When that is the case
+        // the screen falls back to the commit history, so there is always something that actually
+        // says what changed.
+        commits =
+            if (placeholder != false) {
+                Updater.getCommitHistory(count = 20).getOrDefault(emptyList())
+            } else {
+                emptyList()
             }
+        error = result.exceptionOrNull()?.message?.takeIf { releases.isEmpty() }
         isLoading = false
     }
 
