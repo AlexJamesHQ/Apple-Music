@@ -6,10 +6,10 @@
 
   <p align="center">
     <a href="README.md">
-      <img src="https://shieldcn.dev/badge/%F0%9F%87%BA%F0%9F%87%B8%20English-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff" />
+      <img src="https://img.shields.io/badge/🇺🇸%20English-6366f1?style=for-the-badge&labelColor=1e1e2e" />
     </a>
     <a href="README_JA.md">
-      <img src="https://shieldcn.dev/badge/%F0%9F%87%AF%F0%9F%87%B5%20%E6%97%A5%E6%9C%AC%E8%AA%9E-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff" />
+      <img src="https://img.shields.io/badge/🇯🇵%20日本語-6366f1?style=for-the-badge&labelColor=1e1e2e" />
     </a>
   </p>
 
@@ -20,7 +20,7 @@
   </p>
 
   <p align="center">
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github&logoColor=ffffff" alt="Support — open an issue" /></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://img.shields.io/badge/Support-Open_an_issue-6366f1?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e" alt="Support — open an issue" /></a>
   </p>
 
   <table align="center">
