@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -115,7 +116,7 @@ fun HiddenPlaylistsScreen(navController: NavController) {
                         .fillMaxSize()
                         .windowInsetsPadding(
                             LocalPlayerAwareWindowInsets.current.only(
-                                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                WindowInsetsSides.Horizontal,
                             ),
                         ),
                 contentPadding =
@@ -123,7 +124,8 @@ fun HiddenPlaylistsScreen(navController: NavController) {
                         start = 16.dp,
                         top = innerPadding.calculateTopPadding() + 8.dp,
                         end = 16.dp,
-                        bottom = SettingsDimensions.ScreenBottomPadding,
+                        bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                            SettingsDimensions.ScreenBottomPadding,
                     ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

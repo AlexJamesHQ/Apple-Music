@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -172,7 +173,7 @@ private fun ChiperSettingsContent(
                             .consumeWindowInsets(innerPadding)
                             .windowInsetsPadding(
                                 LocalPlayerAwareWindowInsets.current.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                    WindowInsetsSides.Horizontal,
                                 ),
                             ),
                 )
@@ -189,7 +190,7 @@ private fun ChiperSettingsContent(
                             .consumeWindowInsets(innerPadding)
                             .windowInsetsPadding(
                                 LocalPlayerAwareWindowInsets.current.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                    WindowInsetsSides.Horizontal,
                                 ),
                             ),
                 )
@@ -206,7 +207,7 @@ private fun ChiperSettingsContent(
                             .consumeWindowInsets(innerPadding)
                             .windowInsetsPadding(
                                 LocalPlayerAwareWindowInsets.current.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                    WindowInsetsSides.Horizontal,
                                 ),
                             ),
                 )
@@ -219,14 +220,15 @@ private fun ChiperSettingsContent(
                     contentPadding =
                         PaddingValues(
                             top = innerPadding.calculateTopPadding(),
-                            bottom = SettingsDimensions.ScreenBottomPadding,
+                            bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                                SettingsDimensions.ScreenBottomPadding,
                         ),
                     modifier =
                         Modifier
                             .consumeWindowInsets(innerPadding)
                             .windowInsetsPadding(
                                 LocalPlayerAwareWindowInsets.current.only(
-                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                                    WindowInsetsSides.Horizontal,
                                 ),
                             ),
                 )

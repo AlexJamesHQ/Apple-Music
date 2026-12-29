@@ -348,21 +348,14 @@ fun BottomSheetPlayer(
     hazeState: HazeState? = null,
     /** Downward drift (px) for the collapsed row while the navigation bar is away. */
     navbarHiddenOffset: (() -> Float)? = null,
-    /**
-     * How far the collapsed row has stepped aside for the page on screen: 0 stays put, 1 is out
-     * of the way. Settings pages reserve room for the row, but the row is drawn higher than that
-     * room and covers whichever control happens to sit last, so on those pages it slides out and
-     * returns on the way back. Paint only - playback is never touched.
-     */
-    hideRowFraction: (() -> Float)? = null,
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val menuState = LocalMenuState.current
 
-    // 70dp row + the navigation footprint + a margin: the whole row has to be off screen, not
-    // faded, so nothing under it stays blocked.
-    val hiddenRowOffsetPx = with(LocalDensity.current) { 160.dp.toPx() }
+    // A navigation-bar drift this large would take the row off screen. Keep the
+    // existing fail-safe for that case without hiding the row on Settings.
+    val maxRowDriftPx = with(LocalDensity.current) { 160.dp.toPx() }
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
 
@@ -1355,19 +1348,16 @@ fun BottomSheetPlayer(
         backHandlerEnabled = !aodModeEnabled,
         collapsedOffsetPx = {
             val drift = (navbarHiddenOffset?.invoke() ?: 0f).coerceAtLeast(0f)
-            val hidden = (hideRowFraction?.invoke() ?: 0f).coerceIn(0f, 1f)
-            val total = drift + (hidden * hiddenRowOffsetPx)
-            // Fail-safe, not geometry: unless a settings page asked the row to step aside, the row is
-            // never allowed to travel the whole way off screen. A drift that large can only come from
-            // the navigation bar's travel being counted twice, which is what made the mini player
-            // vanish on Home now and then. Staying put is always better than disappearing.
-            if (hidden < 0.99f && total >= hiddenRowOffsetPx) {
+            // Fail-safe, not geometry: a navigation-bar drift that would take the
+            // row off screen is ignored. Settings never adds a route-specific
+            // offset, so its mini player remains visible like it does elsewhere.
+            if (drift >= maxRowDriftPx) {
                 Timber
                     .tag("PlayerRow")
-                    .w("Row offset %.0fpx would hide the row; holding it in place", total)
+                    .w("Row offset %.0fpx would hide the row; holding it in place", drift)
                 0f
             } else {
-                total.coerceIn(0f, hiddenRowOffsetPx)
+                drift.coerceIn(0f, maxRowDriftPx)
             }
         },
         // Only the row itself is clickable. The rest of the collapsed slot is the
