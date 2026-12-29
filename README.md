@@ -23,23 +23,28 @@
     <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github&logoColor=ffffff" alt="Support — open an issue" /></a>
   </p>
 
-  <div align="center">
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/github/downloads/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=fab387" alt="Downloads" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://shieldcn.dev/github/stars/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=f9e2af" alt="Stars" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Android-8.0%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android&logoColor=94e2d5" alt="Android 8.0+" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=a6e3a1" alt="Version 2.5" /></a>
-    <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-Open-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome&logoColor=58a6ff" alt="Website" /></a>
-  </div>
-
-  <div align="center">
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/blob/main/LICENSE"><img src="https://shieldcn.dev/github/license/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=a6e3a1" alt="GPL-3.0" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music"><img src="https://shieldcn.dev/badge/Kotlin-2.4-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=kotlin&logoColor=cba6f7" alt="Kotlin 2.4" /></a>
-  </div>
-
-  <p align="center">
-    <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="assets/orion-badge.png" alt="Get it on Orion Store" height="36" /></a>
-  </p>
-
+  <table align="center">
+    <tr>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest release" /></a></td>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Total downloads" /></a></td>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Stars" /></a></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="https://img.shields.io/badge/Kotlin-2.4-6366f1?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=1e1e2e" alt="Kotlin 2.4" /></td>
+      <td align="center"><img src="https://img.shields.io/badge/Compose-Material_3-6366f1?style=for-the-badge&logo=jetpack-compose&logoColor=white&labelColor=1e1e2e" alt="Jetpack Compose with Material 3" /></td>
+      <td align="center"><img src="https://img.shields.io/badge/Architecture-MVVM-6366f1?style=for-the-badge&labelColor=1e1e2e" alt="MVVM architecture" /></td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/blob/main/LICENSE"><img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="GPL-3.0 license" /></a></td>
+      <td align="center"><a href="https://www.virustotal.com/gui/file/3de402ab28451b693de470e987bbad84b0a01bb43d7ee7f6f076c01e65b64f5e"><img src="https://img.shields.io/badge/VirusTotal-0_detections-2ea043?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e" alt="VirusTotal: no detections" /></a></td>
+      <td align="center"><a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://img.shields.io/badge/Website-Open-6366f1?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1e1e2e" alt="Website" /></a></td>
+    </tr>
+    <tr>
+      <td align="center" colspan="3">
+        <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="assets/orion-badge.png" alt="Get it on Orion Store" height="40" /></a>
+      </td>
+    </tr>
+  </table>
   
   <br />
 </div>
