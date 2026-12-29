@@ -23,10 +23,6 @@
     <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://img.shields.io/badge/Support-Open_an_issue-6366f1?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e" alt="Support — open an issue" /></a>
   </p>
 
-  <p align="center">
-    <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180" /></a>
-  </p>
-
   <table align="center">
     <tr>
       <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest release" /></a></td>
@@ -42,6 +38,11 @@
       <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/blob/main/LICENSE"><img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="GPL-3.0 license" /></a></td>
       <td align="center"><a href="https://www.virustotal.com/gui/file/3de402ab28451b693de470e987bbad84b0a01bb43d7ee7f6f076c01e65b64f5e"><img src="https://img.shields.io/badge/VirusTotal-0_detections-2ea043?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e" alt="VirusTotal: no detections" /></a></td>
       <td align="center"><a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://img.shields.io/badge/Website-Open-6366f1?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1e1e2e" alt="Website" /></a></td>
+    </tr>
+    <tr>
+      <td align="center" colspan="3">
+        <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="assets/orion-badge.png" alt="Get it on Orion Store" height="40" /></a>
+      </td>
     </tr>
   </table>
   

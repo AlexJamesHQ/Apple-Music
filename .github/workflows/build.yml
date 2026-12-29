@@ -18,7 +18,8 @@ on:
     # Apple-Music-v* one the releases themselves are tagged with.
     tags: ['v*', 'Apple-Music-v*']
     paths-ignore:
-      - '**.md'
+      - '*.md'
+      - '**/*.md'
       - 'docs/**'
       - 'assets/**'
       - 'fastlane/**'

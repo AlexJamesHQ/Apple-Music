@@ -28,10 +28,6 @@
     <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>サポート</b></a>
   </p>
 
-  <p align="center">
-    <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180" /></a>
-  </p>
-
   <div align="center">
     <img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="最新バージョン" />
     <img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="ダウンロード数" />
@@ -48,6 +44,10 @@
 
   <a href="https://trendshift.io/repositories/17521" target="_blank">
     <img src="https://trendshift.io/api/badge/repositories/17521" alt="Apple-Music | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/>
+  </a>
+  <br />
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music" target="_blank">
+    <img src="assets/orion-badge.png" alt="Get it on Orion Store" height="55" />
   </a>
 </div>
 
