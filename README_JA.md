@@ -1,54 +1,22 @@
+<p align="center">
+  <img src="docs/assets/og-image.png" alt="Apple Music — YouTube Music, without the ads." />
+</p>
+
 <div align="center">
 
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/apple-music-icon-transparent.png" width="76" alt="Apple-Music Logo">
+  <sub>Apple Music は Android 向けの無料・オープンソースの YouTube Music クライアントです。広告なし、トラッキングなし。まだ開発中なので、多少の粗さはご容赦ください。</sub>
 
-  <h1>Apple-Music</h1>
-
-  <p align="center">
-    <a href="README.md">
-      <img src="https://img.shields.io/badge/🇺🇸%20English-6366f1?style=for-the-badge&labelColor=1e1e2e" />
-    </a>
-    <a href="README_JA.md">
-      <img src="https://img.shields.io/badge/🇯🇵%20日本語-6366f1?style=for-the-badge&labelColor=1e1e2e" />
-    </a>
-  </p>
-
-  <p align="center">
-    <strong>AndroidでのYouTube Music体験を再定義。</strong>
-    <br />
-    <em>高性能・プライバシー重視・こだわりの機能を多数搭載した、ユーザー体験を本気で考えた音楽プレイヤーです。</em>
-  </p>
-
-  <p align="center">
-    <a href="https://github.com/AlexJamesHQ/Apple-Music"><b>公式サイト</b></a> •
-    <a href="#features"><b>機能</b></a> •
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/blob/main/PRIVACY.md"><b>プライバシー</b></a> •
-    <a href="#download-now"><b>ダウンロード</b></a> •
-    <a href="#screenshots"><b>スクリーンショット</b></a> •
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><b>サポート</b></a>
-  </p>
-
-  <div align="center">
-    <img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="最新バージョン" />
-    <img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="ダウンロード数" />
-    <img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="スター数" />
-    <img src="https://img.shields.io/github/license/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e" alt="ライセンス" />
-    <img src="https://img.shields.io/badge/Architecture-MVVM-6366f1?style=for-the-badge&labelColor=1e1e2e&logo=kotlin" alt="MVVMアーキテクチャ" />
-    <img src="https://img.shields.io/badge/Language-Kotlin-7f52ff?style=for-the-badge&logo=kotlin&color=6366f1&labelColor=1e1e2e" alt="Kotlin言語" />
-    <img src="https://img.shields.io/badge/Toolkit-Jetpack_Compose-4285f4?style=for-the-badge&logo=jetpack-compose&color=6366f1&labelColor=1e1e2e" alt="Jetpack Compose" />
-    <img src="https://img.shields.io/badge/Design-Material_3-000000?style=for-the-badge&logo=material-design&color=6366f1&labelColor=1e1e2e" alt="Material Design 3" />
-    <a href="https://www.virustotal.com/gui/file/176bea37aff02a606d04ff0a61478fabdb0bd079f9e97319645452af420e5d84/detection/f-176bea37aff02a606d04ff0a61478fabdb0bd079f9e97319645452af420e5d84-1778840479" target="_blank"><img src="https://img.shields.io/badge/VirusTotal-SAFE-green?style=for-the-badge&logo=virustotal&logoColor=white&labelColor=1e1e2e&color=5865F2" alt="VirusTotal" /></a>
+  <div style="display: flex; gap: 0.5rem; align-items: center; justify-content: center; flex-wrap: wrap; margin: 14px 0;">
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/github/downloads/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=fab387" alt="Downloads" /></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://shieldcn.dev/github/stars/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=f9e2af" alt="Stars" /></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Android-8.0%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android&logoColor=94e2d5" alt="Android 8.0+" /></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=a6e3a1" alt="Version 2.5" /></a>
+    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github&logoColor=ffffff" alt="Report an issue" /></a>
+    <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-Open-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome&logoColor=58a6ff" alt="Website" /></a>
   </div>
-  
-  <br />
 
-  <a href="https://trendshift.io/repositories/17521" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/17521" alt="Apple-Music | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/>
-  </a>
-  <br />
-  <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music" target="_blank">
-    <img src="assets/orion-badge.png" alt="Get it on Orion Store" height="55" />
-  </a>
+  <sub><a href="README.md">🇺🇸 English</a> · <a href="README_JA.md">🇯🇵 日本語</a></sub>
+
 </div>
 
 <hr />
