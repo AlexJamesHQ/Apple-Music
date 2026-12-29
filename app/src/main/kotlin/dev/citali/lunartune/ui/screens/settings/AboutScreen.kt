@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -186,7 +187,7 @@ private fun AboutScreenContent(
     ) { innerPadding ->
         val playerAwareInsets =
             LocalPlayerAwareWindowInsets.current.only(
-                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                WindowInsetsSides.Horizontal,
             )
 
         when (state) {
@@ -235,7 +236,8 @@ private fun AboutScreenContent(
                     contentPadding =
                         PaddingValues(
                             top = innerPadding.calculateTopPadding() + AboutSpacing.xs,
-                            bottom = SettingsDimensions.ScreenBottomPadding,
+                            bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                                SettingsDimensions.ScreenBottomPadding,
                         ),
                     listState = listState,
                 )

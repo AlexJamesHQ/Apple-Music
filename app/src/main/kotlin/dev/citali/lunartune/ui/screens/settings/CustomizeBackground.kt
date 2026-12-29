@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -183,14 +184,14 @@ fun CustomizeBackground(navController: NavController) {
                     .padding(innerPadding)
                     .windowInsetsPadding(
                         LocalPlayerAwareWindowInsets.current.only(
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                            WindowInsetsSides.Horizontal,
                         ),
                     ).verticalScroll(rememberScrollState())
                     .padding(
                         start = SettingsDimensions.ScreenHorizontalPadding,
                         top = 12.dp,
                         end = SettingsDimensions.ScreenHorizontalPadding,
-                        bottom = SettingsDimensions.ScreenBottomPadding,
+                        bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() + SettingsDimensions.ScreenBottomPadding,
                     ),
             contentAlignment = Alignment.TopCenter,
         ) {
