@@ -15,7 +15,7 @@
     <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-Open-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome&logoColor=58a6ff" alt="Website" /></a>
   </div>
 
-  <sub><a href="README.md">🇺🇸 English</a> · <a href="README_JA.md">🇯🇵 日本語</a></sub>
+  <sub><a href="README.md">🇺🇸 English</a> · <a href="README_BN.md">🇧🇩 বাংলা</a> · <a href="README_JA.md">🇯🇵 日本語</a></sub>
 
 </div>
 
