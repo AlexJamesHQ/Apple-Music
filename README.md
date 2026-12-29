@@ -23,6 +23,10 @@
     <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://img.shields.io/badge/Support-Open_an_issue-6366f1?style=for-the-badge&logo=github&logoColor=white&labelColor=1e1e2e" alt="Support — open an issue" /></a>
   </p>
 
+  <p align="center">
+    <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" width="180" /></a>
+  </p>
+
   <table align="center">
     <tr>
       <td align="center"><a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Latest release" /></a></td>
