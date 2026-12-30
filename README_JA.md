@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-stars-dark.svg"><img src="docs/assets/tonal/badge-stars-light.svg" height="24" alt="Stars"></picture></a>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-downloads-dark.svg"><img src="docs/assets/tonal/badge-downloads-light.svg" height="24" alt="Downloads"></picture></a>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-android-dark.svg"><img src="docs/assets/tonal/badge-android-light.svg" height="24" alt="Android 8.0+"></picture></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=flat-square&logo=github&color=fa2d48&labelColor=ffd9de" alt="Stars"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=flat-square&logo=cloud&color=fa2d48&labelColor=ffd9de" alt="Downloads"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
 </p>
 
 <p align="center">
@@ -15,23 +15,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-downloads-dark.svg"><img src="docs/assets/tonal/badge-downloads-light.svg" height="28" alt="Downloads"></picture></a>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-stars-dark.svg"><img src="docs/assets/tonal/badge-stars-light.svg" height="28" alt="Stars"></picture></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-android-dark.svg"><img src="docs/assets/tonal/badge-android-light.svg" height="28" alt="Android 8.0+"></picture>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-version-dark.svg"><img src="docs/assets/tonal/badge-version-light.svg" height="28" alt="Version v2.5"></picture></a>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/issues"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-issue-dark.svg"><img src="docs/assets/tonal/badge-issue-light.svg" height="28" alt="Report an issue"></picture></a>
-  <a href="https://alexjameshq.github.io/Apple-Music/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-website-dark.svg"><img src="docs/assets/tonal/badge-website-light.svg" height="28" alt="Website"></picture></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/github/downloads/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Downloads"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://shieldcn.dev/github/stars/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Stars"></a>
+  <img src="https://shieldcn.dev/badge/Android-8.0%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android" alt="Android 8.0+">
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff" alt="Version 2.5"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/issues"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="問題を報告"></a>
+  <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome" alt="ウェブサイト"></a>
 </p>
 
 <p align="center">
   <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="54" alt="Get it on Orion Store"></a>
 </p>
 
-<p align="center">
-  <a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/lang-tonal-en-dark-off.svg"><img src="docs/assets/tonal/lang-tonal-en-light-off.svg" height="40" alt="English"></picture></a>
-  <a href="README_BN.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/lang-tonal-bn-dark-off.svg"><img src="docs/assets/tonal/lang-tonal-bn-light-off.svg" height="40" alt="বাংলা"></picture></a>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/lang-tonal-ja-dark-on.svg"><img src="docs/assets/tonal/lang-tonal-ja-light-on.svg" height="40" alt="日本語"></picture>
-</p>
+<p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
 
 <details>
 <summary><b><img src="docs/assets/icon-music-note.svg" height="18" align="top"> 音楽はどこから来るのか</b></summary>
@@ -131,8 +127,8 @@ Apple Music は **ArchiveTune** のフォークです。Material 3 のインタ�
     </td>
     <td width="50%" valign="top">
       <strong>GitHub リリース</strong><br>
-      <code>Apple-Music.apk</code> · 17.7 MB · v2.5<br><br>
-      <a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/badge-release-dark.svg"><img src="docs/assets/tonal/badge-release-light.svg" height="28" alt="Release Apple Music v2.5"></picture></a>
+      <code>Apple-Music.apk</code> · 17.7 MB · バージョン 2.5<br><br>
+      <a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&logo=github&color=fa2d48&labelColor=8b0f22" alt="Latest version"></a>
     </td>
   </tr>
 </table>
@@ -158,10 +154,10 @@ Apple Music は **ArchiveTune** のフォークです。Material 3 のインタ�
 
 ## <img src="docs/assets/icon-groups.svg" height="26" align="top"> クレジット
 
-<p align="center">
-  <a href="https://github.com/AlexJamesHQ"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/credit-ja-lead-dark.svg"><img src="docs/assets/tonal/credit-ja-lead-light.svg" height="28" alt="Lead Developer ΛLΞX JΛMΞS ᗪEV"></picture></a>
-  <a href="https://github.com/cognitiveshadows03"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/credit-ja-team-dark.svg"><img src="docs/assets/tonal/credit-ja-team-light.svg" height="28" alt="Team cognitiveshadows03"></picture></a>
-</p>
+| 役割 | 名前 |
+|---|---|
+| **リード開発者** | [ΛLΞX JΛMΞS ᗪEV](https://github.com/AlexJamesHQ) |
+| **チーム** | [cognitiveshadows03](https://github.com/cognitiveshadows03) |
 
 <details>
 <summary><b><img src="docs/assets/icon-handshake.svg" height="18" align="top"> オープンソースへの謝辞</b></summary>
@@ -215,4 +211,4 @@ GPLv3 に従う限り、商用を含めてソースコードの複製・改変�
 
 <p align="center"><b>Apple Music が音楽体験を良くしたなら、リポジトリに ⭐ をお願いします</b></p>
 
-<p align="center"><sub>バングラデシュ</sub></p>
+<p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
