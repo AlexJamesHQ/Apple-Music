@@ -1,204 +1,214 @@
 <p align="center">
-  <img src="docs/assets/og-image.png" alt="Apple Music — YouTube Music, without the ads." />
+  <img src="docs/assets/og-image.png" alt="Apple Music" width="100%">
 </p>
 
-<div align="center">
+<p align="center">
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=flat-square&logo=github&color=fa2d48&labelColor=ffd9de" alt="Stars"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=flat-square&logo=cloud&color=fa2d48&labelColor=ffd9de" alt="Downloads"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
+</p>
 
-  <sub>Apple Music は Android 向けの無料・オープンソースの YouTube Music クライアントです。広告なし、トラッキングなし。まだ開発中なので、多少の粗さはご容赦ください。</sub>
+<p align="center">
+  Android 版 Apple Music — 広告なしの軽快なプレイヤー。YouTube 連携の検索とプレイリスト、<br>
+  リアルタイム歌詞、スリープタイマー、Material 3 UI。<br>
+  <strong>GMS ビルド · GPL-3.0 · Android 8.0+</strong>
+</p>
 
-  <div style="display: flex; gap: 0.5rem; align-items: center; justify-content: center; flex-wrap: wrap; margin: 14px 0;">
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/github/downloads/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=fab387" alt="Downloads" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://shieldcn.dev/github/stars/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=f9e2af" alt="Stars" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Android-8.0%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android&logoColor=94e2d5" alt="Android 8.0+" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=a6e3a1" alt="Version 2.5" /></a>
-    <a href="https://github.com/AlexJamesHQ/Apple-Music/issues/new/choose"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github&logoColor=ffffff" alt="Report an issue" /></a>
-    <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-Open-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome&logoColor=58a6ff" alt="Website" /></a>
-  </div>
+<p align="center">
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/github/downloads/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Downloads"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://shieldcn.dev/github/stars/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Stars"></a>
+  <img src="https://shieldcn.dev/badge/Android-8.0%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android" alt="Android 8.0+">
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff" alt="Version 2.5"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/issues"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="問題を報告"></a>
+  <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome" alt="ウェブサイト"></a>
+</p>
 
-  <sub><a href="README.md">🇺🇸 English</a> · <a href="README_BN.md">🇧🇩 বাংলা</a> · <a href="README_JA.md">🇯🇵 日本語</a></sub>
+<p align="center">
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="54" alt="Get it on Orion Store"></a>
+</p>
 
-</div>
+<p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
 
-<hr />
+<details>
+<summary><b><img src="docs/assets/icon-music-note.svg" height="18" align="top"> 音楽はどこから来るのか</b></summary>
 
-**Apple-Music** は単なるYouTube Musicのラッパーアプリではありません。ゼロから構築された完全カスタムの音楽プレイヤーです。音楽はプライベートであるべき、美しくあるべき、そして思い通りに動くべきだと私たちは考えています。音質にこだわり、快適な操作体験を求めるなら、これが最適です。
+Apple Music はクライアントであり、ライブラリではありません。検索・プレイリスト・再生は YouTube Music を通り、歌詞は [lrc.red](https://lrc.red) から取得します。任意のロスレス音源は自分で設定する Monochrome エンドポイントです。アプリは音源を同梱せず、何も配信しません。
+
+</details>
+
+<details>
+<summary><b><img src="docs/assets/icon-public.svg" height="18" align="top"> 地域について</b></summary>
+
+お使いの国で YouTube Music が利用できない場合、初回のデータ取得には対応地域の VPN またはプロキシが必要です。
+
+</details>
+
+## <img src="docs/assets/icon-info.svg" height="26" align="top"> 概要
+
+Apple Music は **ArchiveTune** のフォークです。Material 3 のインターフェース、途切れない再生、邪魔をしない設定を中心に作り直しました。サインイン後はプレイリスト・お気に入り・登録チャンネルがそのまま表示され、広告なしでバックグラウンド再生でき、聴いていた曲を覚えています。
 
 ---
 
-> [!IMPORTANT]  
-> **利用可能地域:** お住まいの地域でYouTube Musicがサポートされていない場合、初回データ取得のために対応地域のVPNまたはプロキシが必要です。
-
----
-
-## 📸 ショーケース
-
-<div align="center">
-
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_1.jpg" alt="ホーム" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_2.jpg" alt="プレイヤー" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="ライブ歌詞" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="ライブラリ" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="検索" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="リプレイ" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="プレイリスト" width="30%" />
-<img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="アルバム" width="30%" />
-
-</div>
-
----
-
-## ✨ 機能
-
-<div align="center">
+## <img src="docs/assets/icon-dashboard.svg" height="26" align="top"> 機能一覧
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <div align="left">
-        <h3>再生</h3>
-        <ul>
-          <li>広告なし再生とバックグラウンド再生対応</li>
-          <li>ログイン後にプレイリスト・いいねした曲・登録チャンネルを表示</li>
-          <li>ローカルファイルおよびローカル音楽の再生対応</li>
-          <li>高速起動と軽量なパフォーマンス</li>
-          <li>プライベートで中断のないリスニング体験</li>
-        </ul>
-      </div>
+      <img src="docs/assets/icon-play-circle.svg" width="56" alt=""><br>
+      <strong>再生</strong><br>
+      広告なしのバックグラウンド再生、複数アカウントの素早い切り替え、サインイン後のプレイリストとお気に入り、ローカルファイルの再生にも対応。<br><br>
+      <code>Ad-free</code> <code>Background</code> <code>Multi-account</code> <code>Local files</code>
     </td>
     <td width="50%" valign="top">
-      <div align="left">
-        <h3>オーディオ</h3>
-        <ul>
-          <li>EBU R128 ラウドネス正規化</li>
-          <li>テンポ・ピッチ・再生速度の調整</li>
-          <li>トラック間クロスフェード</li>
-          <li>システムイコライザーおよび空間オーディオ連携</li>
-        </ul>
-      </div>
+      <img src="docs/assets/icon-equalizer.svg" width="56" alt=""><br>
+      <strong>オーディオ</strong><br>
+      EBU R128 ラウドネス正規化、テンポとピッチの調整、クロスフェード、システムイコライザーと空間オーディオ。<br><br>
+      <code>R128</code> <code>Pitch &amp; tempo</code> <code>Crossfade</code> <code>Spatial</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <div align="left">
-        <h3>歌詞 &amp; 発見</h3>
-        <ul>
-          <li>リアルタイム同期歌詞</li>
-          <li>歌詞翻訳、AIによる歌詞翻訳とローマ字表記</li>
-          <li>周囲の音楽を認識する機能</li>
-          <li>好きなときに確認できるリスニング統計</li>
-        </ul>
-      </div>
+      <img src="docs/assets/icon-lyrics.svg" width="56" alt=""><br>
+      <strong>歌詞と発見</strong><br>
+      リアルタイム同期歌詞、翻訳とローマ字化、周囲の曲の認識、再生統計。<br><br>
+      <code>Synced lyrics</code> <code>Translation</code> <code>Recognition</code> <code>Stats</code>
     </td>
     <td width="50%" valign="top">
-      <div align="left">
-        <h3>同期 &amp; ソーシャル</h3>
-        <ul>
-          <li>YouTube Musicアカウント連携</li>
-          <li>Last.fm スクロブリング対応</li>
-          <li>ListenBrainz 履歴同期</li>
-          <li>Discord リッチプレゼンス対応</li>
-        </ul>
-      </div>
+      <img src="docs/assets/icon-palette.svg" width="56" alt=""><br>
+      <strong>プレイヤースタイル</strong><br>
+      9 種類のプレイヤーレイアウトと 8 種類の背景スタイル、アートワークから色を取る Material 3、どの画面サイズにも対応。<br><br>
+      <code>M3 Expressive</code> <code>9 styles</code> <code>8 backgrounds</code> <code>Dynamic colour</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <div align="left">
-        <h3>インターフェース</h3>
-        <ul>
-          <li>Material 3 デザイン</li>
-          <li>アルバムアートに基づくダイナミックカラー</li>
-          <li>画面サイズに応じたレスポンシブレイアウト</li>
-          <li>クリーンなブラウズ・プレイヤー・アーティスト・アルバム・歌詞画面</li>
-        </ul>
-      </div>
+      <img src="docs/assets/icon-cloud-download.svg" width="56" alt=""><br>
+      <strong>オフラインと同期</strong><br>
+      インターネットなしでもダウンロード曲を再生、Last.fm スクロブル、ListenBrainz 履歴同期、Spotify プレイリストのインポート。<br><br>
+      <code>Downloads</code> <code>Last.fm</code> <code>ListenBrainz</code> <code>Import</code>
     </td>
     <td width="50%" valign="top">
-      <div align="left">
-        <h3>カスタマイズ</h3>
-        <ul>
-          <li>詳細な再生およびUI設定</li>
-          <li>ジェスチャーのカスタマイズ</li>
-          <li>アニメーションとレイアウトの調整</li>
-          <li>ワークフローに合わせた柔軟な操作性</li>
-        </ul>
-      </div>
+      <img src="docs/assets/icon-tune.svg" width="56" alt=""><br>
+      <strong>カスタマイズ</strong><br>
+      詳細な再生・表示設定、ジェスチャーの変更、アニメーション調整、アートワークに追従する配色。<br><br>
+      <code>Settings</code> <code>Gestures</code> <code>Animation</code> <code>Themes</code>
     </td>
   </tr>
 </table>
 
-</div>
+---
+
+## <img src="docs/assets/icon-photo-library.svg" height="26" align="top"> スクリーンショット
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_1.jpg" alt="screenshot 1" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_2.jpg" alt="screenshot 2" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_3.jpg" alt="screenshot 3" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_4.jpg" alt="screenshot 4" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_5.jpg" alt="screenshot 5" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_6.jpg" alt="screenshot 6" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_7.jpg" alt="screenshot 7" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_8.jpg" alt="screenshot 8" width="31%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/screenshot_9.jpg" alt="screenshot 9" width="31%" />
+</p>
+
+<p align="center"><sub>ホーム · プレイヤー · 歌詞 · ライブラリ · 検索 · リプレイ · プレイリスト · アルバム · イヤーインmusic</sub></p>
 
 ---
 
-## 📥 ダウンロード
+## <img src="docs/assets/icon-download.svg" height="26" align="top"> ダウンロードとインストール
 
-（ダウンロードセクションはリンク構造維持のためそのまま）
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <strong>Orion Store</strong><br>
+      ワンタップで導入、更新もおまかせ。<br><br>
+      <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="46" alt="Get it on Orion Store"></a>
+    </td>
+    <td width="50%" valign="top">
+      <strong>GitHub リリース</strong><br>
+      <code>Apple-Music.apk</code> · 17.7 MB · バージョン 2.5<br><br>
+      <a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&logo=github&color=fa2d48&labelColor=8b0f22" alt="Latest version"></a>
+    </td>
+  </tr>
+</table>
 
----
+<details>
+<summary><b><img src="docs/assets/icon-verified-user.svg" height="18" align="top"> ダウンロードした APK の検証</b></summary>
 
-> [!WARNING]  
-> **注意:** 信頼できるダウンロード元は上記のみです。それ以外のサイトからのダウンロードによるリスクについては責任を負いません。
+公式ビルドはすべてプロジェクトの鍵で署名されています。ダウンロードしたファイルの SHA-256 をリリースのダイジェストと照合してください:
 
----
+```
+3e6ac6c500c83d512405f93adfbf232b13ea07d46024b3acdd6dd4efc479ec43
+```
 
-## ❓ サポート・質問
-Telegramチャンネルに参加してサポートやディスカッションに参加してください。
-
----
-
-## 🌍 グローバリゼーション
-
-Apple-Musicは誰のものでもあります。あなたの地域向けにローカライズを手伝ってください。
-
----
-
-### ✨ コントリビューター
-（そのまま）
-
----
-
-### 🛠️ 開発 & エンジニアリング
-プロジェクトのビルドや貢献に興味がありますか？Apple-Musicは高性能なKotlinスタックで構築されています。  
-<a href="CONTRIBUTING.md"><b>ビルドと貢献ガイドを見る →</b></a>
+</details>
 
 ---
 
-### ⭐ プロジェクトを支援
-Apple-Musicは無料かつオープンソースです。気に入ったら開発支援をご検討ください！
+## <img src="docs/assets/icon-support.svg" height="26" align="top"> サポート
+
+このフォークにチャット窓口はありません。不具合や質問は [GitHub Issues](https://github.com/AlexJamesHQ/Apple-Music/issues)、または[プロジェクトサイト](https://alexjameshq.github.io/Apple-Music/) へ。
 
 ---
 
-## 🤝 謝辞
+## <img src="docs/assets/icon-groups.svg" height="26" align="top"> クレジット
 
-私たちはオープンソースの偉大なプロジェクトに支えられています：
+| 役割 | 名前 |
+|---|---|
+| **リード開発者** | [ΛLΞX JΛMΞS ᗪEV](https://github.com/AlexJamesHQ) |
+| **チーム** | [cognitiveshadows03](https://github.com/cognitiveshadows03) |
 
-- **Metrolist** – ベースフレームワーク  
-- **SimpMusic** – 歌詞API  
-- **BetterLyrics** – 歌詞・アートワークAPI  
-- **Material Color Utilities**  
-- **Read You / Seal** – UIコンポーネント  
-- 翻訳者およびベータテスターの皆様  
+<details>
+<summary><b><img src="docs/assets/icon-handshake.svg" height="18" align="top"> オープンソースへの謝辞</b></summary>
 
-## 📊 データ提供元
+- **ArchiveTune**（[Rukamori](https://github.com/rukamori/ArchiveTune)）— ベースフレームワーク。
+- **Vivi Music**（[vivizzz007](https://github.com/vivizzz007/vivi-music)）— Dolby / Dirac イコライザープリセット。
+- **Metrolist**（[Mostafa Alagamy](https://github.com/mostafaalagamy/Metrolist)）— 再生クライアントのフォールバック順。
+- **Mochy Music**（[realidkroo](https://github.com/realidkroo/Mochy-Music)）— プロフィール画面の着想。
+- **SimpMusic**（[maxrave-dev](https://github.com/maxrave-dev/SimpMusic)）— 歌詞 API。
+- **Monochrome**（[monochrome-music](https://github.com/monochrome-music/monochrome)）— ロスレス FLAC 音源。
+- [BetterLyrics](https://better-lyrics.boidu.dev/) — 単語単位の歌詞とアートワーク。
+- [Material Color Utilities](https://github.com/material-foundation/material-color-utilities)
+- [Read You](https://github.com/Ashinch/ReadYou) と [Seal](https://github.com/JunkFood02/Seal) — UI の着想。
+- 翻訳者、ベータテスター、コントリビューター、そして不具合を報告し続けてくれる皆さん。
 
-- **歌詞** – [lrc.red](https://lrc.red) による無料のコミュニティ歌詞サービスです。[lrc.redの利用規約](https://lrc.red/api)に基づき、リクエストにはApple-Musicを識別するUser-Agentを付与し、歌詞を表示する箇所およびアプリ内の「アプリについて」画面にlrc.redを明記しています。  
+</details>
+
+<details>
+<summary><b><img src="docs/assets/icon-database.svg" height="18" align="top"> データの出典</b></summary>
+
+歌詞は無料のコミュニティ歌詞サービス [lrc.red](https://lrc.red) が提供します。API は [lrc.red の利用条件](https://lrc.red/api) に従って使用し、リクエストの User-Agent には Apple-Music を明記、歌詞を表示する場所には必ず lrc.red のクレジットを表示します。
+
+</details>
+
+<details>
+<summary><b><img src="docs/assets/icon-gavel.svg" height="18" align="top"> 免責事項</b></summary>
+
+Apple Music は独立したサードパーティ製クライアントです。コンテンツを一切ホストせず、音楽は YouTube Music と任意の Monochrome ロスレス音源といった外部ソースから提供されます。
+
+- Google LLC および YouTube とは無関係です。
+- YouTube の技術的保護を回避しません。
+- 任意の Monochrome 音源は利用者自身が設定した外部サービスへ接続し、その利用は自己責任です。
+- 著作権法を守り、公式チャネルでアーティストを支援してください。
+
+</details>
+
+<details>
+<summary><b><img src="docs/assets/icon-description.svg" height="18" align="top"> ライセンス・著作権・商標</b></summary>
+
+Apple Music は **GNU General Public License v3.0（GPLv3）** で公開されています。
+
+GPLv3 に従う限り、商用を含めてソースコードの複製・改変・再配布が可能です。著作権 © cognitiveshadows03 および Apple-Music のコントリビューター。
+
+**Apple-Music™** の名称・ロゴ・アプリアイコン・公式ブランドは GPLv3 の対象外です。非公式フォークは公式リリースを装ってはいけません。
+
+完全な条件は [`LICENSE`](LICENSE) を参照してください。
+
+</details>
 
 ---
 
-## ⚖️ 法的免責事項
+<p align="center"><b>Apple Music が音楽体験を良くしたなら、リポジトリに ⭐ をお願いします</b></p>
 
-Apple-Musicは独立したサードパーティクライアントです。
-
-- Google LLC および YouTube とは無関係です  
-- YouTubeの技術的保護を回避するものではありません  
-- 公式手段での音楽購入によるアーティスト支援を推奨します  
-
----
-
-<div align="center">
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/apple-music-app-icon.png" alt="Apple-Music" style="width: 160px;">
-  <p><b>Apple-Musicで音楽体験が向上したなら、ぜひ⭐をお願いします</b></p>
-  <br />
-  <img src="https://raw.githubusercontent.com/AlexJamesHQ/Apple-Music/main/assets/badge_part.png" alt="Apple-Music Banner" style="width: 160px">
-</div>
+<p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
