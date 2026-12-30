@@ -18,7 +18,7 @@
   <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/github/downloads/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Downloads"></a>
   <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://shieldcn.dev/github/stars/AlexJamesHQ/Apple-Music.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Stars"></a>
   <img src="https://shieldcn.dev/badge/Android-8.0%2B-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android" alt="Android 8.0+">
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff" alt="Version 2.5"></a>
+  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://shieldcn.dev/badge/Version-v2.5-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff" alt="Version v2.5"></a>
   <a href="https://github.com/AlexJamesHQ/Apple-Music/issues"><img src="https://shieldcn.dev/badge/Report_an_issue-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=github" alt="Report an issue"></a>
   <a href="https://alexjameshq.github.io/Apple-Music/"><img src="https://shieldcn.dev/badge/Website-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=googlechrome" alt="Website"></a>
 </p>
@@ -26,8 +26,6 @@
 <p align="center">
   <a href="https://rookieenough.github.io/Orion-Data/app/?id=apple-music"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="54" alt="Get it on Orion Store"></a>
 </p>
-
-<p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
 
 <details>
 <summary><b><img src="docs/assets/icon-music-note.svg" height="18" align="top"> Where the music comes from</b></summary>
@@ -127,8 +125,8 @@ Apple Music is a fork of **ArchiveTune**, rebuilt around a Material 3 interface,
     </td>
     <td width="50%" valign="top">
       <strong>GitHub release</strong><br>
-      <code>Apple-Music.apk</code> · 17.7 MB · version 2.5<br><br>
-      <a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://img.shields.io/github/v/release/AlexJamesHQ/Apple-Music?style=for-the-badge&logo=github&color=fa2d48&labelColor=8b0f22" alt="Latest version"></a>
+      <code>Apple-Music.apk</code> · 17.7 MB · v2.5<br><br>
+      <a href="https://github.com/AlexJamesHQ/Apple-Music/releases/latest"><img src="https://shieldcn.dev/badge/RELEASE-Apple%20Music%20v2.5-fa2d48.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=8b0f22&labelTextColor=ffffff&color=fa2d48&valueColor=ffffff&logo=github" alt="Release Apple Music v2.5"></a>
     </td>
   </tr>
 </table>
@@ -211,4 +209,4 @@ See the [`LICENSE`](LICENSE) file for the complete terms.
 
 <p align="center"><b>If Apple-Music improved your music experience, consider giving the repo a ⭐</b></p>
 
-<p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
+<p align="center"><sub>Bangladesh</sub></p>
