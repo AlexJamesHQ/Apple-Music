@@ -339,7 +339,7 @@ def cmd_preview():
  .na {{ color:#5d5d70; font-size:11px; }}
 </style></head><body>
   <h1>iOS-style icon swap · {len(rows)} icons</h1>
-  <p class="sub">বাম = এখনকার আইকন, ডান = iOS স্টাইল (Ionicons, MIT). Settings, About ও overflow-menu-তে এগুলোই বসবে।</p>
+  <p class="sub">Left = current icon, right = iOS style (Ionicons, MIT). These go into Settings, About and the overflow menu.</p>
   <div class="grid">{"".join(rows)}</div>
 </body></html>"""
     open(out, "w", encoding="utf-8").write(doc)

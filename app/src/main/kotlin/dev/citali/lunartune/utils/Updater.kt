@@ -311,7 +311,7 @@ object Updater {
         latestVersion: String,
         currentVersion: String,
     ): Boolean {
-        // dev টেস্ট বিল্ড কখনো আপডেট চায় না, কিন্তু Updates স্ক্রিন ও চেঞ্জলগ অটুট থাকে।
+        // A dev test build never asks for an update, but the Updates screen and changelog stay as they are.
         if (BuildConfig.SHOW_BUILD_HASH) return false
         val latestSemVer = parseVersionOrNull(latestVersion)
         val currentSemVer = parseVersionOrNull(currentVersion)
