@@ -29,8 +29,6 @@
 
 <p align="center"><sub>🇺🇸 English · 🇧🇩 বাংলা · 🇯🇵 日本語</sub></p>
 
-<p align="center"><sub><a href="https://alexjameshq.github.io/Apple-Music/readme.html">Material 3 টোনাল ভার্সন দেখুন →</a></sub></p>
-
 <details>
 <summary><b><img src="docs/assets/icon-music-note.svg" height="18" align="top"> গান কোথা থেকে আসে</b></summary>
 
