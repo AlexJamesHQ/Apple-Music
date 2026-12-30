@@ -3,12 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/stargazers"><img src="https://img.shields.io/github/stars/AlexJamesHQ/Apple-Music?style=flat-square&logo=github&color=fa2d48&labelColor=ffd9de" alt="Stars"></a>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music/releases"><img src="https://img.shields.io/github/downloads/AlexJamesHQ/Apple-Music/total?style=flat-square&logo=cloud&color=fa2d48&labelColor=ffd9de" alt="Downloads"></a>
-  <a href="https://github.com/AlexJamesHQ/Apple-Music"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+"></a>
-</p>
-
-<p align="center">
   Apple Music for Android — a clean, ad-free player with YouTube-powered search and playlists,<br>
   synced lyrics, sleep timer and a Material 3 UI.<br>
   <strong>GMS build · GPL-3.0 · Android 8.0+</strong>
