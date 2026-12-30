@@ -33,8 +33,6 @@
   <a href="README_JA.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/lang-tonal-ja-dark-off.svg"><img src="docs/assets/tonal/lang-tonal-ja-light-off.svg" height="40" alt="日本語"></picture></a>
 </p>
 
-<p align="center"><sub><a href="https://alexjameshq.github.io/Apple-Music/readme.html">View the Material 3 tonal version →</a></sub></p>
-
 <details>
 <summary><b><img src="docs/assets/icon-music-note.svg" height="18" align="top"> Where the music comes from</b></summary>
 
