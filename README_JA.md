@@ -33,6 +33,8 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/tonal/lang-tonal-ja-dark-on.svg"><img src="docs/assets/tonal/lang-tonal-ja-light-on.svg" height="40" alt="日本語"></picture>
 </p>
 
+<p align="center"><sub><a href="https://alexjameshq.github.io/Apple-Music/readme.html">Material 3 トーナル版を見る →</a></sub></p>
+
 <details>
 <summary><b><img src="docs/assets/icon-music-note.svg" height="18" align="top"> 音楽はどこから来るのか</b></summary>
 
