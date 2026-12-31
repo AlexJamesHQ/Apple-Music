@@ -294,6 +294,8 @@ import dev.citali.lunartune.utils.getAsync
 import dev.citali.lunartune.utils.ipVersionDns
 import dev.citali.lunartune.utils.isLocalMediaId
 import dev.citali.lunartune.utils.isLowDataModeActive
+import dev.citali.lunartune.soundcloud.SoundCloudClient
+import dev.citali.lunartune.soundcloud.SoundCloudConverter
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.utils.retryWithoutPlaybackLoginContext
 import dev.citali.lunartune.widget.LoadWidgetInsightsUseCase
@@ -9578,6 +9580,11 @@ class MusicService :
             return dataSpec
         }
         val mediaId = dataSpec.key ?: return dataSpec
+        // A native SoundCloud item (sc_ media id) has no YouTube equivalent: resolve it
+        // through SoundCloud before anything else touches the id.
+        if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
+            return resolveSoundCloudDataSpec(dataSpec = dataSpec, mediaId = mediaId)
+        }
         val storedFormat =
             runBlocking(Dispatchers.IO) {
                 database.format(mediaId).first()
@@ -10052,6 +10059,43 @@ class MusicService :
         if (value <= 0L) return this
         val result = this + value
         return if (result < this) Long.MAX_VALUE else result
+    }
+
+    /** SoundCloud CDN grants are short lived, so they are cached per media id and refreshed. */
+    private val soundCloudUrlCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+
+    /**
+     * Resolves a native SoundCloud item to its progressive CDN url: hydrate the track
+     * through the guest-capable mobile endpoint, pick a progressive transcoding, done.
+     * A failure raises [PlaybackException] so the existing retry paths still apply.
+     */
+    private fun resolveSoundCloudDataSpec(dataSpec: DataSpec, mediaId: String): DataSpec {
+        val now = System.currentTimeMillis()
+        soundCloudUrlCache[mediaId]?.takeIf { it.second > now }?.let { cached ->
+            return dataSpec.buildUpon().setUri(cached.first.toUri()).build()
+        }
+
+        val stream =
+            runCatching {
+                SoundCloudConverter.trackIdOf(mediaId)?.let { trackId ->
+                    SoundCloudClient.trackByIdMobile(trackId)?.let { track ->
+                        SoundCloudClient.resolveProgressive(track)
+                    }
+                }
+            }.getOrNull()
+
+        if (stream == null || stream.url.isBlank()) {
+            soundCloudUrlCache.remove(mediaId)
+            Timber.w("SoundCloud stream unavailable for %s", mediaId)
+            throw PlaybackException(
+                getString(R.string.soundcloud_stream_unavailable),
+                null,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            )
+        }
+
+        soundCloudUrlCache[mediaId] = stream.url to (now + SOUNDCLOUD_URL_TTL_MS)
+        return dataSpec.buildUpon().setUri(stream.url.toUri()).build()
     }
 
     private fun Uri.shouldBypassYouTubeResolver(): Boolean {
@@ -11095,3 +11139,5 @@ private const val SkipSilenceRetentionRatio = 0.15f
 private const val SkipSilenceMaxKeptUs = 400_000L
 private const val SkipSilenceMinVolumePercent = 10
 private const val SkipSilenceThresholdLevel: Short = 500
+
+private const val SOUNDCLOUD_URL_TTL_MS = 15 * 60 * 1000L
