@@ -717,6 +717,13 @@ class MusicService :
     /** Volume to come back to after a fade-out, captured the moment the sound was cut. */
     private var smoothFadeRestoreVolume: Float? = null
 
+    /**
+     * Until when a fade owns `player.volume`. The stuck-mute guard reads a volume of zero as a
+     * broken player and restores it at once - which, mid-fade, both cancels the fade and lets a
+     * pause click. Inside this window the guard knows the zero is deliberate.
+     */
+    private var smoothFadeBusyUntilMs = 0L
+
     fun isCrossfadeContinuouslyPlaying(): Boolean =
         (isCrossfading || crossfadeHandoffInProgress) &&
             crossfadePlaybackRequested &&
@@ -787,6 +794,7 @@ class MusicService :
         after: (() -> Unit)? = null,
     ) {
         val generation = ++smoothFadeGeneration
+        smoothFadeBusyUntilMs = System.currentTimeMillis() + durationMs + SMOOTH_FADE_GRACE_MS
         val steps = (durationMs / SMOOTH_FADE_STEP_MS).toInt().coerceIn(1, 60)
         scope.launch(SilentHandler) {
             for (step in 1..steps) {
@@ -3026,6 +3034,8 @@ class MusicService :
     private fun ensureAudiblePlaybackVolume(reason: String) {
         if (!::player.isInitialized) return
         if (isCrossfading || crossfadeHandoffInProgress) return
+        // A volume of zero during a smooth fade is the fade, not a stuck player.
+        if (System.currentTimeMillis() < smoothFadeBusyUntilMs) return
         if (!shouldKeepPlaybackAudible()) return
         if (playerVolume.value <= 0f) return
 
@@ -6161,9 +6171,9 @@ class MusicService :
                         ordered = diversifyAlbumsAndDiscovery(ordered, profile).toMutableList()
 
                         Timber.d(
-                            "Endless queue: %d of %d songs kept (%d played in 24h, %d offered in 24h, artist cap %d)",
+                            "Endless queue: %d added from %d offered (%d played in 24h, %d offered in 24h, artist cap %d)",
                             ordered.size,
-                            newItems.size,
+                            pool.size,
                             droppedRecent,
                             droppedOffered,
                             INFINITE_QUEUE_ARTIST_CAP,
@@ -10981,6 +10991,9 @@ class MusicService :
 
         /** Ramp resolution. 16 ms matches a frame on a 60 Hz device. */
         const val SMOOTH_FADE_STEP_MS = 16L
+
+        /** A little slack after a ramp before the mute guard is allowed to speak again. */
+        const val SMOOTH_FADE_GRACE_MS = 80L
 
         /**
          * How far back the endless queue looks when deciding a song is "just played". A day, not
