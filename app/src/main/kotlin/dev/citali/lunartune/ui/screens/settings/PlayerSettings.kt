@@ -63,6 +63,7 @@ import dev.citali.lunartune.constants.SeekExtraSeconds
 import dev.citali.lunartune.constants.SkipSilenceKey
 import dev.citali.lunartune.constants.StopMusicOnTaskClearKey
 import dev.citali.lunartune.constants.WakelockKey
+import dev.citali.lunartune.modules.StreamSourceManager
 import dev.citali.lunartune.ui.component.ArtistSeparatorsDialog
 import dev.citali.lunartune.ui.component.CrossfadeCurvePreview
 import dev.citali.lunartune.ui.component.CrossfadeSliderPreference
@@ -288,15 +289,6 @@ fun PlayerSettings(navController: NavController) {
         ) {
             PreferenceGroup(title = stringResource(R.string.player)) {
                 item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.stream_priority_order)) },
-                        description = stringResource(R.string.stream_priority_order_desc),
-                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-                        onClick = { showStreamSourceOrderDialog = true },
-                    )
-                }
-
-                item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.audio_quality)) },
                         icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
@@ -316,9 +308,13 @@ fun PlayerSettings(navController: NavController) {
                 item {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.settings_player_sources)) },
-                        description = stringResource(R.string.settings_player_sources_desc),
+                        description =
+                            StreamSourceManager.priorityOrder()
+                                .firstOrNull()
+                                ?.let { id -> StreamSourceManager.module(id)?.info?.name }
+                                ?: stringResource(R.string.settings_player_sources_desc),
                         icon = { Icon(painterResource(R.drawable.link), null) },
-                        onClick = { navController.navigate("settings/player/sources") },
+                        onClick = { showStreamSourceOrderDialog = true },
                     )
                 }
 

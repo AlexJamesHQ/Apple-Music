@@ -10,6 +10,7 @@ package dev.citali.lunartune.ui.screens.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -316,6 +318,13 @@ fun OnlineSearchResult(
             )
         }
 
+        SoundCloudSearchEntry(
+            query = viewModel.query,
+            onClick = {
+                navController.navigate(soundCloudSearchRoute(viewModel.query))
+            },
+        )
+
         LazyColumn(
             state = lazyListState,
             contentPadding =
@@ -425,5 +434,34 @@ fun OnlineSearchResult(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SoundCloudSearchEntry(
+    query: String,
+    onClick: () -> Unit,
+) {
+    if (query.isBlank()) return
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.search),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = stringResource(R.string.search_on_soundcloud),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }

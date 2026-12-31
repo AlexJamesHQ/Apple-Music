@@ -14,6 +14,7 @@ enum class LibraryFilter {
     ALBUMS,
     PLAYLISTS,
     SPOTIFY,
+    SOUNDCLOUD,
     LIBRARY,
 }
 
@@ -22,6 +23,7 @@ val DefaultLibraryFilterOrder =
         LibraryFilter.LIBRARY,
         LibraryFilter.PLAYLISTS,
         LibraryFilter.SPOTIFY,
+        LibraryFilter.SOUNDCLOUD,
         LibraryFilter.SONGS,
         LibraryFilter.ARTISTS,
         LibraryFilter.ALBUMS,

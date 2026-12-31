@@ -83,6 +83,10 @@ import dev.citali.lunartune.ui.screens.settings.PalettePickerScreen
 import dev.citali.lunartune.ui.screens.settings.PlayerSettings
 import dev.citali.lunartune.ui.screens.settings.PrivacySettings
 import dev.citali.lunartune.ui.screens.settings.SettingsScreen
+import dev.citali.lunartune.ui.screens.library.SoundCloudCollectionScreen
+import dev.citali.lunartune.ui.screens.search.SoundCloudSearchArgument
+import dev.citali.lunartune.ui.screens.search.SoundCloudSearchRoutePrefix
+import dev.citali.lunartune.ui.screens.search.SoundCloudSearchScreen
 import dev.citali.lunartune.ui.screens.settings.SourcesSettings
 import dev.citali.lunartune.ui.screens.settings.StorageSettings
 import dev.citali.lunartune.ui.screens.settings.StreamSourcesSettings
@@ -553,6 +557,32 @@ fun NavGraphBuilder.navigationBuilder(
             PlayerSettings(navController)
         }
     }
+    composable(
+        route = "$SoundCloudSearchRoutePrefix{$SoundCloudSearchArgument}",
+        arguments = listOf(
+            navArgument(SoundCloudSearchArgument) { type = NavType.StringType },
+        ),
+    ) { entry ->
+        DrillPageContainer(pureBlack) {
+            SoundCloudSearchScreen(
+                navController = navController,
+                encodedQuery = entry.arguments?.getString(SoundCloudSearchArgument),
+            )
+        }
+    }
+
+    composable(
+        route = "soundcloud_collection/{kind}/{collectionId}",
+        arguments = listOf(
+            navArgument("kind") { type = NavType.StringType },
+            navArgument("collectionId") { type = NavType.StringType },
+        ),
+    ) {
+        DrillPageContainer(pureBlack) {
+            SoundCloudCollectionScreen(navController = navController)
+        }
+    }
+
     composable("settings/player/sources") {
         DrillPageContainer(pureBlack) {
             SourcesSettings(navController)
