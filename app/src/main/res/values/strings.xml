@@ -1361,6 +1361,9 @@
     <string name="music_transfer_destination_local">Local</string>
     <string name="music_transfer_destination_youtube">YouTube Music</string>
     <string name="crossfade_section_title">Crossfade</string>
+    <string name="transport_section_title">Transport</string>
+    <string name="smooth_fade_title">Smooth fade</string>
+    <string name="smooth_fade_description">Eases the volume down before a pause or a skip and back up after it, instead of cutting the sound. A running crossfade keeps its own curve.</string>
 
     <string name="remote_modules_title">Loaded modules</string>
     <string name="remote_modules_description">Modules other people wrote. A module here is a document that says how to ask a service for a stream — it runs no code, and it can only reach addresses it names in plain http or https.</string>

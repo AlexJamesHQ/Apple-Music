@@ -491,6 +491,16 @@ class PlayerConnection(
             return
         }
         if (service.manualSeekToIndexWithCrossfade(player.nextMediaItemIndex)) return
+        // Smooth fade dips the volume around the seek, so the cut between two tracks is not a step.
+        if (
+            service.runWithSmoothFade {
+                player.seekToNext()
+                player.prepare()
+                player.playWhenReady = true
+            }
+        ) {
+            return
+        }
         player.seekToNext()
         player.prepare()
         player.playWhenReady = true
@@ -503,6 +513,16 @@ class PlayerConnection(
             return
         }
         if (service.manualSeekToIndexWithCrossfade(player.previousMediaItemIndex)) return
+        // Smooth fade dips the volume around the seek, so the cut between two tracks is not a step.
+        if (
+            service.runWithSmoothFade {
+                player.seekToPrevious()
+                player.prepare()
+                player.playWhenReady = true
+            }
+        ) {
+            return
+        }
         player.seekToPrevious()
         player.prepare()
         player.playWhenReady = true

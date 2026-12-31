@@ -211,6 +211,7 @@ import dev.citali.lunartune.constants.ScrobbleDelaySecondsKey
 import dev.citali.lunartune.constants.ScrobbleMinSongDurationKey
 import dev.citali.lunartune.constants.ShowLyricsKey
 import dev.citali.lunartune.constants.SkipSilenceKey
+import dev.citali.lunartune.constants.SmoothFadeKey
 import dev.citali.lunartune.constants.SmartTrimmerKey
 import dev.citali.lunartune.constants.StopMusicOnTaskClearKey
 import dev.citali.lunartune.constants.TogetherClientIdKey
@@ -704,6 +705,16 @@ class MusicService :
     private var crossfadeHandoffProgress = 0f
     private var crossfadeSuppressedMediaId: String? = null
 
+    /**
+     * Which ramp owns the volume. Bumped for every fade, so an older ramp notices it has been
+     * replaced at its next step and stops instead of fighting the new one - and a ramp that hands
+     * over to a second one (fade out, action, fade in) never cancels the ramp it is starting.
+     */
+    private var smoothFadeGeneration = 0L
+
+    /** Volume to come back to after a fade-out, captured the moment the sound was cut. */
+    private var smoothFadeRestoreVolume: Float? = null
+
     fun isCrossfadeContinuouslyPlaying(): Boolean =
         (isCrossfading || crossfadeHandoffInProgress) &&
             crossfadePlaybackRequested &&
@@ -727,8 +738,94 @@ class MusicService :
             player.playWhenReady = true
             return
         }
+        if (player.playbackState == Player.STATE_READY && smoothFadeEnabledNow()) {
+            Timber.d("Smooth fade: %s", if (player.playWhenReady) "fading out for the pause" else "fading in on play")
+            if (!player.playWhenReady) {
+                // Starting: the sound arrives on the ramp instead of at full volume on frame one.
+                val target = smoothFadeRestoreVolume?.takeIf { it > 0f } ?: 1f
+                player.volume = 0f
+                player.playWhenReady = true
+                rampTransportVolume(0f, target, SMOOTH_FADE_IN_MS)
+            } else {
+                // Stopping: the pause comes after the ramp, so no click and no cut tail.
+                val restore = player.volume.takeIf { it > 0f } ?: smoothFadeRestoreVolume ?: 1f
+                smoothFadeRestoreVolume = restore
+                rampTransportVolume(player.volume, 0f, SMOOTH_FADE_OUT_MS) {
+                    player.playWhenReady = false
+                    player.volume = restore
+                }
+            }
+            return
+        }
         player.playWhenReady = !player.playWhenReady
     }
+
+    /**
+     * Whether the transport fade may run right now.
+     *
+     * Smooth fade and a crossfade both drive `ExoPlayer.volume`; while a crossfade or its handoff
+     * owns that property the fade stands down, otherwise the two ramps fight and the crossfade's
+     * curve is lost mid-song.
+     */
+    private fun smoothFadeEnabledNow(): Boolean {
+        if (!::player.isInitialized) return false
+        if (isCrossfading || crossfadeHandoffInProgress) return false
+        return dataStore.get(SmoothFadeKey, false)
+    }
+
+    /**
+     * Moves `player.volume` from [from] to [to] over [durationMs] on the main thread, then runs
+     * [after]. A crossfade starting mid-ramp cancels the rest of it and hands the volume back to
+     * the crossfade rather than overwriting it.
+     */
+    private fun rampTransportVolume(
+        from: Float,
+        to: Float,
+        durationMs: Long,
+        after: (() -> Unit)? = null,
+    ) {
+        val generation = ++smoothFadeGeneration
+        val steps = (durationMs / SMOOTH_FADE_STEP_MS).toInt().coerceIn(1, 60)
+        scope.launch(SilentHandler) {
+            for (step in 1..steps) {
+                if (generation != smoothFadeGeneration) return@launch
+                if (isCrossfading || crossfadeHandoffInProgress) {
+                    after?.invoke()
+                    return@launch
+                }
+                val fraction = step.toFloat() / steps.toFloat()
+                player.volume = from + (to - from) * fraction
+                delay(SMOOTH_FADE_STEP_MS)
+            }
+            if (generation != smoothFadeGeneration) return@launch
+            player.volume = to
+            after?.invoke()
+        }
+    }
+
+    /**
+     * Runs [action] between a short fade out and a fade in - what a skip uses when Smooth fade is
+     * on. Returns false (and does nothing) when the fade is off or a crossfade owns the volume, so
+     * the caller can run its own path untouched.
+     */
+    fun runWithSmoothFade(action: () -> Unit): Boolean {
+        if (!smoothFadeEnabledNow()) return false
+        if (player.playbackState != Player.STATE_READY) return false
+        val base = player.volume.takeIf { it > 0f } ?: smoothFadeRestoreVolume ?: 1f
+        smoothFadeRestoreVolume = base
+        Timber.d("Smooth fade: dipping the volume around a skip")
+        rampTransportVolume(player.volume, 0f, SMOOTH_FADE_SKIP_OUT_MS) {
+            // The fade-in is in a finally block: if the seek throws, the volume still comes back
+            // instead of leaving the player silent for the rest of the session.
+            try {
+                action()
+            } finally {
+                rampTransportVolume(0f, base, SMOOTH_FADE_IN_MS)
+            }
+        }
+        return true
+    }
+
     private var lyricsPreloadManager: LyricsPreloadManager? = null
 
     private val secondaryCrossfadeListener =
@@ -10805,6 +10902,18 @@ class MusicService :
             startInForegroundRequired: Boolean,
             hasResumablePlayback: Boolean,
         ): Boolean = startInForegroundRequired || hasResumablePlayback
+
+        /** Length of the fade-out that runs before a pause or a skip. */
+        const val SMOOTH_FADE_OUT_MS = 140L
+
+        /** Length of the fade-in that runs after it. */
+        const val SMOOTH_FADE_IN_MS = 200L
+
+        /** Shorter ramp for a skip, so the next track is not kept waiting. */
+        const val SMOOTH_FADE_SKIP_OUT_MS = 90L
+
+        /** Ramp resolution. 16 ms matches a frame on a 60 Hz device. */
+        const val SMOOTH_FADE_STEP_MS = 16L
 
         /** How far back the endless queue looks when deciding a song is "just played". */
         const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L

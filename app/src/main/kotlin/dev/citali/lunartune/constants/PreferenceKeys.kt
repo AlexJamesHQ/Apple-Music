@@ -378,6 +378,9 @@ val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
 
+/** Eases the transport in and out instead of cutting the volume - play, pause and a skip. */
+val SmoothFadeKey = booleanPreferencesKey("smoothFade")
+
 /**
  * Shape of the volume ramp used while crossfading between two tracks.
  * [fadeOut] drives the outgoing track and [fadeIn] drives the incoming track,

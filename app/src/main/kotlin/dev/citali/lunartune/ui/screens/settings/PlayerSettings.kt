@@ -48,6 +48,7 @@ import dev.citali.lunartune.constants.CrossfadeDurationKey
 import dev.citali.lunartune.constants.CrossfadeEnabledKey
 import dev.citali.lunartune.constants.CrossfadeGaplessKey
 import dev.citali.lunartune.constants.CrossfadeManualSkipKey
+import dev.citali.lunartune.constants.SmoothFadeKey
 import dev.citali.lunartune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import dev.citali.lunartune.constants.ExternalDownloaderEnabledKey
 import dev.citali.lunartune.constants.ExternalDownloaderPackageKey
@@ -199,6 +200,11 @@ fun PlayerSettings(navController: NavController) {
         rememberEnumPreference(
             CrossfadeCurveKey,
             defaultValue = CrossfadeCurve.EQUAL_POWER,
+        )
+    val (smoothFade, onSmoothFadeChange) =
+        rememberPreference(
+            SmoothFadeKey,
+            defaultValue = false,
         )
 
     val (artistSeparators, onArtistSeparatorsChange) =
@@ -427,6 +433,18 @@ fun PlayerSettings(navController: NavController) {
                         checked = crossfadeManualSkip,
                         onCheckedChange = onCrossfadeManualSkipChange,
                         isEnabled = crossfadeEnabled,
+                    )
+                }
+            }
+
+            PreferenceGroup(title = stringResource(R.string.transport_section_title)) {
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.smooth_fade_title)) },
+                        description = stringResource(R.string.smooth_fade_description),
+                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        checked = smoothFade,
+                        onCheckedChange = onSmoothFadeChange,
                     )
                 }
             }
