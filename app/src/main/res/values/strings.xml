@@ -1399,4 +1399,8 @@
     <string name="sleep_timer_stop_after_song">Stop after this song</string>
     <string name="open_account">Open account menu</string>
     <string name="header_status_update_check_failed">Update check failed</string>
+    <string name="stream_priority_order">Stream priority order</string>
+    <string name="stream_priority_order_desc">Sources are tried top to bottom when a stream is resolved.</string>
+    <string name="stream_priority_order_active">On</string>
+    <string name="stream_priority_order_off">Off</string>
 </resources>

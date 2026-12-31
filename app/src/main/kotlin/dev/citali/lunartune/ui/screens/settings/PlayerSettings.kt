@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +81,11 @@ import dev.citali.lunartune.utils.rememberPreference
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettings(navController: NavController) {
+    var showStreamSourceOrderDialog by rememberSaveable { mutableStateOf(false) }
+    if (showStreamSourceOrderDialog) {
+        StreamSourceOrderDialog(onDismiss = { showStreamSourceOrderDialog = false })
+    }
+
     val (audioQuality, onAudioQualityChange) =
         rememberEnumPreference(
             AudioQualityKey,
@@ -281,6 +287,15 @@ fun PlayerSettings(navController: NavController) {
                 ),
         ) {
             PreferenceGroup(title = stringResource(R.string.player)) {
+                item {
+                    PreferenceEntry(
+                        title = { Text(stringResource(R.string.stream_priority_order)) },
+                        description = stringResource(R.string.stream_priority_order_desc),
+                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+                        onClick = { showStreamSourceOrderDialog = true },
+                    )
+                }
+
                 item {
                     EnumListPreference(
                         title = { Text(stringResource(R.string.audio_quality)) },
