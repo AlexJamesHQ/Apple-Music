@@ -96,7 +96,6 @@ import dev.citali.lunartune.constants.SharedScreenHeaderImageUriKey
 import dev.citali.lunartune.constants.LibraryChipOrderKey
 import dev.citali.lunartune.constants.LibraryFilter
 import dev.citali.lunartune.constants.PlaylistTagOrderKey
-import dev.citali.lunartune.constants.ShowSoundCloudPlaylistsKey
 import dev.citali.lunartune.constants.ShowSpotifyPlaylistsKey
 import dev.citali.lunartune.constants.ShowTagsInLibraryKey
 import dev.citali.lunartune.constants.toLibraryFilterOrder
@@ -121,7 +120,6 @@ fun LibraryScreen(
     val allTags by database.allTags().collectAsState(initial = emptyList())
     val (showTagsInLibrary) = rememberPreference(ShowTagsInLibraryKey, defaultValue = true)
     val (showSpotifyPlaylists) = rememberPreference(ShowSpotifyPlaylistsKey, defaultValue = false)
-    val (showSoundCloudPlaylists) = rememberPreference(ShowSoundCloudPlaylistsKey, defaultValue = false)
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
     val (sharedHeaderImageUri) = rememberPreference(SharedScreenHeaderImageUriKey, "")
     val (homeHeaderImageUri) = rememberPreference(HomeHeaderImageUriKey, "")
@@ -142,12 +140,11 @@ fun LibraryScreen(
                 .mapNotNull { tagId -> tagsById[tagId] }
         }
     val libraryFilters =
-        remember(showSpotifyPlaylists, showSoundCloudPlaylists, libraryChipOrderPreference) {
+        remember(showSpotifyPlaylists, libraryChipOrderPreference) {
             libraryChipOrderPreference
                 .toLibraryFilterOrder()
                 .filter { filter ->
-                    (showSpotifyPlaylists || filter != LibraryFilter.SPOTIFY) &&
-                        (showSoundCloudPlaylists || filter != LibraryFilter.SOUNDCLOUD)
+                    showSpotifyPlaylists || filter != LibraryFilter.SPOTIFY
                 }
         }
 
@@ -283,7 +280,6 @@ fun LibraryScreen(
                         LibraryFilter.LIBRARY -> 116.dp
                         LibraryFilter.PLAYLISTS -> 132.dp
                         LibraryFilter.SPOTIFY -> 168.dp
-                        LibraryFilter.SOUNDCLOUD -> 168.dp
                         LibraryFilter.SONGS -> 102.dp
                         LibraryFilter.ARTISTS -> 116.dp
                         LibraryFilter.ALBUMS -> 110.dp
@@ -360,13 +356,6 @@ fun LibraryScreen(
                         )
                     }
 
-                    LibraryFilter.SOUNDCLOUD -> {
-                        LibrarySoundCloudScreen(
-                            navController = navController,
-                            topContentPadding = pageTopPad,
-                        )
-                    }
-
                     LibraryFilter.SONGS -> {
                         LibrarySongsScreen(
                             navController = navController,
@@ -438,7 +427,6 @@ fun LibraryScreen(
                                 LibraryFilter.LIBRARY -> stringResource(R.string.filter_library)
                                 LibraryFilter.PLAYLISTS -> stringResource(R.string.playlists)
                                 LibraryFilter.SPOTIFY -> stringResource(R.string.spotify_playlists)
-                                LibraryFilter.SOUNDCLOUD -> stringResource(R.string.soundcloud_chip)
                                 LibraryFilter.SONGS -> stringResource(R.string.songs)
                                 LibraryFilter.ARTISTS -> stringResource(R.string.artists)
                                 LibraryFilter.ALBUMS -> stringResource(R.string.albums)
@@ -448,7 +436,6 @@ fun LibraryScreen(
                                 LibraryFilter.LIBRARY -> R.drawable.graphic_eq
                                 LibraryFilter.PLAYLISTS -> R.drawable.queue_music
                                 LibraryFilter.SPOTIFY -> R.drawable.spotify_icon
-                                LibraryFilter.SOUNDCLOUD -> R.drawable.soundcloud_icon
                                 LibraryFilter.SONGS -> R.drawable.music_note
                                 LibraryFilter.ARTISTS -> R.drawable.person
                                 LibraryFilter.ALBUMS -> R.drawable.album

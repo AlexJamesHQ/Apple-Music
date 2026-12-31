@@ -63,7 +63,6 @@ import dev.citali.lunartune.constants.SeekExtraSeconds
 import dev.citali.lunartune.constants.SkipSilenceKey
 import dev.citali.lunartune.constants.StopMusicOnTaskClearKey
 import dev.citali.lunartune.constants.WakelockKey
-import dev.citali.lunartune.modules.StreamSourceManager
 import dev.citali.lunartune.ui.component.ArtistSeparatorsDialog
 import dev.citali.lunartune.ui.component.CrossfadeCurvePreview
 import dev.citali.lunartune.ui.component.CrossfadeSliderPreference
@@ -82,10 +81,6 @@ import dev.citali.lunartune.utils.rememberPreference
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettings(navController: NavController) {
-    var showStreamSourceOrderDialog by rememberSaveable { mutableStateOf(false) }
-    if (showStreamSourceOrderDialog) {
-        StreamSourceOrderDialog(onDismiss = { showStreamSourceOrderDialog = false })
-    }
 
     val (audioQuality, onAudioQualityChange) =
         rememberEnumPreference(
@@ -302,28 +297,6 @@ fun PlayerSettings(navController: NavController) {
                                 AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
                             }
                         },
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.settings_player_sources)) },
-                        description =
-                            StreamSourceManager.priorityOrder()
-                                .firstOrNull()
-                                ?.let { id -> StreamSourceManager.module(id)?.info?.name }
-                                ?: stringResource(R.string.settings_player_sources_desc),
-                        icon = { Icon(painterResource(R.drawable.link), null) },
-                        onClick = { showStreamSourceOrderDialog = true },
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.player_stream_client)) },
-                        description = stringResource(R.string.player_stream_client_desc),
-                        icon = { Icon(painterResource(R.drawable.integration), null) },
-                        onClick = { navController.navigate("settings/player/stream_sources") },
                     )
                 }
 

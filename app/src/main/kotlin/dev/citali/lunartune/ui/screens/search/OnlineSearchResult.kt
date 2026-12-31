@@ -318,13 +318,6 @@ fun OnlineSearchResult(
             )
         }
 
-        SoundCloudSearchEntry(
-            query = viewModel.query,
-            onClick = {
-                navController.navigate(soundCloudSearchRoute(viewModel.query))
-            },
-        )
-
         LazyColumn(
             state = lazyListState,
             contentPadding =
@@ -434,34 +427,5 @@ fun OnlineSearchResult(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SoundCloudSearchEntry(
-    query: String,
-    onClick: () -> Unit,
-) {
-    if (query.isBlank()) return
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.search),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = stringResource(R.string.search_on_soundcloud),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
     }
 }

@@ -34,8 +34,7 @@ import javax.inject.Singleton
 /**
  * Reads a public playlist, album or track straight out of a share link, the way the paste-a-link
  * screens in other players do: Spotify and Apple Music from their public embed/page data, Deezer
- * from its open API, YouTube Music through the app's own innertube client and SoundCloud through
- * the same api-v2 endpoint its website calls.
+ * from its open API and YouTube Music through the app's own innertube client.
  *
  * Only metadata is read here; the matching against playable songs stays in ImportSongResolver.
  */
@@ -46,7 +45,6 @@ enum class LinkService(
     APPLE_MUSIC("Apple Music"),
     YOUTUBE_MUSIC("YouTube Music"),
     DEEZER("Deezer"),
-    SOUNDCLOUD("SoundCloud"),
 }
 
 internal data class LinkTrack(
@@ -105,7 +103,6 @@ class LinkPlaylistImporter
                     lower.contains("youtube.com") ||
                     lower.contains("youtu.be") -> LinkService.YOUTUBE_MUSIC
                 lower.contains("deezer.com") || lower.contains("deezer.page.link") -> LinkService.DEEZER
-                lower.contains("soundcloud.com") -> LinkService.SOUNDCLOUD
                 else -> null
             }
         }
@@ -114,7 +111,7 @@ class LinkPlaylistImporter
             text: String,
             appleMusic: AppleMusicPlaylistRepository,
         ): LinkPlaylist {
-            val service = detect(text) ?: throw LinkImportException("That link isn't from Spotify, Apple Music, YouTube Music, Deezer or SoundCloud.")
+            val service = detect(text) ?: throw LinkImportException("That link isn't from Spotify, Apple Music, YouTube Music or Deezer.")
             val link = extractUrl(text) ?: throw LinkImportException("Paste a playlist or album link first.")
             return when (service) {
                 LinkService.APPLE_MUSIC -> fetchApple(link, appleMusic)
@@ -122,7 +119,6 @@ class LinkPlaylistImporter
                 LinkService.SPOTIFY -> fetchSpotify(link)
                 LinkService.DEEZER -> fetchDeezer(link)
                 LinkService.YOUTUBE_MUSIC -> fetchYouTube(link)
-                LinkService.SOUNDCLOUD -> fetchSoundCloud(link)
             }
         }
 
@@ -463,127 +459,6 @@ class LinkPlaylistImporter
             throw LinkImportException("Paste a YouTube Music playlist, album or track link.")
         }
 
-        // ---- SoundCloud: the api-v2 endpoint its own website calls ------------------------------
-
-        private suspend fun fetchSoundCloud(link: String): LinkPlaylist {
-            val trackMatch = SOUNDCLOUD_TRACK_REGEX.find(link)
-            if (trackMatch != null && !link.contains("/sets/")) {
-                val pageUrl = "https://soundcloud.com/${trackMatch.groupValues[1]}/${trackMatch.groupValues[2]}"
-                val track =
-                    soundCloudJson("$API/resolve?url=${URLEncoder.encode(pageUrl, "UTF-8")}") as? JsonObject
-                        ?: throw LinkImportException("SoundCloud sent something unreadable.")
-                val title = track.string("title") ?: "SoundCloud track"
-                return LinkPlaylist(
-                    title = title,
-                    service = LinkService.SOUNDCLOUD,
-                    tracks =
-                        listOf(
-                            LinkTrack(
-                                title = title,
-                                artists =
-                                    listOfNotNull(
-                                        (track["publisher_metadata"] as? JsonObject)?.string("artist")
-                                            ?: (track["user"] as? JsonObject)?.string("username"),
-                                    ),
-                                durationSeconds = ((track.long("duration") ?: 0L) / 1000L).toInt(),
-                                thumbnailUrl = track.string("artwork_url")?.replace("-large.", "-t500x500."),
-                            ),
-                        ),
-                )
-            }
-
-            val match = SOUNDCLOUD_REGEX.find(link) ?: throw LinkImportException("Paste a SoundCloud track, playlist or album link.")
-            val user = match.groupValues[1]
-            val set = match.groupValues[2]
-            val secret = match.groupValues[3].takeIf { it.isNotBlank() }
-            val pageUrl =
-                buildString {
-                    append("https://soundcloud.com/$user/sets/$set")
-                    if (secret != null) append("/$secret")
-                }
-
-            if (secret == null && !link.contains("/sets/")) {
-                throw LinkImportException("Paste a SoundCloud playlist or album link.")
-            }
-
-            val playlist =
-                soundCloudJson("$API/resolve?url=${URLEncoder.encode(pageUrl, "UTF-8")}") as? JsonObject
-                    ?: throw LinkImportException("SoundCloud sent something unreadable.")
-            val name = playlist.string("title") ?: "SoundCloud playlist"
-            val entries = (playlist["tracks"] as? JsonArray).orEmpty()
-            val isAlbum = (playlist["is_album"] as? JsonPrimitive)?.booleanOrNull == true
-            val full = LinkedHashMap<String, JsonObject>()
-            val missing = mutableListOf<String>()
-            entries.forEach { element ->
-                val obj = element as? JsonObject ?: return@forEach
-                val id = obj.long("id")?.toString() ?: return@forEach
-                if (obj.string("title") != null) full[id] = obj else missing += id
-            }
-            missing.chunked(TRACK_BATCH).forEach { ids ->
-                (soundCloudJson("$API/tracks?ids=${ids.joinToString(",")}") as? JsonArray).orEmpty().forEach { element ->
-                    val obj = element as? JsonObject ?: return@forEach
-                    obj.long("id")?.toString()?.let { full[it] = obj }
-                }
-            }
-            val tracks =
-                entries.mapNotNull { element ->
-                    val obj = element as? JsonObject ?: return@mapNotNull null
-                    val track = obj.long("id")?.toString()?.let(full::get) ?: return@mapNotNull null
-                    val title = track.string("title") ?: return@mapNotNull null
-                    LinkTrack(
-                        title = title,
-                        artists =
-                            listOfNotNull(
-                                (track["publisher_metadata"] as? JsonObject)?.string("artist")
-                                    ?: (track["user"] as? JsonObject)?.string("username"),
-                            ),
-                        album = name.takeIf { isAlbum },
-                        durationSeconds = ((track.long("duration") ?: 0L) / 1000L).toInt(),
-                        thumbnailUrl = track.string("artwork_url")?.replace("-large.", "-t500x500."),
-                    )
-                }
-            if (tracks.isEmpty()) throw LinkImportException("That SoundCloud playlist has no readable songs.")
-            return LinkPlaylist(title = name, service = LinkService.SOUNDCLOUD, tracks = tracks)
-        }
-
-        private suspend fun soundCloudJson(url: String): JsonElement {
-            repeat(2) { attempt ->
-                val id = clientId ?: readSoundCloudClientId()
-                val response = client.get("$url&client_id=$id")
-                when (response.status.value) {
-                    in 200..299 -> return json.parseToJsonElement(response.bodyAsText())
-                    401, 403 -> if (attempt == 0) clientId = null
-                    404 -> throw LinkImportException("That SoundCloud playlist is private or doesn't exist.")
-                    429 -> throw LinkImportException("SoundCloud is rate limiting us. Try again in a minute.")
-                    else -> throw LinkImportException("SoundCloud answered with an error (${response.status.value}).")
-                }
-            }
-            throw LinkImportException("SoundCloud didn't let us in. Try again in a bit.")
-        }
-
-        private suspend fun readSoundCloudClientId(): String {
-            val home = getText("https://soundcloud.com/", "SoundCloud")
-            SOUNDCLOUD_CLIENT_ID_REGEX.find(home)?.groupValues?.get(1)?.let {
-                clientId = it
-                return it
-            }
-            val scripts =
-                SOUNDCLOUD_ASSET_REGEX
-                    .findAll(home)
-                    .map { it.value }
-                    .distinct()
-                    .toList()
-                    .takeLast(6)
-            for (scriptUrl in scripts.asReversed()) {
-                val js = runCatching { getText(scriptUrl, "SoundCloud") }.getOrNull() ?: continue
-                SOUNDCLOUD_CLIENT_ID_REGEX.find(js)?.groupValues?.get(1)?.let {
-                    clientId = it
-                    return it
-                }
-            }
-            throw LinkImportException("SoundCloud changed its page, so links can't be read right now.")
-        }
-
         // ---- http helpers -----------------------------------------------------------------------
 
         /** spotify.link and deezer.page.link hand out a redirect page; the target is inside it */
@@ -614,11 +489,7 @@ class LinkPlaylistImporter
             }
         }
 
-        @Volatile
-        private var clientId: String? = null
-
         private companion object {
-            const val API = "https://api-v2.soundcloud.com"
             const val SPOTIFY_EMBED_LIMIT = 100
             const val TRACK_BATCH = 50
 
@@ -634,10 +505,6 @@ class LinkPlaylistImporter
             val APPLE_SONG_PATH_REGEX = Regex("""/song/[^/?#]+/(\d+)""")
             val APPLE_ALBUM_ID_REGEX = Regex("""/album/[^/?#]*/(\d+)""")
             val APPLE_ALBUM_OLD_ID_REGEX = Regex("""/album/id(\d+)""")
-            val SOUNDCLOUD_TRACK_REGEX = Regex("""soundcloud\.com/([^/?#]+)/([^/?#]+)""")
-            val SOUNDCLOUD_REGEX = Regex("""soundcloud\.com/([^/?#]+)/sets/([^/?#]+)(?:/(s-[A-Za-z0-9_-]+))?""")
-            val SOUNDCLOUD_CLIENT_ID_REGEX = Regex("""(?:client_?id["']?\s*[:=]\s*["']?)([A-Za-z0-9]{20,40})""", RegexOption.IGNORE_CASE)
-            val SOUNDCLOUD_ASSET_REGEX = Regex("""https://a-v2\.sndcdn\.com/assets/[^"'\s]+\.js""")
         }
     }
 

@@ -124,7 +124,7 @@ class MusicTransferViewModel
 
         fun loadAppleMusicPlaylist(shareUrl: String) = importLink(shareUrl)
 
-        /** reads whatever public link was pasted: Spotify, Apple Music, YouTube Music, Deezer or SoundCloud */
+        /** reads whatever public link was pasted: Spotify, Apple Music, YouTube Music, Deezer */
         fun importLink(link: String) {
             val trimmed = link.trim()
             if (trimmed.isBlank()) {

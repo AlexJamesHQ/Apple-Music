@@ -220,10 +220,6 @@ import dev.citali.lunartune.db.entities.AlbumEntity
 import dev.citali.lunartune.db.entities.ArtistEntity
 import dev.citali.lunartune.db.entities.Event
 import dev.citali.lunartune.db.entities.FormatEntity
-import dev.citali.lunartune.modules.ModulePlaybackFormat
-import dev.citali.lunartune.modules.SourceStream
-import dev.citali.lunartune.modules.StreamSourceManager
-import dev.citali.lunartune.modules.TrackQuery
 import dev.citali.lunartune.db.entities.RelatedSongMap
 import dev.citali.lunartune.db.entities.Song
 import dev.citali.lunartune.db.entities.SongEntity
@@ -294,8 +290,6 @@ import dev.citali.lunartune.utils.getAsync
 import dev.citali.lunartune.utils.ipVersionDns
 import dev.citali.lunartune.utils.isLocalMediaId
 import dev.citali.lunartune.utils.isLowDataModeActive
-import dev.citali.lunartune.soundcloud.SoundCloudClient
-import dev.citali.lunartune.soundcloud.SoundCloudConverter
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.utils.retryWithoutPlaybackLoginContext
 import dev.citali.lunartune.widget.LoadWidgetInsightsUseCase
@@ -635,12 +629,6 @@ class MusicService :
             .flatMapLatest { mediaMetadata ->
                 database.format(mediaMetadata?.id)
             }.flowOn(Dispatchers.IO)
-
-    /**
-     * What a stream source module actually handed over for a media item, so the player can
-     * describe the stream that is really playing instead of the one that was catalogued.
-     */
-    val modulePlaybackFormat = MutableStateFlow<ModulePlaybackFormat?>(null)
 
     private val normalizeFactor = MutableStateFlow(1f)
     private val audioNormalizationFactorCache = ConcurrentHashMap<String, Float>()
@@ -9580,20 +9568,6 @@ class MusicService :
             return dataSpec
         }
         val mediaId = dataSpec.key ?: return dataSpec
-        // A native SoundCloud item (sc_ media id) has no YouTube equivalent: resolve it
-        // through SoundCloud before anything else touches the id.
-        // SoundCloud first; when it cannot serve the track the stream source modules get
-        // their turn (as in LunarTune), and YouTube Music is skipped below because an
-        // sc_ id can never be a YouTube id
-        var soundCloudFailure: Throwable? = null
-        if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
-            try {
-                return resolveSoundCloudDataSpec(dataSpec = dataSpec, mediaId = mediaId)
-            } catch (throwable: Throwable) {
-                Timber.tag("SoundCloud").w(throwable, "native resolution failed for %s; trying modules", mediaId)
-                soundCloudFailure = throwable
-            }
-        }
         val storedFormat =
             runBlocking(Dispatchers.IO) {
                 database.format(mediaId).first()
@@ -9626,7 +9600,6 @@ class MusicService :
                 )
             }?.takeIf { storedFormat.hasDisplayablePlaybackDetails() }
             ?.let { cachedStream ->
-                clearModulePlayback(mediaId)
                 scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                 val streamContentLength = extractContentLengthFromUrl(cachedStream.url) ?: knownContentLength
                 val streamItag = extractItagFromUrl(cachedStream.url) ?: storedFormat?.itag
@@ -9640,30 +9613,6 @@ class MusicService :
                     .withUri(cachedStream.url.toUri())
                     .withKnownStreamLength(streamContentLength)
             }
-
-        // stream source modules (beta): enabled modules get first try, in priority order;
-        // YouTube Music stays the always-active fallback behind them
-        resolveModuleStream(mediaId, storedFormat)?.let { moduleStream ->
-            // the module's own file size only: the cache lengths above belong to YouTube's
-            // stream of the same song, and mixing the two up would mislabel the next fetch
-            val moduleLength =
-                moduleStream.contentLengthBytes ?: extractContentLengthFromUrl(moduleStream.url)
-            modulePlaybackFormat.value =
-                moduleStream.asPlaybackFormat(mediaId, storedFormat, moduleLength)
-            return dataSpec
-                .withUri(moduleStream.url.toUri())
-                .withKnownStreamLength(moduleLength)
-        }
-        if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
-            throw soundCloudFailure ?: PlaybackException(
-                getString(R.string.soundcloud_stream_unavailable),
-                null,
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-            )
-        }
-
-        // no module could serve it, so YouTube's own format describes the stream again
-        clearModulePlayback(mediaId)
 
         val playbackResult: Result<YTPlayerUtils.PlaybackData> =
             runBlocking(Dispatchers.IO) {
@@ -9809,101 +9758,6 @@ class MusicService :
         val remainingLength = knownContentLength - position
         if (remainingLength <= 0L) return this
         return subrange(0L, remainingLength)
-    }
-
-    /**
-     * Asks the enabled stream source modules (beta) for this track, in priority order.
-     * Returns null when no module can serve it — the caller then uses YouTube Music.
-     * Runs on the caller's thread (already a blocking IO context).
-     */
-    private fun resolveModuleStream(
-        mediaId: String,
-        storedFormat: FormatEntity?,
-    ): SourceStream? {
-        if (StreamSourceManager.activeModules().isEmpty()) {
-            Timber.tag("StreamSource").w("no active stream modules for %s", mediaId)
-            return null
-        }
-        val query = runBlocking(Dispatchers.IO) {
-            val song = database.song(mediaId).first()
-            if (song != null) {
-                TrackQuery(
-                    title = song.song.title,
-                    artists = song.artists.map { it.name },
-                    album = song.album?.title,
-                    durationMs = song.song.duration.takeIf { it > 0 }?.toLong()?.times(1000L),
-                )
-            } else {
-                // SoundCloud items are not in the song table: ask SoundCloud for the title and artist
-                val trackId = SoundCloudConverter.trackIdOf(mediaId) ?: return@runBlocking null
-                val track = SoundCloudClient.trackByIdMobile(trackId) ?: return@runBlocking null
-                TrackQuery(
-                    title = track.title,
-                    artists = listOfNotNull(track.artistName.takeIf { it.isNotBlank() }),
-                    album = null,
-                    durationMs = track.durationMs.takeIf { it > 0L },
-                )
-            }
-        }
-        if (query == null) {
-            Timber.tag("StreamSource").w("no track details for %s; modules skipped", mediaId)
-            return null
-        }
-        return runBlocking(Dispatchers.IO) {
-            withTimeoutOrNull(MODULE_RESOLUTION_TIMEOUT_MS) {
-                StreamSourceManager.resolve(query, mediaId)
-            }
-        }
-    }
-
-    private fun clearModulePlayback(mediaId: String) {
-        if (modulePlaybackFormat.value?.mediaId == mediaId) modulePlaybackFormat.value = null
-    }
-
-    /** describes a module's stream in the shape the player already reads formats in */
-    private fun SourceStream.asPlaybackFormat(
-        mediaId: String,
-        storedFormat: FormatEntity?,
-        contentLength: Long?,
-    ): ModulePlaybackFormat {
-        val codecName = codec?.uppercase().orEmpty()
-        val mimeType =
-            when {
-                codecName.contains("FLAC") -> "audio/flac"
-                codecName.contains("ALAC") -> "audio/mp4"
-                codecName.contains("AAC") -> "audio/mp4"
-                codecName.contains("OPUS") -> "audio/opus"
-                codecName.contains("VORBIS") -> "audio/ogg"
-                else -> "audio/mpeg"
-            }
-        val codecs =
-            when {
-                codecName.contains("FLAC") -> "flac"
-                codecName.contains("ALAC") -> "alac"
-                codecName.contains("AAC") -> "AAC"
-                codecName.contains("OPUS") -> "opus"
-                codecName.contains("VORBIS") -> "vorbis"
-                else -> codecName.lowercase()
-            }
-        return ModulePlaybackFormat(
-            mediaId = mediaId,
-            sourceLabel = sourceLabel,
-            catalogueId = matched.id,
-            qualityLabel = qualityLabel,
-            format =
-                FormatEntity(
-                    id = mediaId,
-                    itag = 0,
-                    mimeType = mimeType,
-                    codecs = codecs,
-                    bitrate = bitrateBps ?: 0,
-                    sampleRate = sampleRateHz,
-                    contentLength = contentLength ?: 0L,
-                    loudnessDb = storedFormat?.loudnessDb,
-                    perceptualLoudnessDb = storedFormat?.perceptualLoudnessDb,
-                    playbackUrl = storedFormat?.playbackUrl,
-                ),
-        )
     }
 
     private fun extractContentLengthFromUrl(url: String): Long? =
@@ -10097,43 +9951,6 @@ class MusicService :
         if (value <= 0L) return this
         val result = this + value
         return if (result < this) Long.MAX_VALUE else result
-    }
-
-    /** SoundCloud CDN grants are short lived, so they are cached per media id and refreshed. */
-    private val soundCloudUrlCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
-
-    /**
-     * Resolves a native SoundCloud item to its progressive CDN url: hydrate the track
-     * through the guest-capable mobile endpoint, pick a progressive transcoding, done.
-     * A failure raises [PlaybackException] so the existing retry paths still apply.
-     */
-    private fun resolveSoundCloudDataSpec(dataSpec: DataSpec, mediaId: String): DataSpec {
-        val now = System.currentTimeMillis()
-        soundCloudUrlCache[mediaId]?.takeIf { it.second > now }?.let { cached ->
-            return dataSpec.buildUpon().setUri(cached.first.toUri()).build()
-        }
-
-        val stream =
-            runCatching {
-                SoundCloudConverter.trackIdOf(mediaId)?.let { trackId ->
-                    SoundCloudClient.trackByIdMobile(trackId)?.let { track ->
-                        SoundCloudClient.resolveProgressive(track)
-                    }
-                }
-            }.getOrNull()
-
-        if (stream == null || stream.url.isBlank()) {
-            soundCloudUrlCache.remove(mediaId)
-            Timber.w("SoundCloud stream unavailable for %s", mediaId)
-            throw PlaybackException(
-                getString(R.string.soundcloud_stream_unavailable),
-                null,
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-            )
-        }
-
-        soundCloudUrlCache[mediaId] = stream.url to (now + SOUNDCLOUD_URL_TTL_MS)
-        return dataSpec.buildUpon().setUri(stream.url.toUri()).build()
     }
 
     private fun Uri.shouldBypassYouTubeResolver(): Boolean {
@@ -11151,7 +10968,6 @@ class MusicService :
         const val STALL_RECOVERY_RETRY_TIMEOUT_MS = 45_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
-        const val MODULE_RESOLUTION_TIMEOUT_MS = 4_500L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
@@ -11178,4 +10994,3 @@ private const val SkipSilenceMaxKeptUs = 400_000L
 private const val SkipSilenceMinVolumePercent = 10
 private const val SkipSilenceThresholdLevel: Short = 500
 
-private const val SOUNDCLOUD_URL_TTL_MS = 15 * 60 * 1000L

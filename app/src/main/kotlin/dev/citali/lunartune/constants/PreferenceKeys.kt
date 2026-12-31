@@ -332,8 +332,6 @@ enum class AudioQuality {
 }
 
 val PlayerStreamClientKey = stringPreferencesKey("playerStreamClient")
-val StreamSourcesOrderKey = stringPreferencesKey("streamSourcesOrder")
-val StreamSourcesEnabledKey = stringSetPreferencesKey("streamSourcesEnabled")
 
 
 enum class PlayerStreamClient {
@@ -906,9 +904,6 @@ val SpotifyAccountNameKey = stringPreferencesKey("spotify_account_name")
 val SpotifyAccountAvatarUrlKey = stringPreferencesKey("spotify_account_avatar_url")
 val ShowSpotifyPlaylistsKey = booleanPreferencesKey("show_spotify_playlists")
 
-val ShowSoundCloudPlaylistsKey = booleanPreferencesKey("show_soundcloud_playlists")
-val SpotifyLibraryPlaylistsCacheKey = stringPreferencesKey("spotify_library_playlists_cache")
-
 val WebClientPoTokenEnabledKey = booleanPreferencesKey("webClientPoTokenEnabled")
 val PoTokenGvsKey = stringPreferencesKey("poTokenGvs")
 val PoTokenPlayerKey = stringPreferencesKey("poTokenPlayer")
@@ -1099,32 +1094,11 @@ enum class TabTransitionStyle {
 val HideStatusBarKey = booleanPreferencesKey("hideStatusBar")
 
 /**
- * The master switch for module playback.
- *
- * Off means no module is consulted at all, whatever its own switch says — so
- * turning modules off is one action, and turning them back on restores exactly
- * the arrangement that was there before.
- */
-val ModulesEnabledKey = booleanPreferencesKey("modulesPlaybackEnabled")
-
-/** Stream source modules (beta): priority order as comma-separated module ids. */
-val StreamSourceOrderKey = stringPreferencesKey("streamSourceOrder")
-
-/** Per-module enabled flag. */
-fun ModuleEnabledKey(moduleId: String) = booleanPreferencesKey("module_enabled_$moduleId")
-
-/** Per-module choice picks, encoded as "choiceId=optionId;..." */
-fun ModulePicksKey(moduleId: String) = stringPreferencesKey("module_picks_$moduleId")
-
-/**
  * Set once the user ticks "Don't show again" in the remove-translation
  * confirmation, so later removals happen straight away.
  */
 val LyricsRemoveTranslationSkipConfirmKey =
     booleanPreferencesKey("lyricsRemoveTranslationSkipConfirm")
-
-/** How far a catalog track's length may drift from the song's, in seconds. */
-val ModuleMatchToleranceKey = intPreferencesKey("moduleMatchToleranceSeconds")
 
 /**
  * Per-style customisation. A blank value means "use the global key", so styles

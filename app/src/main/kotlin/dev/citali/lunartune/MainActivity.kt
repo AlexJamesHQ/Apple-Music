@@ -2906,13 +2906,6 @@ class MainActivity : FragmentActivity() {
             return
         }
         val dataUri = intent.data
-        // SoundCloud login redirect: sc://auth?code=... hands its code to the login flow
-        if (dev.citali.lunartune.soundcloud.SoundCloudLogin.isAuthRedirect(dataUri)) {
-            dataUri?.getQueryParameter("code")?.let { code ->
-                dev.citali.lunartune.soundcloud.SoundCloudAuthFlow.setAuthCode(code)
-            }
-            return
-        }
         if (isBackupUri(dataUri)) {
             pendingBackupRestoreUri = dataUri
             return
