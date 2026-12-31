@@ -17,7 +17,6 @@ import com.google.common.collect.ImmutableList
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -54,7 +53,6 @@ import dev.citali.lunartune.home.ObserveHomePresentationPreferencesUseCase
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.AccountChannel
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
-import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.filterExplicit
@@ -605,10 +603,7 @@ class HomeViewModel
                 supervisorScope {
 
                     launch { loadSpeedDialItems() }
-                    // Started lazily: YouTube Music's own "Quick picks" shelf is preferred, and
-                    // building picks from the listening history is only the fallback for when the
-                    // response has no such shelf.
-                    val personalizedQuickPicks = async(start = CoroutineStart.LAZY) { loadPersonalizedQuickPicks() }
+                    val personalizedQuickPicks = async { loadPersonalizedQuickPicks() }
                     launch {
                         forgottenFavorites.value =
                             database
@@ -693,25 +688,15 @@ class HomeViewModel
                                 )
                                 val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                                 homePage.value = pageWithoutQuickPicks
-                                // YouTube Music's own picks come first: same songs, same order as
-                                // the account sees in YouTube Music. The picks built here from the
-                                // listening history are the fallback for a response without that
-                                // shelf, which used to be the only case a shelf could be used in.
-                                val shelfQuickPicks =
-                                    quickPicksSection?.takeIf { section ->
-                                        section.items.any { item -> item is SongItem }
-                                    }
-                                if (quickPicksMode.first() == QuickPicks.QUICK_PICKS) {
-                                    if (shelfQuickPicks != null) {
-                                        remoteQuickPicks.value = shelfQuickPicks
-                                        Timber.tag(HOME_LOG_TAG).i(
-                                            "quick picks: YouTube Music's own shelf, %d items",
-                                            shelfQuickPicks.items.size,
-                                        )
-                                    } else if (!personalizedQuickPicks.await()) {
-                                        Timber.tag(HOME_LOG_TAG).i(
-                                            "quick picks: no shelf in the home response and no picks were built",
-                                        )
+                                // The shelves are up as fast as possible; the "Quick picks" shelf
+                                // of the home response is only used when YouTube Music gave us
+                                // nothing better from the recommendation seeds.
+                                if (
+                                    quickPicksMode.first() == QuickPicks.QUICK_PICKS &&
+                                    !personalizedQuickPicks.await()
+                                ) {
+                                    quickPicksSection?.takeIf { it.items.isNotEmpty() }?.let { fallback ->
+                                        remoteQuickPicks.value = fallback
                                     }
                                 }
                             }.onFailure {

@@ -1196,22 +1196,6 @@ fun HomePageSectionContent(
     scope: CoroutineScope,
     modifier: Modifier = Modifier,
 ) {
-    // A shelf that YouTube Music sends as list rows ("Quick picks" is one) is drawn as rows; a
-    // row of square cards is not what the same shelf looks like in YouTube Music.
-    if (section.layout == HomePage.Section.Layout.LIST) {
-        HomePageSectionRows(
-            section = section,
-            mediaMetadata = mediaMetadata,
-            isPlaying = isPlaying,
-            navController = navController,
-            playerConnection = playerConnection,
-            menuState = menuState,
-            haptic = haptic,
-            scope = scope,
-            modifier = modifier,
-        )
-        return
-    }
     LazyRow(
         contentPadding =
             WindowInsets.systemBars
@@ -1233,45 +1217,6 @@ fun HomePageSectionContent(
                 menuState = menuState,
                 haptic = haptic,
                 scope = scope,
-            )
-        }
-    }
-}
-
-/** A shelf of list rows, drawn like the rows of a search result. */
-@Composable
-private fun HomePageSectionRows(
-    section: HomePage.Section,
-    mediaMetadata: MediaMetadata?,
-    isPlaying: Boolean,
-    navController: NavController,
-    playerConnection: PlayerConnection,
-    menuState: MenuState,
-    haptic: HapticFeedback,
-    scope: CoroutineScope,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        section.items.forEach { item ->
-            YouTubeListItem(
-                item = item,
-                isActive = item.id in listOf(mediaMetadata?.album?.id, mediaMetadata?.id),
-                isPlaying = isPlaying,
-                isSwipeable = false,
-                trailingContent = {
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showHomeItemMenu(item, menuState, navController, scope)
-                        },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.more_vert),
-                            contentDescription = null,
-                        )
-                    }
-                },
-                modifier = Modifier.clickable { openHomeItem(item, navController, playerConnection) },
             )
         }
     }
@@ -1304,78 +1249,93 @@ private fun YouTubeGridItemWrapper(
             modifier
                 .focusable()
                 .combinedClickable(
-                    onClick = { openHomeItem(item, navController, playerConnection) },
+                    onClick = {
+                        // Which card was tapped and where it was meant to lead. A card that
+                        // does nothing is otherwise invisible in a log: this line says whether
+                        // the tap was even delivered and which route it picked.
+                        timber.log.Timber
+                            .tag("Home")
+                            .i(
+                                "home tap %s \"%s\" (%s) -> %s",
+                                item::class.simpleName,
+                                item.title,
+                                item.id,
+                                when (item) {
+                                    is SongItem -> "radio"
+                                    is AlbumItem -> "album"
+                                    is ArtistItem -> "artist"
+                                    is PlaylistItem -> if (item.isStation()) "station" else "online_playlist"
+                                    else -> "online_playlist"
+                                },
+                            )
+                        when (item) {
+                            is SongItem -> {
+                                playerConnection.playQueue(
+                                    YouTubeQueue.radio(item.toMediaMetadata()),
+                                )
+                            }
+
+                            is AlbumItem -> {
+                                navController.navigate("album/${item.id}")
+                            }
+
+                            is ArtistItem -> {
+                                navController.navigate("artist/${item.id}")
+                            }
+
+                            is PlaylistItem -> {
+                                // A station ("RD…") is a radio, not a playlist: its playlist page is a
+                                // header with no songs, so the screen it opened looked like a tap that
+                                // did nothing. YouTube Music starts playback on tap; do the same.
+                                val stationEndpoint =
+                                    item.playEndpoint ?: item.radioEndpoint ?: WatchEndpoint(playlistId = item.id)
+                                if (item.isStation()) {
+                                    playerConnection.playQueue(YouTubeQueue(stationEndpoint))
+                                } else {
+                                    navController.navigate("online_playlist/${item.id}")
+                                }
+                            }
+                        }
+                    },
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showHomeItemMenu(item, menuState, navController, scope)
+                        menuState.show {
+                            when (item) {
+                                is SongItem -> {
+                                    YouTubeSongMenu(
+                                        song = item,
+                                        navController = navController,
+                                        onDismiss = menuState::dismiss,
+                                    )
+                                }
+
+                                is AlbumItem -> {
+                                    YouTubeAlbumMenu(
+                                        albumItem = item,
+                                        navController = navController,
+                                        onDismiss = menuState::dismiss,
+                                    )
+                                }
+
+                                is ArtistItem -> {
+                                    YouTubeArtistMenu(
+                                        artist = item,
+                                        onDismiss = menuState::dismiss,
+                                    )
+                                }
+
+                                is PlaylistItem -> {
+                                    YouTubePlaylistMenu(
+                                        playlist = item,
+                                        coroutineScope = scope,
+                                        onDismiss = menuState::dismiss,
+                                    )
+                                }
+                            }
+                        }
                     },
                 ),
     )
-}
-
-/** The long-press menu of a home card or a home row. */
-private fun showHomeItemMenu(
-    item: YTItem,
-    menuState: MenuState,
-    navController: NavController,
-    scope: CoroutineScope,
-) {
-    menuState.show {
-        when (item) {
-            is SongItem -> YouTubeSongMenu(song = item, navController = navController, onDismiss = menuState::dismiss)
-            is AlbumItem -> YouTubeAlbumMenu(albumItem = item, navController = navController, onDismiss = menuState::dismiss)
-            is ArtistItem -> YouTubeArtistMenu(artist = item, onDismiss = menuState::dismiss)
-            is PlaylistItem -> YouTubePlaylistMenu(playlist = item, coroutineScope = scope, onDismiss = menuState::dismiss)
-        }
-    }
-}
-
-/**
- * What a tap on a home card or a home row does. Both layouts share it, so a shelf of list rows
- * - "Quick picks" is one - behaves exactly like a shelf of cards.
- */
-private fun openHomeItem(
-    item: YTItem,
-    navController: NavController,
-    playerConnection: PlayerConnection,
-) {
-    // Which card was tapped and where it was meant to lead. A card that does nothing is
-    // otherwise invisible in a log: this line says whether the tap was even delivered and
-    // which route it picked.
-    timber.log.Timber
-        .tag("Home")
-        .i(
-            "home tap %s \"%s\" (%s) -> %s",
-            item::class.simpleName,
-            item.title,
-            item.id,
-            when (item) {
-                is SongItem -> "radio"
-                is AlbumItem -> "album"
-                is ArtistItem -> "artist"
-                is PlaylistItem -> if (item.isStation()) "station" else "online_playlist"
-                else -> "online_playlist"
-            },
-        )
-    when (item) {
-        is SongItem -> playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
-
-        is AlbumItem -> navController.navigate("album/${item.id}")
-
-        is ArtistItem -> navController.navigate("artist/${item.id}")
-
-        is PlaylistItem -> {
-            // A station ("RD...") is a radio, not a playlist: its playlist page is a header with
-            // no songs, so the screen it opened looked like a tap that did nothing. YouTube
-            // Music starts playback on tap; do the same.
-            val stationEndpoint = item.playEndpoint ?: item.radioEndpoint ?: WatchEndpoint(playlistId = item.id)
-            if (item.isStation()) {
-                playerConnection.playQueue(YouTubeQueue(stationEndpoint))
-            } else {
-                navController.navigate("online_playlist/${item.id}")
-            }
-        }
-    }
 }
 
 /**
