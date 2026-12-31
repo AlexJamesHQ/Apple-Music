@@ -66,6 +66,12 @@ sealed interface NewReleaseUiState {
 private const val NEW_RELEASE_LOG_TAG = "NewRelease"
 private const val NEW_RELEASE_TIMEOUT_MS = 15_000L
 
+/**
+ * How long the whole-library "order by play time" query may hold the list back. The list itself
+ * is already on screen by then; this only decides the order of it.
+ */
+private const val ARTIST_RANK_TIMEOUT_MS = 2_000L
+
 @HiltViewModel
 class NewReleaseViewModel
     @Inject
@@ -99,7 +105,18 @@ class NewReleaseViewModel
                 try {
                     // The artist ranking comes from the library and can be gathered while the
                     // request is out; it used to run after it, one wait behind the other.
-                    val artistsByPlayTime = async { database.allArtistsByPlayTime().first() }
+                    val rankStartedAt = System.currentTimeMillis()
+                    val artistsByPlayTime =
+                        async {
+                            // This is a whole-library aggregate ("order by total play time") and on
+                            // a large library it took the better part of a minute, holding the
+                            // screen on its spinner long after the network had answered. It only
+                            // decides the order, so a miss keeps YouTube Music's own order instead
+                            // of costing the list.
+                            withTimeoutOrNull(ARTIST_RANK_TIMEOUT_MS) {
+                                database.allArtistsByPlayTime().first()
+                            }.orEmpty()
+                        }
                     val fetchStartedAt = System.currentTimeMillis()
                     val albums =
                         withTimeoutOrNull(NEW_RELEASE_TIMEOUT_MS) {
@@ -118,6 +135,21 @@ class NewReleaseViewModel
                     )
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
+                    val baseFiltered =
+                        albums
+                            .filterExplicit(context.dataStore.get(HideExplicitKey, false))
+                            .filterVideo(context.dataStore.get(HideVideoKey, false))
+                            .filterBlockedArtists(blockedArtistIds)
+                    // What YouTube Music sent goes up the moment it arrives; the ranking below
+                    // only changes the order, so waiting for it must never keep the spinner on.
+                    val unrankedContent =
+                        filterAiContent(baseFiltered, aiContentFilterPolicy)
+                            .distinctBy { it.id }
+                            .toNewReleaseContent()
+                    if (!unrankedContent.isEmpty) {
+                        lastContent = unrankedContent
+                        _uiState.value = NewReleaseUiState.Success(unrankedContent)
+                    }
                     val artistRanks: MutableMap<String, Int> = mutableMapOf()
                     val favouriteArtistRanks: MutableMap<String, Int> = mutableMapOf()
                     artistsByPlayTime.await().let { list ->
@@ -132,32 +164,30 @@ class NewReleaseViewModel
                     }
                     val filtered =
                         filterAiContent(
-                            albums
-                                .sortedBy { album ->
-                                    val artistIds = album.artists.orEmpty().mapNotNull { it.id }
-                                    val firstArtistKey =
-                                        artistIds.firstNotNullOfOrNull { artistId ->
-                                            favouriteArtistRanks[artistId] ?: artistRanks[artistId]
-                                        } ?: Int.MAX_VALUE
-                                    firstArtistKey
-                                }.filterExplicit(context.dataStore.get(HideExplicitKey, false))
-                                .filterVideo(context.dataStore.get(HideVideoKey, false))
-                                .filterBlockedArtists(blockedArtistIds),
+                            baseFiltered.sortedBy { album ->
+                                val artistIds = album.artists.orEmpty().mapNotNull { it.id }
+                                val firstArtistKey =
+                                    artistIds.firstNotNullOfOrNull { artistId ->
+                                        favouriteArtistRanks[artistId] ?: artistRanks[artistId]
+                                    } ?: Int.MAX_VALUE
+                                firstArtistKey
+                            },
                             aiContentFilterPolicy,
                         ).distinctBy { it.id }
                     val content = filtered.toNewReleaseContent()
                     Timber.tag(NEW_RELEASE_LOG_TAG).i(
-                        "new releases: kept %d of %d (albums=%d singles=%d eps=%d)",
+                        "new releases: kept %d of %d (albums=%d singles=%d eps=%d, library ranking %d ms)",
                         filtered.size,
                         albums.size,
                         content.albums.size,
                         content.singles.size,
                         content.eps.size,
+                        System.currentTimeMillis() - rankStartedAt,
                     )
                     if (content.isEmpty) {
                         // an empty answer is not worth remembering over a good list
                         if (remembered == null) _uiState.value = NewReleaseUiState.Empty
-                    } else {
+                    } else if (content != lastContent) {
                         lastContent = content
                         _uiState.value = NewReleaseUiState.Success(content)
                     }

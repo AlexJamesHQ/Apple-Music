@@ -348,6 +348,21 @@ class HomeViewModel
          */
         private var hasObservedInitialCookie = false
 
+        /**
+         * "STATION" is the strapline YouTube Music puts over a shelf of live stations
+         * ("Listen together"). A live stream is the one thing this player cannot stream: it
+         * buffers for a minute and then moves on by itself, which reads as a row whose songs
+         * never play. Such a shelf is left out instead of being offered.
+         */
+        private fun HomePage.Section.isLiveStationShelf(): Boolean {
+            val strapline = label?.trim()
+            if (strapline != null && strapline.equals("station", ignoreCase = true)) return true
+            if (strapline != null && strapline.equals("stations", ignoreCase = true)) return true
+            // The strapline is translated with the account's language, the shelf name of the one
+            // shelf this app is known to hit is not.
+            return title.trim().equals("listen together", ignoreCase = true)
+        }
+
         private fun filterHomeChips(chips: List<HomePage.Chip>?): List<HomePage.Chip>? =
             chips?.filterNot {
                 it.title.contains("podcasts", ignoreCase = true)
@@ -634,6 +649,10 @@ class HomeViewModel
                                 val sectionSummary = ArrayList<String>(page.sections.size)
                                 val keptSections =
                                     page.sections.mapNotNull { section ->
+                                        if (section.isLiveStationShelf()) {
+                                            sectionSummary += "${section.title} [${section.label}]:dropped (live station)"
+                                            return@mapNotNull null
+                                        }
                                         val keptItems =
                                             filterAiContent(
                                                 section.items
@@ -927,7 +946,7 @@ class HomeViewModel
                         nextSections.copy(
                             chips = homePage.value?.chips,
                             sections =
-                                mergedSections.map { section ->
+                                mergedSections.filterNot { section -> section.isLiveStationShelf() }.map { section ->
                                     section.copy(
                                         items =
                                             filterAiContent(
@@ -1026,18 +1045,20 @@ class HomeViewModel
                                 nextSections.copy(
                                     chips = previousHomePage.value?.chips ?: homePage.value?.chips,
                                     sections =
-                                        nextSections.sections.map { section ->
-                                            section.copy(
-                                                items =
-                                                    filterAiContent(
-                                                        section.items
-                                                            .filterExplicit(hideExplicit)
-                                                            .filterVideo(hideVideo)
-                                                            .filterBlockedArtists(blockedArtistIds),
-                                                        aiContentFilterPolicy,
-                                                    ),
-                                            )
-                                        },
+                                        nextSections.sections
+                                            .filterNot { section -> section.isLiveStationShelf() }
+                                            .map { section ->
+                                                section.copy(
+                                                    items =
+                                                        filterAiContent(
+                                                            section.items
+                                                                .filterExplicit(hideExplicit)
+                                                                .filterVideo(hideVideo)
+                                                                .filterBlockedArtists(blockedArtistIds),
+                                                            aiContentFilterPolicy,
+                                                        ),
+                                                )
+                                            },
                                 )
                             val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                             remoteQuickPicks.value = quickPicksSection
