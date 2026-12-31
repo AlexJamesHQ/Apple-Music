@@ -122,6 +122,7 @@ class App :
     override fun onCreate() {
         super.onCreate()
         instance = this
+        dev.citali.lunartune.soundcloud.SoundCloudAuth.attach(this)
         if (currentProcessName()?.endsWith(":crash") == true) {
             Timber.plant(Timber.DebugTree())
             return

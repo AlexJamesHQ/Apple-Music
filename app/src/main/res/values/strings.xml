@@ -1403,4 +1403,12 @@
     <string name="stream_priority_order_desc">Sources are tried top to bottom when a stream is resolved.</string>
     <string name="stream_priority_order_active">On</string>
     <string name="stream_priority_order_off">Off</string>
+    <string name="soundcloud_integration_title">SoundCloud</string>
+    <string name="soundcloud_connect">Connect SoundCloud</string>
+    <string name="soundcloud_not_connected">Sync your likes and playlists from SoundCloud</string>
+    <string name="soundcloud_connected_as">Connected as %1$s</string>
+    <string name="soundcloud_account">SoundCloud account</string>
+    <string name="soundcloud_connected_desc">Likes and playlists load from SoundCloud</string>
+    <string name="soundcloud_show_playlist">Show SoundCloud in Library</string>
+    <string name="soundcloud_show_playlist_desc">Show your SoundCloud likes and playlists in the Library.</string>
 </resources>
