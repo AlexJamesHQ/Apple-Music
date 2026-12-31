@@ -1405,8 +1405,15 @@
     <string name="stream_priority_order_off">Off</string>
     <string name="stream_source_check_status">Check status</string>
     <string name="stream_source_checking">Checking</string>
-    <string name="stream_source_status_ok">Working</string>
-    <string name="stream_source_status_fail">Not working: %1$s</string>
+    <string name="stream_source_youtube">YouTube Music</string>
+    <string name="stream_source_answering">Answering · %1$s ms</string>
+    <string name="stream_source_not_answering">Not answering · %1$s</string>
+    <string name="stream_source_no_reply">no reply</string>
+    <string name="stream_source_change_server">Change server</string>
+    <string name="stream_source_server_title">%1$s server</string>
+    <string name="stream_source_server_current">Currently: %1$s</string>
+    <string name="stream_source_server_reset">Reset to default</string>
+    <string name="stream_source_server_save">Save</string>
     <string name="soundcloud_integration_title">SoundCloud</string>
     <string name="soundcloud_connect">Connect SoundCloud</string>
     <string name="soundcloud_not_connected">Sync your likes and playlists from SoundCloud</string>
