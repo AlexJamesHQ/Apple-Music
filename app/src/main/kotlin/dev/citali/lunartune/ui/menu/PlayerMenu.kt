@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -10,11 +9,7 @@
 
 package dev.citali.lunartune.ui.menu
 
-import android.content.Intent
-import android.media.audiofx.AudioEffect
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -49,7 +44,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -59,7 +53,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +65,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -93,7 +85,7 @@ import dev.citali.lunartune.LocalDatabase
 import dev.citali.lunartune.LocalDownloadUtil
 import dev.citali.lunartune.LocalPlayerConnection
 import dev.citali.lunartune.R
-import dev.citali.lunartune.constants.AppleMusicCanvasKey
+import dev.citali.lunartune.constants.LunarTuneCanvasKey
 import dev.citali.lunartune.constants.ArtistSeparatorsKey
 import dev.citali.lunartune.constants.ExternalDownloaderEnabledKey
 import dev.citali.lunartune.constants.ExternalDownloaderPackageKey
@@ -106,7 +98,6 @@ import dev.citali.lunartune.constants.SpeedDialSongIdsKey
 import dev.citali.lunartune.models.MediaMetadata
 import dev.citali.lunartune.playback.CanvasArtworkRefetchResult
 import dev.citali.lunartune.playback.ExoDownloadService
-import dev.citali.lunartune.ui.player.SleepTimerBottomSheet
 import dev.citali.lunartune.ui.component.BottomSheetState
 import dev.citali.lunartune.ui.component.ListDialog
 import dev.citali.lunartune.ui.component.MenuSurfaceSection
@@ -114,7 +105,6 @@ import dev.citali.lunartune.ui.component.NewAction
 import dev.citali.lunartune.ui.component.NewActionGrid
 import dev.citali.lunartune.ui.component.sharePlayerCard
 import dev.citali.lunartune.ui.player.rememberDeviceMusicVolumeController
-import dev.citali.lunartune.utils.makeTimeString
 import dev.citali.lunartune.utils.ExternalDownloaderLaunchResult
 import dev.citali.lunartune.utils.PreferenceStore
 import dev.citali.lunartune.utils.SpeedDialPin
@@ -157,8 +147,6 @@ fun PlayerMenu(
         remember(deviceMusicVolumeController) {
             { volume: Float -> deviceMusicVolumeController.setVolumeFraction(volume) }
         }
-    val activityResultLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     val librarySong by database.song(mediaMetadata.id).collectAsState(initial = null)
     val coroutineScope = rememberCoroutineScope()
 
@@ -175,7 +163,7 @@ fun PlayerMenu(
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
-    val (archiveTuneCanvasEnabled) = rememberPreference(AppleMusicCanvasKey, defaultValue = false)
+    val (archiveTuneCanvasEnabled) = rememberPreference(LunarTuneCanvasKey, defaultValue = false)
     val settingsPlayerDesignStyle by rememberEnumPreference(PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V7)
     val (playerStyleOverrides) =
         rememberPreference(PlayerDesignStyleOverridesKey, "")
@@ -320,63 +308,6 @@ fun PlayerMenu(
         mutableStateOf(false)
     }
 
-    // Sleep timer: the tile shows the running countdown, and tapping it opens the
-    // duration picker so the time can be set from the player menu itself.
-    var showSleepTimerDialog by rememberSaveable {
-        mutableStateOf(false)
-    }
-    var sleepTimerValue by rememberSaveable {
-        mutableFloatStateOf(30f)
-    }
-    var sleepTimerLeft by remember {
-        mutableLongStateOf(0L)
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            sleepTimerLeft =
-                runCatching {
-                    playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
-                }.getOrDefault(0L).coerceAtLeast(0L)
-            kotlinx.coroutines.delay(1000L)
-        }
-    }
-
-    if (showSleepTimerDialog) {
-        // The ArchiveTune sleep-timer sheet: dial + presets + finish-song / fade-out
-        // switches, so the duration is set right here instead of a bare slider.
-        SleepTimerBottomSheet(
-            value = sleepTimerValue,
-            onValueChange = { sleepTimerValue = it },
-            onDismiss = { showSleepTimerDialog = false },
-            onStart = { minutes, finishCurrentSong, fadeOut ->
-                runCatching {
-                    playerConnection.service.sleepTimer.start(
-                        minutes = minutes,
-                        finishCurrentSong = finishCurrentSong,
-                        fadeOut = fadeOut,
-                    )
-                }
-                showSleepTimerDialog = false
-                onDismiss()
-            },
-            isActive = runCatching { playerConnection.service.sleepTimer.isActive }.getOrDefault(false),
-            remainingMinutes =
-                runCatching {
-                    playerConnection.service.sleepTimer.remainingMinutes
-                }.getOrDefault(0),
-            onStopAfterSong = {
-                // -1 is the timer's own "pause when this song ends" entry point.
-                runCatching { playerConnection.service.sleepTimer.start(-1) }
-                showSleepTimerDialog = false
-                onDismiss()
-            },
-            onCancelTimer = {
-                runCatching { playerConnection.service.sleepTimer.clear() }
-            },
-        )
-    }
-
     if (showPerSongSettings) {
         PerSongSettingsDialog(
             songId = mediaMetadata.id,
@@ -395,10 +326,6 @@ fun PlayerMenu(
         TempoPitchDialog(
             onDismiss = { showPitchTempoDialog = false },
         )
-    }
-
-    var showEqualizerDialog by rememberSaveable {
-        mutableStateOf(false)
     }
 
     // "Share" in the grid opens this small menu: copy the song's link, or
@@ -473,26 +400,6 @@ fun PlayerMenu(
                 )
             }
         }
-    }
-
-    if (showEqualizerDialog) {
-        EqualizerDialog(
-            onDismiss = { showEqualizerDialog = false },
-            openSystemEqualizer = {
-                val intent =
-                    Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-                        putExtra(
-                            AudioEffect.EXTRA_AUDIO_SESSION,
-                            playerConnection.localPlayer.audioSessionId,
-                        )
-                        putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                        putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                    }
-                if (intent.resolveActivity(context.packageManager) != null) {
-                    activityResultLauncher.launch(intent)
-                }
-            },
-        )
     }
 
     val nowPlayingTitle =
@@ -796,25 +703,6 @@ fun PlayerMenu(
                                     onClick = { showPerSongSettings = true },
                                 ),
                             )
-                            add(
-                                NewAction(
-                                    icon = {
-                                        Icon(
-                                            painter = painterResource(R.drawable.bedtime),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(28.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    },
-                                    text =
-                                        if (sleepTimerLeft > 0L) {
-                                            makeTimeString(sleepTimerLeft)
-                                        } else {
-                                            stringResource(R.string.sleep_timer)
-                                        },
-                                    onClick = { showSleepTimerDialog = true },
-                                ),
-                            )
                         },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                 )
@@ -1096,7 +984,12 @@ fun PlayerMenu(
                                     contentDescription = null,
                                 )
                             },
-                            modifier = Modifier.clickable { showEqualizerDialog = true },
+                            modifier =
+                                Modifier.clickable {
+                                    onDismiss()
+                                    playerBottomSheetState.snapTo(playerBottomSheetState.collapsedBound)
+                                    navController.navigate("settings/player/equalizer")
+                                },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
 

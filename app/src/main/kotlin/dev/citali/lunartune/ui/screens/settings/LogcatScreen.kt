@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -89,8 +88,7 @@ import dev.citali.lunartune.viewmodels.LogcatUiEntries
 import dev.citali.lunartune.viewmodels.LogcatUiEntry
 import dev.citali.lunartune.viewmodels.LogcatUiModel
 import dev.citali.lunartune.viewmodels.LogcatViewModel
-import dev.citali.lunartune.ui.component.IconButton as AppleMusicIconButton
-import timber.log.Timber
+import dev.citali.lunartune.ui.component.IconButton as LunarTuneIconButton
 
 @Composable
 fun LogcatScreen(
@@ -116,41 +114,28 @@ fun LogcatScreen(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, effect.text)
                         }
-                    // A missing share target is a real possibility on a stripped-down ROM, and a
-                    // crash here would look like the log screen itself being broken.
-                    runCatching {
-                        context.startActivity(
-                            Intent.createChooser(
-                                shareIntent,
-                                context.getString(R.string.share_logs),
-                            ),
-                        )
-                    }.onFailure { Timber.tag("LogShare").e(it, "Text share failed") }
+                    context.startActivity(
+                        Intent.createChooser(
+                            shareIntent,
+                            context.getString(R.string.share_logs),
+                        ),
+                    )
                 }
 
                 is LogcatEffect.Export -> {
                     val exportIntent =
                         Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            clipData = ClipData.newRawUri("Apple-Music-log.txt", effect.uri)
+                            clipData = ClipData.newRawUri("lunartune-log.txt", effect.uri)
                             putExtra(Intent.EXTRA_STREAM, effect.uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                    val launched =
-                        runCatching {
-                            context.startActivity(
-                                Intent.createChooser(
-                                    exportIntent,
-                                    context.getString(R.string.export),
-                                ),
-                            )
-                        }.onFailure { Timber.tag("LogShare").e(it, "File share failed") }.isSuccess
-                    if (!launched) {
-                        // The file could not be handed over. Say so instead of blinking at the
-                        // listener - the old code let the failure vanish and it looked like the log
-                        // screen did nothing at all.
-                        snackbarHostState.showSnackbar(context.getString(R.string.error_unknown))
-                    }
+                    context.startActivity(
+                        Intent.createChooser(
+                            exportIntent,
+                            context.getString(R.string.export),
+                        ),
+                    )
                 }
 
                 is LogcatEffect.Message -> {
@@ -273,7 +258,7 @@ private fun LogcatScreenContent(
                     .padding(innerPadding)
                     .windowInsetsPadding(
                         LocalPlayerAwareWindowInsets.current.only(
-                            WindowInsetsSides.Horizontal,
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     ),
             contentAlignment = Alignment.TopCenter,
@@ -362,7 +347,7 @@ private fun LogcatTopBar(
         },
         titleHorizontalAlignment = Alignment.CenterHorizontally,
         navigationIcon = {
-            AppleMusicIconButton(
+            LunarTuneIconButton(
                 onClick = onNavigateBack,
                 onLongClick = onNavigateBackLongClick,
             ) {

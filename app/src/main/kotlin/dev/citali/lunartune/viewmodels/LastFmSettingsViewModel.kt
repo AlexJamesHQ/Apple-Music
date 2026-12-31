@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -71,18 +70,11 @@ data class LastFmSettingsUiModel(
     val serviceEditor: LastFmServiceEditorUiModel,
     val timingEditor: LastFmTimingEditorUiModel,
 ) {
-    // Credentials are the *service's* problem, not a reason to lock the UI: a stored session can
-    // predate a build that ships without API keys, and then every switch used to go dead while
-    // still showing ON. Login and the switches now depend on the session alone; the credential
-    // prompt is advisory.
     val canLogin: Boolean
-        get() = endpointValid
+        get() = serviceConfigured && endpointValid
 
     val canEnableScrobbling: Boolean
-        get() = endpointValid
-
-    val credentialsMissing: Boolean
-        get() = !serviceConfigured
+        get() = isLoggedIn && serviceConfigured && endpointValid
 }
 
 @Immutable
@@ -108,7 +100,7 @@ data class LastFmServiceEditorUiModel(
         get() = provider == LastFmProvider.CUSTOM
 
     val showApiCredentials: Boolean
-        get() = true
+        get() = provider != LastFmProvider.LASTFM
 }
 
 enum class LastFmTimingSetting {

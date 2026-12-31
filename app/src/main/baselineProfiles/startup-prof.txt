@@ -1,4 +1,4 @@
-# Apple-Music startup profile.
+# LunarTune startup profile.
 #
 # Startup profiles are consumed directly by R8 for DEX layout. Unlike baseline
 # profiles, this input does not pass through AGP's wildcard-expansion task, so every

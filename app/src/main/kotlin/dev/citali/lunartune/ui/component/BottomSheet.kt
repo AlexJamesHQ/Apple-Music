@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -508,15 +507,6 @@ class BottomSheetState(
                 animatable.snapTo(newCollapsedBound)
             }
             collapsedBound = newCollapsedBound
-            // A collapse that was aimed at the previous bound has to follow this one.
-            // A route change that gains or loses the navigation bar moves this anchor
-            // while that collapse is still in flight; a settle left aiming at the old
-            // slot parks the row a whole bar away from the space the page now reserves
-            // - over the page's last rows, with an empty band underneath it. Re-aim it
-            // at the current bound; drags and expanded/dismissed settles are left alone.
-            if (!isDragging && settleAnchor == COLLAPSED_ANCHOR && settleSpec != null) {
-                settleTo(settleSpec!!, COLLAPSED_ANCHOR)
-            }
         }
     }
 

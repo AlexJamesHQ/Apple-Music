@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -11,13 +10,10 @@ package dev.citali.lunartune.viewmodels
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.withTimeoutOrNull
-import timber.log.Timber
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -63,9 +59,6 @@ sealed interface NewReleaseUiState {
     data object Error : NewReleaseUiState
 }
 
-private const val NEW_RELEASE_LOG_TAG = "NewRelease"
-private const val NEW_RELEASE_TIMEOUT_MS = 15_000L
-
 @HiltViewModel
 class NewReleaseViewModel
     @Inject
@@ -88,39 +81,14 @@ class NewReleaseViewModel
 
         private fun load() {
             viewModelScope.launch(Dispatchers.IO) {
-                // What was last loaded is shown at once, so opening the page again is instant
-                // while the network fills in anything new behind it.
-                val remembered = lastContent
-                if (remembered != null) {
-                    _uiState.value = NewReleaseUiState.Success(remembered)
-                } else {
-                    _uiState.value = NewReleaseUiState.Loading
-                }
+                _uiState.value = NewReleaseUiState.Loading
                 try {
-                    // The artist ranking comes from the library and can be gathered while the
-                    // request is out; it used to run after it, one wait behind the other.
-                    val artistsByPlayTime = async { database.allArtistsByPlayTime().first() }
-                    val fetchStartedAt = System.currentTimeMillis()
-                    val albums =
-                        withTimeoutOrNull(NEW_RELEASE_TIMEOUT_MS) {
-                            YouTube.newReleaseAlbums().getOrThrow()
-                        } ?: run {
-                            Timber.tag(NEW_RELEASE_LOG_TAG).w(
-                                "new releases: no answer within %d ms, showing the previous list",
-                                NEW_RELEASE_TIMEOUT_MS,
-                            )
-                            emptyList()
-                        }
-                    Timber.tag(NEW_RELEASE_LOG_TAG).i(
-                        "new releases: %d albums in %d ms",
-                        albums.size,
-                        System.currentTimeMillis() - fetchStartedAt,
-                    )
+                    val albums = YouTube.newReleaseAlbums().getOrThrow()
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val artistRanks: MutableMap<String, Int> = mutableMapOf()
                     val favouriteArtistRanks: MutableMap<String, Int> = mutableMapOf()
-                    artistsByPlayTime.await().let { list ->
+                    database.allArtistsByPlayTime().first().let { list ->
                         var favIndex = 0
                         for ((artistsIndex, artist) in list.withIndex()) {
                             artistRanks[artist.id] = artistsIndex
@@ -146,32 +114,17 @@ class NewReleaseViewModel
                             aiContentFilterPolicy,
                         ).distinctBy { it.id }
                     val content = filtered.toNewReleaseContent()
-                    Timber.tag(NEW_RELEASE_LOG_TAG).i(
-                        "new releases: kept %d of %d (albums=%d singles=%d eps=%d)",
-                        filtered.size,
-                        albums.size,
-                        content.albums.size,
-                        content.singles.size,
-                        content.eps.size,
-                    )
-                    if (content.isEmpty) {
-                        // an empty answer is not worth remembering over a good list
-                        if (remembered == null) _uiState.value = NewReleaseUiState.Empty
-                    } else {
-                        lastContent = content
-                        _uiState.value = NewReleaseUiState.Success(content)
-                    }
+                    _uiState.value =
+                        if (content.isEmpty) {
+                            NewReleaseUiState.Empty
+                        } else {
+                            NewReleaseUiState.Success(content)
+                        }
                 } catch (t: Throwable) {
-                    Timber.tag(NEW_RELEASE_LOG_TAG).w(t, "new releases: fetch failed")
                     reportException(t)
-                    if (remembered == null) _uiState.value = NewReleaseUiState.Error
+                    _uiState.value = NewReleaseUiState.Error
                 }
             }
-        }
-
-        private companion object {
-            /** the last list that loaded, kept for the life of the process */
-            private var lastContent: NewReleaseContent? = null
         }
 
         private fun List<AlbumItem>.toNewReleaseContent(): NewReleaseContent =

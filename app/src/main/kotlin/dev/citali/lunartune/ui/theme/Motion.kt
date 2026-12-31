@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.IntOffset
 
 /**
- * Central motion specs for Apple-Music.
+ * Central motion specs for LunarTune.
  *
  * Springs replace the default stiff tweens on interactive motion (presses, slides, chevrons,
  * snap-backs) so movement settles organically instead of stopping dead. Curves intentionally use

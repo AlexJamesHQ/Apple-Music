@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -90,7 +89,7 @@ import kotlinx.coroutines.withContext
 import dev.citali.lunartune.LocalPlayerConnection
 import dev.citali.lunartune.R
 import dev.citali.lunartune.canvas.models.CanvasArtwork
-import dev.citali.lunartune.constants.AppleMusicCanvasKey
+import dev.citali.lunartune.constants.LunarTuneCanvasKey
 import dev.citali.lunartune.constants.BackdropBlurAmountKey
 import dev.citali.lunartune.constants.BackdropEnabledKey
 import dev.citali.lunartune.constants.CropThumbnailToSquareKey
@@ -145,7 +144,7 @@ fun Thumbnail(
     val (enableHapticFeedback) = rememberPreference(EnableHapticFeedbackKey, true)
 
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
-    val archiveTuneCanvasEnabled by rememberPreference(AppleMusicCanvasKey, false)
+    val archiveTuneCanvasEnabled by rememberPreference(LunarTuneCanvasKey, false)
     val lowDataModeActive = rememberLowDataModeActive()
     val settingsPlayerDesignStyle by rememberEnumPreference(
         key = PlayerDesignStyleKey,

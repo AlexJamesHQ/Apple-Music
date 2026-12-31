@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -1428,10 +1427,7 @@ private fun AppleMusicQueuePane(
                                                     if (selected) selectedKeys.remove(itemKey) else selectedKeys.add(itemKey)
                                                 } else {
                                                     val index = window.firstPeriodIndex
-                                                    if (!playerConnection.service.manualSeekToIndexWithCrossfade(index)) {
-                                                        player.seekToDefaultPosition(index)
-                                                        player.playWhenReady = true
-                                                    }
+                                                    playerConnection.playQueueIndex(index)
                                                 }
                                             },
                                             onLongClick = {

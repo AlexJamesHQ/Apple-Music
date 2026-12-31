@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -959,8 +958,8 @@ private const val StorageLocationPreferencesName = "storage_locations"
 private const val StorageRootPathMirrorKey = "storage_root_path"
 private const val InternalStorageOptionId = "internal"
 private const val ExternalStorageOptionIdPrefix = "external:"
-private const val ExternalStorageRootDirectoryName = "Apple-Music"
+private const val ExternalStorageRootDirectoryName = "Apple Music"
 private const val AppRestartDelayMillis = 3_000L
 private const val StorageCopyBufferSizeBytes = 64 * 1024
 private const val CanvasArtworkCacheFileName = "canvas_artwork_cache.json"
-private const val SavedArtworkCacheFileName = "applemusic_saved_artworks.json"
+private const val SavedArtworkCacheFileName = "lunartune_saved_artworks.json"

@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -238,18 +237,20 @@ internal class PlaybackGainAndSyncAudioProcessor : BaseAudioProcessor() {
 
 /**
  * [AudioProcessorChain] combining [PlaybackGainAndSyncAudioProcessor],
- * [SilenceSkippingAudioProcessor], and [SonicAudioProcessor], while folding frames skipped
- * during muted crossfade handoff into [getSkippedOutputFrameCount].
+ * [ReverbAudioProcessor], [SilenceSkippingAudioProcessor], and [SonicAudioProcessor], while folding
+ * frames skipped during muted crossfade handoff into [getSkippedOutputFrameCount].
  */
 @UnstableApi
 internal class PlaybackAudioProcessorChain(
     private val gainAndSyncProcessor: PlaybackGainAndSyncAudioProcessor,
+    reverbProcessor: ReverbAudioProcessor,
+    jamesDspProcessor: JamesDspAudioProcessor,
     silenceSkippingAudioProcessor: SilenceSkippingAudioProcessor,
     sonicAudioProcessor: SonicAudioProcessor,
 ) : AudioProcessorChain {
     private val delegate =
         DefaultAudioSink.DefaultAudioProcessorChain(
-            arrayOf(gainAndSyncProcessor),
+            arrayOf(gainAndSyncProcessor, reverbProcessor, jamesDspProcessor),
             silenceSkippingAudioProcessor,
             sonicAudioProcessor,
         )

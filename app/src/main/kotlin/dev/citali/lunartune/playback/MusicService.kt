@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -166,6 +165,7 @@ import dev.citali.lunartune.constants.PlaybackPitchKey
 import dev.citali.lunartune.constants.PlaybackSpeedKey
 import dev.citali.lunartune.constants.CrossfadeManualSkipKey
 import dev.citali.lunartune.constants.DeviceMutePlaybackRecoveryVolumeKey
+import dev.citali.lunartune.constants.CrossfeedEnabledKey
 import dev.citali.lunartune.constants.DiscordShowWhenPausedKey
 import dev.citali.lunartune.constants.DiscordTokenKey
 import dev.citali.lunartune.constants.EnableDiscordRPCKey
@@ -185,10 +185,8 @@ import dev.citali.lunartune.constants.HISTORY_DURATION_MAX
 import dev.citali.lunartune.constants.HISTORY_DURATION_MIN
 import dev.citali.lunartune.constants.HideExplicitKey
 import dev.citali.lunartune.constants.HideVideoKey
-import dev.citali.lunartune.constants.InfiniteSkipMemoryKey
 import dev.citali.lunartune.constants.HistoryDuration
 import dev.citali.lunartune.constants.LastFMSessionKey
-import dev.citali.lunartune.constants.LegacyLastFMSessionIdKey
 import dev.citali.lunartune.constants.LastFMUseNowPlaying
 import dev.citali.lunartune.constants.LastFMScrobbleBackupKey
 import dev.citali.lunartune.constants.ListenBrainzEnabledKey
@@ -206,11 +204,29 @@ import dev.citali.lunartune.constants.PlayerStreamClient
 import dev.citali.lunartune.constants.PlayerStreamClientKey
 import dev.citali.lunartune.constants.PlayerVolumeKey
 import dev.citali.lunartune.constants.RepeatModeKey
+import dev.citali.lunartune.constants.ReverbDampingKey
+import dev.citali.lunartune.constants.ReverbDryKey
+import dev.citali.lunartune.constants.ReverbEnabledKey
+import dev.citali.lunartune.constants.ReverbLowCutKey
+import dev.citali.lunartune.constants.ReverbMixKey
+import dev.citali.lunartune.constants.ReverbPreDelayKey
+import dev.citali.lunartune.constants.ReverbPresetKey
+import dev.citali.lunartune.constants.ReverbRoomSizeKey
+import dev.citali.lunartune.constants.ReverbWetKey
+import dev.citali.lunartune.constants.ReverbWidthKey
 import dev.citali.lunartune.constants.ScrobbleDelayPercentKey
 import dev.citali.lunartune.constants.ScrobbleDelaySecondsKey
 import dev.citali.lunartune.constants.ScrobbleMinSongDurationKey
 import dev.citali.lunartune.constants.ShowLyricsKey
 import dev.citali.lunartune.constants.SkipSilenceKey
+import dev.citali.lunartune.constants.SmoothFadeEnabledKey
+import dev.citali.lunartune.constants.SoundStageEnabledKey
+import dev.citali.lunartune.constants.SoundStageWidthKey
+import dev.citali.lunartune.constants.VirtualRoomDampingKey
+import dev.citali.lunartune.constants.VirtualRoomEnabledKey
+import dev.citali.lunartune.constants.VirtualRoomMixKey
+import dev.citali.lunartune.constants.VirtualRoomPresetKey
+import dev.citali.lunartune.constants.VirtualRoomSizeKey
 import dev.citali.lunartune.constants.SmartTrimmerKey
 import dev.citali.lunartune.constants.StopMusicOnTaskClearKey
 import dev.citali.lunartune.constants.TogetherClientIdKey
@@ -222,8 +238,13 @@ import dev.citali.lunartune.db.entities.Event
 import dev.citali.lunartune.db.entities.FormatEntity
 import dev.citali.lunartune.modules.ModulePlaybackFormat
 import dev.citali.lunartune.modules.SourceStream
-import dev.citali.lunartune.modules.StreamSourceManager
+import dev.citali.lunartune.modules.MatchedTrack
+import dev.citali.lunartune.modules.StreamFormat
+import dev.citali.lunartune.constants.PreferredStreamSource
+import dev.citali.lunartune.modules.StreamFallbackResolver
 import dev.citali.lunartune.modules.TrackQuery
+import dev.citali.lunartune.soundcloud.SoundCloudClient
+import dev.citali.lunartune.soundcloud.SoundCloudConverter
 import dev.citali.lunartune.db.entities.RelatedSongMap
 import dev.citali.lunartune.db.entities.Song
 import dev.citali.lunartune.db.entities.SongEntity
@@ -260,9 +281,6 @@ import dev.citali.lunartune.playback.queues.EmptyQueue
 import dev.citali.lunartune.playback.queues.ListQueue
 import dev.citali.lunartune.playback.queues.Queue
 import dev.citali.lunartune.playback.queues.YouTubeQueue
-import dev.citali.lunartune.recommend.RecommendationRanker
-import dev.citali.lunartune.recommend.TasteProfile
-import dev.citali.lunartune.recommend.TasteProfileManager
 import dev.citali.lunartune.playback.queues.filterBlockedArtists
 import dev.citali.lunartune.playback.queues.filterExplicit
 import dev.citali.lunartune.playback.queues.filterVideo
@@ -281,7 +299,6 @@ import dev.citali.lunartune.ui.screens.settings.ListenBrainzManager
 import dev.citali.lunartune.utils.AuthScopedCacheValue
 import dev.citali.lunartune.utils.CoilBitmapLoader
 import dev.citali.lunartune.utils.NetworkConnectivityObserver
-import dev.citali.lunartune.utils.PerfProbe
 import dev.citali.lunartune.utils.StreamClientUtils
 import dev.citali.lunartune.utils.SyncUtils
 import dev.citali.lunartune.utils.YTPlayerUtils
@@ -294,10 +311,9 @@ import dev.citali.lunartune.utils.getAsync
 import dev.citali.lunartune.utils.ipVersionDns
 import dev.citali.lunartune.utils.isLocalMediaId
 import dev.citali.lunartune.utils.isLowDataModeActive
-import dev.citali.lunartune.soundcloud.SoundCloudClient
-import dev.citali.lunartune.soundcloud.SoundCloudConverter
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.utils.retryWithoutPlaybackLoginContext
+import dev.citali.lunartune.utils.reverbFloat
 import dev.citali.lunartune.widget.LoadWidgetInsightsUseCase
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -339,10 +355,6 @@ class MusicService :
     PlaybackStatsListener.Callback {
     @Inject
     lateinit var database: MusicDatabase
-
-    /** What this device has learned about the listener; see [dev.citali.lunartune.recommend]. */
-    @Inject
-    lateinit var tasteProfileManager: TasteProfileManager
 
     @Inject
     lateinit var lyricsHelper: LyricsHelper
@@ -428,12 +440,16 @@ class MusicService :
     private var nextStreamPreloadTargetIds: List<String> = emptyList()
     private var nextStreamPreloadJob: Job? = null
     private val playbackUrlCache = ConcurrentHashMap<String, AuthScopedCacheValue>()
+
+    // SoundCloud CDN urls, keyed by the sc_ media id; separate from the YouTube cache
+    // because their validity has nothing to do with the YouTube auth fingerprint
+    private val soundCloudUrlCache = ConcurrentHashMap<String, AuthScopedCacheValue>()
+
+    // The title/artist a native sc_ track hydrated into, kept briefly so one playback attempt
+    // can hand it to every fallback source instead of re-fetching the same track from
+    // SoundCloud once per source (three sources, two endpoints each).
+    private val soundCloudQueryMemo = ConcurrentHashMap<String, Pair<Long, TrackQuery>>()
     private var nextMediaItemPrefetchJob: Job? = null
-    private var queuePersistJob: Job? = null
-    /** When the last fade handed over; the transition event can arrive seconds later. */
-    @Volatile private var lastCrossfadePromoteAtMs = 0L
-    private val transitionWorkLastRunAtMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private var lastQueuePersistFingerprint: Int? = null
     private val prefetchingMediaIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     // Buffering-stall watchdog state.
     @Volatile private var bufferingSinceMs = 0L
@@ -594,32 +610,6 @@ class MusicService :
     private val historyRecordingJobs = ConcurrentHashMap<Long, kotlinx.coroutines.Deferred<ImmediateHistoryResult>>()
 
     val currentMediaMetadata = MutableStateFlow<dev.citali.lunartune.models.MediaMetadata?>(null)
-
-    /**
-     * Publishes the song every screen draws from.
-     *
-     * It may only go empty when the queue really is empty. A player reports "no metadata" for a
-     * moment while it is being rebuilt or handed over - the cast wrapper does exactly that - and
-     * taking that answer at face value blanks the whole interface while the music plays on.
-     */
-    private fun publishCurrentMediaMetadata(preferred: dev.citali.lunartune.models.MediaMetadata? = null) {
-        val next =
-            preferred
-                ?: player.currentMediaItem?.metadata
-                ?: player.currentMetadata
-        if (next != null) {
-            currentMediaMetadata.value = next
-            return
-        }
-        if (player.mediaItemCount == 0 && player.currentMediaItem == null && !isCrossfading) {
-            currentMediaMetadata.value = null
-            return
-        }
-        Timber.tag(TAG).w(
-            "MusicService: kept the published song; the player reported none while %d items remain",
-            player.mediaItemCount,
-        )
-    }
     val queueRestoreCompleted = MutableStateFlow(false)
     val infiniteQueueLoading = MutableStateFlow(false)
     val currentQueueFilter = MutableStateFlow(QueueFilter.ALL)
@@ -645,14 +635,49 @@ class MusicService :
     private val normalizeFactor = MutableStateFlow(1f)
     private val audioNormalizationFactorCache = ConcurrentHashMap<String, Float>()
     private var audioNormalizationEnabled = true
-    // Swapped over when a crossfade promotes the incoming player to be the primary one: the
-    // processor belongs to a renderer, so the reference has to follow the player.
-    private var primaryGainAndSyncProcessor = PlaybackGainAndSyncAudioProcessor()
+    private val primaryGainAndSyncProcessor = PlaybackGainAndSyncAudioProcessor()
+
+    /**
+     * The room the music plays in.
+     *
+     * The crossfade player has one of its own, because a room that is only on one
+     * of the two would put them out of step with each other.
+     */
+    private val primaryReverbProcessor = ReverbAudioProcessor()
+    private var secondaryReverbProcessor: ReverbAudioProcessor? = null
+
+    /** The room as it is set right now, so a new player starts in the same room. */
+    private var currentReverbSettings = ReverbSettings()
+
+    /**
+     * The three JamesDSP effects — sound stage, crossfeed, and the virtual
+     * room. Like the room, the crossfade player carries its own, so both
+     * players wear the same effects while they overlap.
+     */
+    private val primaryJamesDspProcessor = JamesDspAudioProcessor()
+    private var secondaryJamesDspProcessor: JamesDspAudioProcessor? = null
+
+    /** The effects as they are set right now, so a new player starts with them on. */
+    private var currentJamesDspSettings = JamesDspAudioProcessor.Settings()
+
     private var secondaryGainAndSyncProcessor: PlaybackGainAndSyncAudioProcessor? = null
     private var appliedPrimaryLinearGain = 1f
     var playerVolume = MutableStateFlow(1f)
     private val audioFocusVolumeFactor = MutableStateFlow(1f)
     private var effectiveVolumeRampJob: Job? = null
+
+    /**
+     * Eases the gain so the audio does not switch on or off abruptly.
+     *
+     * The fade-in is armed before a play request and only starts once the player is
+     * actually producing audio; the fade-out runs before the player is paused.
+     */
+    private val transportFadeController =
+        TransportFadeController(
+            scopeProvider = { scope },
+            applyFactor = { _ -> applyEffectiveVolumeImmediately() },
+        )
+
     private var crossfadeEnabled = false
     private var crossfadeDurationMs = 0L
     private var crossfadeGapless = false
@@ -662,9 +687,6 @@ class MusicService :
     private var crossfadeJob: Job? = null
     private var secondaryCrossfadePlayer: ExoPlayer? = null
     private var secondaryCrossfadeTarget: CrossfadeTarget? = null
-    private var secondaryCrossfadeShuffleMode = false
-    /** Bumped every time a crossfade leaves the service on a different player. */
-    val playerSwapTick = MutableStateFlow(0)
     private val _isCrossfading = MutableStateFlow(false)
     private val _crossfadeHandoffInProgress = MutableStateFlow(false)
     private val _crossfadePlaybackRequested = MutableStateFlow(false)
@@ -678,7 +700,6 @@ class MusicService :
         get() = _isCrossfading.value
         set(value) {
             _isCrossfading.value = value
-            CrossfadeClock.setActive(value)
         }
 
     private var crossfadeHandoffInProgress: Boolean
@@ -736,11 +757,192 @@ class MusicService :
             player.prepare()
         } else if (player.playbackState == Player.STATE_ENDED) {
             player.seekToDefaultPosition()
+            requestPlaybackStart()
+            return
+        }
+        if (player.playWhenReady) {
+            requestPlaybackStop()
+        } else {
+            requestPlaybackStart()
+        }
+    }
+
+    /**
+     * Applies a play request that came with a queue.
+     *
+     * [fadeIn] says whether the sound was absent when the queue was asked for, which is
+     * what decides between easing the song in and leaving the playback alone.
+     */
+    private fun applyPlaybackRequest(
+        playWhenReady: Boolean,
+        fadeIn: Boolean,
+    ) {
+        if (playWhenReady) {
+            requestPlaybackStart(fadeIn = fadeIn)
+        } else {
+            player.playWhenReady = false
+        }
+    }
+
+    /**
+     * Starts playback, easing the gain up from silence once the audio actually flows.
+     *
+     * The gain is muted before the request goes out, so the song is already at the
+     * bottom of its fade-in by the time the first sample is decoded. A stream that
+     * takes a while to buffer therefore still fades in when it starts rather than
+     * landing at full volume.
+     */
+    internal fun requestPlaybackStart(fadeIn: Boolean = true) {
+        if (!::player.isInitialized) return
+        if (isPlaybackCasted()) {
             player.playWhenReady = true
             return
         }
-        player.playWhenReady = !player.playWhenReady
+        if (transportFadeController.isFadingOut) {
+            // The stop was called off before the sound had faded away, so the gain
+            // comes back up and the track keeps playing.
+            transportFadeController.fadeIn()
+            player.playWhenReady = true
+            return
+        }
+        val alreadyPlaying = player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_READY)
+        if (!fadeIn || alreadyPlaying) {
+            // The sound is already there. Muting it now would cut the song off in the
+            // middle, so the request is passed straight through.
+            player.playWhenReady = true
+            return
+        }
+        transportFadeController.armFadeIn()
+        if (player.playbackState == Player.STATE_IDLE) {
+            // An idle player does not start on its own, so it is prepared first.
+            player.prepare()
+        }
+        player.playWhenReady = true
     }
+
+    /**
+     * Starts the playback again after something went wrong.
+     *
+     * The stream is fetched again from the start, so the sound eases back in instead of
+     * landing at full volume.
+     */
+    fun retryPlayback() {
+        if (!::player.isInitialized) return
+        player.prepare()
+        requestPlaybackStart()
+    }
+
+    /**
+     * Stops playback, easing the gain down to silence before the player is paused.
+     *
+     * Pausing with the player itself would cut the audio at the first sample, so the
+     * gain goes down first and the pause follows once the sound has faded away.
+     */
+    internal fun requestPlaybackStop(afterPause: (() -> Unit)? = null) {
+        if (!::player.isInitialized) return
+        val hasAudiblePlayback = player.isPlaying
+        if (!hasAudiblePlayback || isPlaybackCasted()) {
+            transportFadeController.restoreGain()
+            player.playWhenReady = false
+            player.pause()
+            afterPause?.invoke()
+            return
+        }
+        if (songChangeInFlight) {
+            // A pause that lands while a song is changing takes over the fade the
+            // change was waiting on: the stop this pause carries replaces the one
+            // the pipeline queued. The queued changes go with it, and the flag has
+            // to go too - otherwise every skip after this one would queue behind a
+            // continuation that is never going to run.
+            pendingSongChanges.clear()
+            songChangeInFlight = false
+        }
+        transportFadeController.fadeOut {
+            if (!::player.isInitialized) return@fadeOut
+            player.playWhenReady = false
+            player.pause()
+            afterPause?.invoke()
+        }
+    }
+
+    /**
+     * The song changes that are waiting for the sound to ease out of the old one.
+     *
+     * A tap on "next" while the music is playing asks for two things at once: the old
+     * song has to go and the new one has to come. The changes are lined up here so
+     * that a second tap does not cut across the first one.
+     */
+    private val pendingSongChanges = ArrayDeque<() -> Unit>()
+
+    /** Whether a song change is on its way right now. */
+    private var songChangeInFlight = false
+
+    /**
+     * Moves on to another song, easing the sound out of the old one and into the new one.
+     *
+     * A skip that happens while the music is playing would otherwise cut one song off in
+     * the middle and start the next one at full volume. The gain goes down first, the
+     * song changes while the sound is away, and the gain comes back up once the new
+     * song is under way.
+     */
+    internal fun requestSongChange(change: () -> Unit) {
+        if (!::player.isInitialized) {
+            change()
+            return
+        }
+        if (isPlaybackCasted() ||
+            !transportFadeController.enabled ||
+            isCrossfading ||
+            crossfadeHandoffInProgress
+        ) {
+            // A speaker across the room has a volume of its own, a crossfade mixes
+            // the two songs with its own gains, and a fade that is switched off is
+            // not wanted either.
+            change()
+            return
+        }
+        if (transportFadeController.isFadingOut) {
+            // A skip while the sound is on its way out is the user changing their
+            // mind. The stop the fade was holding - a pause, or the tail of the
+            // previous song change - is cancelled, so it cannot land under the song
+            // that was just asked for and pause it a beat later.
+            pendingSongChanges.clear()
+            songChangeInFlight = false
+            transportFadeController.fadeIn()
+            change()
+            return
+        }
+        pendingSongChanges.addLast(change)
+        if (songChangeInFlight) return
+        songChangeInFlight = true
+        runNextSongChange()
+    }
+
+    private fun runNextSongChange() {
+        val change = pendingSongChanges.removeFirstOrNull()
+        if (change == null) {
+            songChangeInFlight = false
+            return
+        }
+        if (!player.isPlaying) {
+            // Nothing is sounding, so the song that is about to start only has to
+            // ease in.
+            transportFadeController.armFadeIn()
+            change()
+            pendingSongChanges.clear()
+            songChangeInFlight = false
+            return
+        }
+        transportFadeController.fadeOut(SONG_CHANGE_FADE_OUT_MS) {
+            if (!::player.isInitialized) return@fadeOut
+            // The gain is muted before the song changes, so the new song starts at
+            // the bottom of its fade-in.
+            transportFadeController.armFadeIn()
+            change()
+            runNextSongChange()
+        }
+    }
+
     private var lyricsPreloadManager: LyricsPreloadManager? = null
 
     private val secondaryCrossfadeListener =
@@ -824,7 +1026,7 @@ class MusicService :
         if (lastPrompt?.first == mediaId && now - lastPrompt.second < 10000L) return
         lastLoginRecoveryPrompt = mediaId to now
 
-        val deepLink = Uri.parse("applemusic://login?url=${Uri.encode(targetUrl)}")
+        val deepLink = Uri.parse("lunartune://login?url=${Uri.encode(targetUrl)}")
         val intent =
             Intent(Intent.ACTION_VIEW, deepLink, this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -908,6 +1110,15 @@ class MusicService :
     private lateinit var castPlaybackRepository: CastPlaybackRepository
     private lateinit var mediaSession: MediaLibrarySession
 
+    /**
+     * The player the media session drives.
+     *
+     * Transport commands from outside the app - the notification, the lock screen, a
+     * headset button - arrive here and are handed to the service, which eases the gain
+     * instead of letting the player cut the sound on the spot.
+     */
+    private lateinit var transportFadePlayer: TransportFadePlayer
+
     private var isAudioEffectSessionOpened = false
     private var openedAudioSessionId: Int? = null
     val eqCapabilities = MutableStateFlow<EqCapabilities?>(null)
@@ -954,19 +1165,6 @@ class MusicService :
     private lateinit var widgetUpdater: MusicServiceWidgetUpdater
 
     val autoAddedMediaIds: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
-
-    /**
-     * Artists the listener walked away from, and until when.
-     *
-     * Apple's autoplay learns inside a session; YouTube cannot - this app is not allowed to write
-     * history or send dislikes. So the lesson is kept here instead: a song the endless queue added
-     * that the listener skipped almost immediately takes its artist out of the rotation for a while.
-     */
-    private val sessionCooledArtists = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private var lastQueuedMediaItem: MediaItem? = null
-    private var lastQueuedMediaItemAt: Long = 0L
-    private var lastInfiniteBootstrapAtMs: Long = 0L
-    private var skipMemoryLoaded = false
 
     private var consecutivePlaybackErr = 0
 
@@ -1340,7 +1538,13 @@ class MusicService :
             ExoPlayer
                 .Builder(this)
                 .setMediaSourceFactory(createMediaSourceFactory())
-                .setRenderersFactory(createRenderersFactory(primaryGainAndSyncProcessor))
+                .setRenderersFactory(
+                    createRenderersFactory(
+                        primaryGainAndSyncProcessor,
+                        primaryReverbProcessor,
+                        primaryJamesDspProcessor,
+                    )
+                )
                 .setLoadControl(createPrimaryLoadControl())
                 .setTrackSelector(DefaultTrackSelector(this, SafeTrackSelectionFactory()))
                 .setHandleAudioBecomingNoisy(true)
@@ -1366,7 +1570,7 @@ class MusicService :
                     mediaItemResolver = CastMediaItemResolver(::resolveMediaItemForCast),
                 ).apply {
                     addListener(this@MusicService)
-                    sleepTimer = SleepTimer({ scope }, this, this@MusicService)
+                    sleepTimer = SleepTimer(scope, this, this@MusicService)
                     addListener(sleepTimer)
                 }
         restoreSavedPlaybackParameters()
@@ -1408,7 +1612,7 @@ class MusicService :
         }
         wakeLock =
             (getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Apple-Music:Playback")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Apple Music:Playback")
                 .also { it.setReferenceCounted(false) }
         setupAudioFocusRequest()
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, android.os.Handler(mainLooper))
@@ -1429,7 +1633,7 @@ class MusicService :
                     val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
                     val aodLaunchWl = pm?.newWakeLock(
                         PowerManager.PARTIAL_WAKE_LOCK,
-                        "Apple-Music:AodAutoStart",
+                        "Apple Music:AodAutoStart",
                     )
                     aodLaunchWl?.acquire(3000L)
 
@@ -1459,9 +1663,15 @@ class MusicService :
             toggleStartRadio = ::toggleStartRadio
             toggleLibrary = ::toggleLibrary
         }
+        transportFadePlayer =
+            TransportFadePlayer(
+                delegate = player,
+                onPlayRequested = { requestPlaybackStart() },
+                onPauseRequested = { requestPlaybackStop() },
+            )
         mediaSession =
             MediaLibrarySession
-                .Builder(this, player, mediaLibrarySessionCallback)
+                .Builder(this, transportFadePlayer, mediaLibrarySessionCallback)
                 .setSessionActivity(
                     PendingIntent.getActivity(
                         this,
@@ -1472,7 +1682,7 @@ class MusicService :
                 ).setBitmapLoader(CoilBitmapLoader(this, scope))
                 .build()
         setMediaNotificationProvider(
-            AppleMusicMediaNotificationProvider(
+            LunarTuneMediaNotificationProvider(
                 context = this,
                 smallIconResId = R.drawable.small_icon,
             ),
@@ -1516,7 +1726,7 @@ class MusicService :
                         if (!preparePlaybackFromSnapshot(capturePlaybackRecoverySnapshot())) {
                             player.prepare()
                         }
-                        player.play()
+                        requestPlaybackStart()
                     }
                 }
             }
@@ -1581,11 +1791,7 @@ class MusicService :
             }
 
         dataStore.data
-            // Three ahead, not one: a skip is the moment a listener notices a stall, and by then
-            // the next song has to be ready. The log measured roughly 0.9s per cold stream - about
-            // 0.4s of it BotGuard token minting - so warming three instead of one keeps fast
-            // skipping inside the wall the app already had.
-            .map { (it[PreloadQueueSongsCountKey] ?: DEFAULT_PRELOAD_QUEUE_COUNT).coerceIn(1, 10) }
+            .map { (it[PreloadQueueSongsCountKey] ?: 1).coerceIn(1, 10) }
             .distinctUntilChanged()
             .collectLatest(scope) { count ->
                 preloadQueueSongsCount = count
@@ -1687,6 +1893,66 @@ class MusicService :
             }
 
         dataStore.data
+            .map { it[SmoothFadeEnabledKey] ?: true }
+            .distinctUntilChanged()
+            .collectLatest(scope) { enabled ->
+                transportFadeController.enabled = enabled
+                if (!enabled) {
+                    // The gain goes back to where it belongs, so turning the fades off
+                    // in the middle of one does not leave the player quiet.
+                    transportFadeController.restoreGain()
+                }
+            }
+
+        dataStore.data
+            .map { preferences ->
+                ReverbSettings(
+                    enabled = preferences[ReverbEnabledKey] ?: false,
+                    mix = preferences.reverbFloat(ReverbMixKey) ?: ReverbSettings.DEFAULT_MIX,
+                    roomSize = preferences.reverbFloat(ReverbRoomSizeKey) ?: ReverbSettings.DEFAULT_ROOM_SIZE,
+                    damping = preferences.reverbFloat(ReverbDampingKey) ?: ReverbSettings.DEFAULT_DAMPING,
+                    wet = preferences.reverbFloat(ReverbWetKey) ?: ReverbSettings.DEFAULT_WET,
+                    dry = preferences.reverbFloat(ReverbDryKey) ?: ReverbSettings.DEFAULT_DRY,
+                    width = preferences.reverbFloat(ReverbWidthKey) ?: ReverbSettings.DEFAULT_WIDTH,
+                    preDelayMs = preferences.reverbFloat(ReverbPreDelayKey) ?: ReverbSettings.DEFAULT_PRE_DELAY_MS,
+                    lowCutHz = preferences.reverbFloat(ReverbLowCutKey) ?: ReverbSettings.DEFAULT_LOW_CUT_HZ,
+                    presetId = preferences[ReverbPresetKey] ?: ReverbPresets.DEFAULT_ID,
+                )
+            }.distinctUntilChanged()
+            .collect(scope) { reverbSettings ->
+                // Both players get the same room, so the crossfade still lines up.
+                currentReverbSettings = reverbSettings
+                primaryReverbProcessor.updateSettings(reverbSettings)
+                secondaryReverbProcessor?.updateSettings(reverbSettings)
+            }
+
+        dataStore.data
+            .map { preferences ->
+                JamesDspAudioProcessor.Settings(
+                    soundStageEnabled = preferences[SoundStageEnabledKey] ?: false,
+                    soundStageWidth = preferences[SoundStageWidthKey] ?: 0.5f,
+                    crossfeedEnabled = preferences[CrossfeedEnabledKey] ?: false,
+                    virtualRoomEnabled = preferences[VirtualRoomEnabledKey] ?: false,
+                    virtualRoomPresetId =
+                        preferences[VirtualRoomPresetKey] ?: JamesDspAudioProcessor.VirtualRoomPreset.DEFAULT_ID,
+                    virtualRoomSize = preferences[VirtualRoomSizeKey] ?: 0.6f,
+                    virtualRoomDamping = preferences[VirtualRoomDampingKey] ?: 0.4f,
+                    virtualRoomMix = preferences[VirtualRoomMixKey] ?: 0.5f,
+                )
+            }.distinctUntilChanged()
+            .collectLatest(scope) { jamesDspSettings ->
+                // A slider being dragged writes a dozen values a second, and
+                // every one of them would build an engine. Waiting a beat for
+                // the drag to settle keeps the swap rate humane.
+                delay(150)
+                // The same logic as the room: both players wear the same
+                // effects, so the crossfade keeps them in step.
+                currentJamesDspSettings = jamesDspSettings
+                primaryJamesDspProcessor.updateSettings(jamesDspSettings)
+                secondaryJamesDspProcessor?.updateSettings(jamesDspSettings)
+            }
+
+        dataStore.data
             .map { it[WakelockKey] ?: false }
             .distinctUntilChanged()
             .collectLatest(scope) { enabled ->
@@ -1772,11 +2038,8 @@ class MusicService :
             .map { preferences ->
                 val serviceConfig = LastFmServiceConfig.fromPreferences(preferences)
                 val enabled = preferences[EnableLastFMScrobblingKey] ?: false
-                // A keyless login keeps its session id in its own key, so either one counts.
-                val hasLegacySession = !preferences[LegacyLastFMSessionIdKey].isNullOrBlank()
-                val hasApiSession = !preferences[LastFMSessionKey].isNullOrBlank() && serviceConfig.initialized
-                val hasSession = hasApiSession || hasLegacySession
-                val serviceConfigured = serviceConfig.initialized || hasLegacySession
+                val hasSession = !preferences[LastFMSessionKey].isNullOrBlank()
+                val serviceConfigured = serviceConfig.initialized
                 val historyPaused = preferences[PauseListenHistoryKey] ?: false
                 enabled && hasSession && serviceConfigured && !historyPaused
             }.debounce(300)
@@ -2495,7 +2758,7 @@ class MusicService :
             )
             player.prepare()
             player.playWhenReady = false
-            publishCurrentMediaMetadata()
+            currentMediaMetadata.value = player.currentMetadata
             updateNotification()
 
             if (items.size > initialChunk.size) {
@@ -2786,28 +3049,16 @@ class MusicService :
         playerVolume: Float,
         normalizeFactor: Float,
         audioFocusVolumeFactor: Float,
+        fadeFactor: Float = transportFadeController.factor,
     ): Float {
         val safePlayerVolume = playerVolume.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
         val safeNormalizeFactor =
             normalizeFactor.takeIf { it.isFinite() }?.coerceIn(MIN_AUDIO_NORMALIZATION_FACTOR, MAX_AUDIO_NORMALIZATION_FACTOR) ?: 1f
         val safeAudioFocusVolumeFactor =
             audioFocusVolumeFactor.takeIf { it.isFinite() }?.coerceIn(MIN_AUDIO_FOCUS_VOLUME_FACTOR, 1f) ?: 1f
-        return (safePlayerVolume * safeNormalizeFactor * safeAudioFocusVolumeFactor).coerceIn(0f, maxSafeGainFactor)
-    }
-
-    @Volatile private var sleepTimerVolumeFactor = 1f
-
-    /**
-     * Multiplier the sleep timer uses to fade the music out. It is folded into the
-     * current gain instead of the volume pipeline, so the user's volume, audio
-     * normalization and audio-focus ducking all stay exactly as they are.
-     */
-    fun setSleepTimerVolumeFactor(factor: Float) {
-        val safe = factor.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
-        if (sleepTimerVolumeFactor == safe) return
-        sleepTimerVolumeFactor = safe
-        if (!::player.isInitialized) return
-        setActivePlayerLinearGain(currentEffectivePlayerVolume() * safe)
+        val safeFadeFactor = fadeFactor.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
+        return (safePlayerVolume * safeNormalizeFactor * safeAudioFocusVolumeFactor * safeFadeFactor)
+            .coerceIn(0f, maxSafeGainFactor)
     }
 
     private fun currentEffectivePlayerVolume(): Float =
@@ -3068,6 +3319,9 @@ class MusicService :
     ) {
         if (snapshot != null && player.currentMediaItem?.mediaId != snapshot.mediaId) return
 
+        // The recovery restarts the stream from scratch, so the gain is handed back
+        // before the player is put back together.
+        transportFadeController.restoreGain()
         player.playWhenReady = false
         player.stop()
 
@@ -3080,7 +3334,11 @@ class MusicService :
             }
         }
 
-        player.playWhenReady = resumeWhenReady && snapshot?.playWhenReady == true
+        if (resumeWhenReady && snapshot?.playWhenReady == true) {
+            requestPlaybackStart()
+        } else {
+            player.playWhenReady = false
+        }
     }
 
     /**
@@ -3177,10 +3435,7 @@ class MusicService :
         crossfadeTriggerJob = null
         cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
         releaseSecondaryCrossfadePlayer()
-        player.pause()
-        player.playWhenReady = false
-        localPlayer.pause()
-        localPlayer.playWhenReady = false
+        requestPlaybackStop { localPlayer.playWhenReady = false }
     }
 
     private fun scheduleCrossfade() {
@@ -3300,7 +3555,15 @@ class MusicService :
      * Whether playback is currently routed to a Cast device. Crossfade renders the incoming
      * track on a local secondary player, so it must stay out of the way while casting.
      */
-    private fun isCastingForCrossfade(): Boolean {
+    private fun isCastingForCrossfade(): Boolean = isPlaybackCasted()
+
+    /**
+     * Whether the sound is leaving the phone for a Cast device.
+     *
+     * The gain of the local player has no say in what a speaker across the room plays,
+     * so the local fades are skipped while casting.
+     */
+    private fun isPlaybackCasted(): Boolean {
         if (!::castPlaybackRepository.isInitialized) return false
         val screenState = castPlaybackRepository.screenState.value
         return screenState is CastScreenState.Success && screenState.uiState.isConnected
@@ -3373,18 +3636,11 @@ class MusicService :
 
         releaseSecondaryCrossfadePlayer()
 
-        // The incoming player is handed the whole queue, not just the next song: after the fade
-        // it does not give its song back to the old pipeline, it *becomes* the player, so it has
-        // to own the queue, the repeat mode and everything else the service reads from a player.
-        val queueItems =
-            runCatching {
-                val count = player.mediaItemCount
-                if (count <= 0) emptyList() else (0 until count).map { index -> player.getMediaItemAt(index) }
-            }.getOrDefault(emptyList())
-        if (target.index !in queueItems.indices) return null
-        if (queueItems[target.index].mediaId != target.mediaId) return null
-        val savedRepeatMode = player.repeatMode
-        val savedShuffleMode = player.shuffleModeEnabled
+        val targetItem =
+            runCatching { player.getMediaItemAt(target.index) }
+                .getOrNull()
+                ?.takeIf { it.mediaId == target.mediaId }
+                ?: return null
 
         scope.launch { ensureAudioNormalizationFactorCached(target.mediaId) }
         prefetchMediaItemStream(target.mediaId)
@@ -3393,10 +3649,7 @@ class MusicService :
             createSecondaryCrossfadePlayer().also { secondaryPlayer ->
                 secondaryCrossfadePlayer = secondaryPlayer
                 secondaryCrossfadeTarget = target
-                secondaryCrossfadeShuffleMode = savedShuffleMode
-                secondaryPlayer.setMediaItems(queueItems, target.index, 0L)
-                secondaryPlayer.repeatMode = savedRepeatMode
-                secondaryPlayer.shuffleModeEnabled = false
+                secondaryPlayer.setMediaItem(targetItem)
                 secondaryPlayer.playbackParameters = player.playbackParameters
                 setPlayerLinearGain(secondaryPlayer, secondaryGainAndSyncProcessor, 0f)
                 secondaryPlayer.prepare()
@@ -3410,10 +3663,18 @@ class MusicService :
     private fun createSecondaryCrossfadePlayer(): ExoPlayer {
         val gainAndSyncProcessor = PlaybackGainAndSyncAudioProcessor()
         secondaryGainAndSyncProcessor = gainAndSyncProcessor
+        val reverbProcessor = ReverbAudioProcessor()
+        reverbProcessor.updateSettings(currentReverbSettings)
+        secondaryReverbProcessor = reverbProcessor
+        val jamesDspProcessor = JamesDspAudioProcessor()
+        jamesDspProcessor.updateSettings(currentJamesDspSettings)
+        secondaryJamesDspProcessor = jamesDspProcessor
         return ExoPlayer
             .Builder(this)
             .setMediaSourceFactory(createMediaSourceFactory())
-            .setRenderersFactory(createRenderersFactory(gainAndSyncProcessor))
+            .setRenderersFactory(
+                createRenderersFactory(gainAndSyncProcessor, reverbProcessor, jamesDspProcessor),
+            )
             .setLoadControl(createCrossfadeLoadControl())
             .setTrackSelector(DefaultTrackSelector(this, SafeTrackSelectionFactory()))
             .setHandleAudioBecomingNoisy(false)
@@ -3434,6 +3695,15 @@ class MusicService :
         durationMs: Long,
     ) {
         if (isCrossfading || !crossfadeEnabled) return
+
+        if (transportFadeController.isFadingOut) {
+            // The player is on its way to a stop, so there is nothing to cross over to.
+            return
+        }
+
+        // The crossfade mixes the two songs with its own gains, so the transport fade
+        // has to be out of the way before they are worked out.
+        transportFadeController.restoreGain()
 
         val incomingPlayer = prepareSecondaryCrossfadePlayer(target) ?: return
         val outgoingMediaId = player.currentMediaItem?.mediaId ?: return
@@ -3497,22 +3767,10 @@ class MusicService :
                     if (crossfadePlaybackRequested) {
                         incomingPlayer.play()
                     }
-                    // The fade starts on the song and ends with the outgoing tail. A preroll was
-                    // tried here to warm the incoming audio output, but it played the first
-                    // hundred-odd milliseconds of every song at zero gain, so the track lost its
-                    // attack and the listener heard a stumble instead of a start.
-                    val fadeWindowMs = remainingDurationMs
-                    Timber.tag(TAG).d(
-                        "Crossfade: fade %dms out of %dms remaining, incoming position %dms",
-                        fadeWindowMs,
-                        remainingDurationMs,
-                        incomingPlayer.currentPosition,
-                    )
 
                     var elapsedMs = 0L
                     var lastTickMs = android.os.SystemClock.elapsedRealtime()
-                    var ticksSinceVolumeRefresh = 0
-                    while (isActive && elapsedMs < fadeWindowMs) {
+                    while (isActive && elapsedMs < remainingDurationMs) {
                         if (player.currentMediaItem?.mediaId != outgoingMediaId) {
                             cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
                             scheduleCrossfade()
@@ -3525,19 +3783,12 @@ class MusicService :
 
                         val nowMs = android.os.SystemClock.elapsedRealtime()
                         if (crossfadePlaybackRequested) {
-                            // playWhenReady is already true for the whole fade; writing it on
-                            // every frame was a redundant ExoPlayer call on the player thread.
-                            elapsedMs = (elapsedMs + (nowMs - lastTickMs)).coerceAtMost(fadeWindowMs)
+                            incomingPlayer.playWhenReady = true
+                            elapsedMs = (elapsedMs + (nowMs - lastTickMs)).coerceAtMost(remainingDurationMs)
                             crossfadeProgress =
-                                (elapsedMs.toFloat() / fadeWindowMs.toFloat()).coerceIn(0f, 1f)
-                            // The base volumes only change when the user moves the volume slider or
-                            // focus gain changes, so they are re-read a few times a second instead
-                            // of every frame; the mix gains themselves are still per-frame.
-                            if (ticksSinceVolumeRefresh == 0) {
-                                crossfadeBaseVolume = currentEffectivePlayerVolumeForMediaId(outgoingMediaId)
-                                crossfadeIncomingBaseVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
-                            }
-                            ticksSinceVolumeRefresh = (ticksSinceVolumeRefresh + 1) % CROSSFADE_VOLUME_REFRESH_TICKS
+                                (elapsedMs.toFloat() / remainingDurationMs.toFloat()).coerceIn(0f, 1f)
+                            crossfadeBaseVolume = currentEffectivePlayerVolumeForMediaId(outgoingMediaId)
+                            crossfadeIncomingBaseVolume = currentEffectivePlayerVolumeForMediaId(target.mediaId)
                             applyCrossfadeVolumes(
                                 crossfadeProgress,
                                 crossfadeBaseVolume,
@@ -3601,39 +3852,7 @@ class MusicService :
         }
 
         val incomingPosition = incomingPlayer.currentPosition.coerceAtLeast(0L)
-        Timber.tag(TAG).d(
-            "Crossfade: handing over at %dms; primary buffered to %dms of %dms",
-            incomingPosition,
-            localPlayer.bufferedPosition,
-            localPlayer.duration,
-        )
         val shouldContinuePlayback = crossfadePlaybackRequested
-
-        // Preferred ending: the player that is already playing the next song simply stays the
-        // player. No seek, no load, no gap - and the song that is being heard is never muted.
-        if (shouldContinuePlayback && promoteSecondaryToPrimary(incomingPlayer)) {
-            isCrossfading = false
-            crossfadeHandoffInProgress = false
-            crossfadeHandoffProgress = 1f
-            crossfadeProgress = 0f
-            crossfadeIncomingBaseVolume = 1f
-            crossfadePlaybackRequested = false
-            player.currentMediaItem?.mediaId?.let { mediaId -> beginHistorySession(mediaId, forceNew = true) }
-            player.currentMediaItem?.metadata?.let { metadata -> currentMediaMetadata.value = metadata }
-            normalizeFactor.value =
-                resolveAudioNormalizationFactor(
-                    mediaId = target.mediaId,
-                    format = null,
-                    normalizeAudio = audioNormalizationEnabled,
-                )
-            scrobbleManager?.onSongStop()
-            scrobbleManager?.onSongStart(player.currentMetadata, duration = player.duration)
-            applyEffectiveVolumeImmediately()
-            updateNotification()
-            updateAudiblePlaybackRecovery()
-            scheduleCrossfade()
-            return
-        }
 
         var handoffCompleted = false
         val previousSeekParameters = localPlayer.seekParameters
@@ -3679,15 +3898,7 @@ class MusicService :
                     return
                 }
 
-                val handoffRamped = performCrossfadeHandoff(targetIndex, incomingPlayer)
-                Timber.tag(TAG).d(
-                    "Crossfade: handoff %s at %d%% of the ramp; primary state=%d playing=%s",
-                    if (handoffRamped) "ramped" else "not ramped",
-                    (crossfadeHandoffProgress * 100f).toLong(),
-                    player.playbackState,
-                    player.isPlaying,
-                )
-                if (!handoffRamped) {
+                if (!performCrossfadeHandoff(targetIndex, incomingPlayer)) {
                     if (crossfadePlaybackRequested && player.currentMediaItemIndex == targetIndex) {
                         completeFallbackHandoffFromSecondary(
                             targetIndex = targetIndex,
@@ -3732,35 +3943,10 @@ class MusicService :
         crossfadeProgress = 0f
         crossfadeIncomingBaseVolume = 1f
         crossfadePlaybackRequested = false
-        releaseSecondaryCrossfadePlayerAfterHandoff(incomingPlayer)
+        releaseSecondaryCrossfadePlayer()
         applyEffectiveVolumeImmediately()
         updateAudiblePlaybackRecovery()
         scheduleCrossfade()
-    }
-
-    /**
-     * The handoff is the one instant where two audio paths swap places: the player that was
-     * fading out is torn down while the one that takes over starts producing sound. Releasing
-     * the second pipeline at that exact moment is what could be heard as a small tick between
-     * songs, because the mixer loses one output just as another opens. Silence it at once but
-     * let it idle for a moment, then release it - unless a new transition has claimed the slot
-     * in the meantime.
-     */
-    private fun releaseSecondaryCrossfadePlayerAfterHandoff(incomingPlayer: ExoPlayer) {
-        runCatching {
-            incomingPlayer.volume = 0f
-            incomingPlayer.pause()
-        }
-        // nothing is entitled to reuse this pipeline any more: the next transition builds its own
-        if (secondaryCrossfadePlayer === incomingPlayer) {
-            secondaryCrossfadeTarget = null
-        }
-        scope.launch {
-            delay(SECONDARY_HANDOFF_RELEASE_DELAY_MS)
-            if (secondaryCrossfadePlayer === incomingPlayer) {
-                releaseSecondaryCrossfadePlayer()
-            }
-        }
     }
 
     private suspend fun awaitPrimaryCrossfadeHandoffReady(incomingPlayer: ExoPlayer): Boolean {
@@ -3941,286 +4127,12 @@ class MusicService :
             hasPlaybackPositionAdvanced(positionAfterSeekMs, player.currentPosition)
     }
 
-    /**
-     * Lines the newer player up with the pipeline that is already being heard, while the newer
-     * side is still silent, so the seam carries no jump at all.
-     *
-     * Dropping decoded frames is the quiet way to do it: the amount missed is less than a
-     * syllable, nothing is re-seeked and nothing repeats, so the song simply flows through the
-     * hand-off. A seek is kept for the rare case where the two ends are so far apart that
-     * dropping frames could not finish inside the fade.
-     */
-    private suspend fun alignPrimaryBeforeHandoffRamp(
-        targetIndex: Int,
-        incomingPlayer: ExoPlayer,
-    ): Boolean {
-        var primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-        var secondPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-        var lagMs = secondPositionMs - primaryPositionMs
-
-        if (lagMs <= CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS) {
-            Timber.tag(TAG).d("Crossfade: handoff drift %dms, already lined up", lagMs)
-            return true
-        }
-
-        if (lagMs <= CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS) {
-            if (!awaitPrimaryBufferForSkip(targetIndex, lagMs)) {
-                Timber.tag(TAG).d("Crossfade: %dms behind, not buffered enough to drop frames", lagMs)
-                return true
-            }
-            primaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-            secondPositionMs = incomingPlayer.currentPosition.coerceAtLeast(0L)
-            lagMs = (secondPositionMs - primaryPositionMs).coerceIn(0L, CROSSFADE_HANDOFF_MAX_SKIP_SYNC_MS)
-            if (lagMs > CROSSFADE_HANDOFF_PHASE_TOLERANCE_MS &&
-                primaryGainAndSyncProcessor.scheduleSkipMs(lagMs)
-            ) {
-                Timber.tag(TAG).d(
-                    "Crossfade: dropping %dms of inaudible audio so the seam has nothing to jump",
-                    lagMs,
-                )
-                val consumeDeadlineMs =
-                    android.os.SystemClock.elapsedRealtime() +
-                        lagMs +
-                        CROSSFADE_HANDOFF_SPLICE_DRAIN_TIMEOUT_MS
-                try {
-                    while (kotlinx.coroutines.currentCoroutineContext().isActive &&
-                        android.os.SystemClock.elapsedRealtime() < consumeDeadlineMs
-                    ) {
-                        if (!crossfadePlaybackRequested || !player.playWhenReady) return false
-                        if (player.currentMediaItemIndex != targetIndex) return false
-                        if (player.playbackState == Player.STATE_IDLE ||
-                            player.playbackState == Player.STATE_ENDED
-                        ) {
-                            return false
-                        }
-                        if (primaryGainAndSyncProcessor.spliceMediaPositionMs(0L) != null) break
-                        delay(CROSSFADE_HANDOFF_POLL_MS)
-                    }
-                    // let the frames that were already downstream play out while still silent
-                    delay(CROSSFADE_HANDOFF_SETTLE_MS)
-                } finally {
-                    primaryGainAndSyncProcessor.clearPendingSkip()
-                }
-            }
-            val driftAfterSkipMs =
-                incomingPlayer.currentPosition.coerceAtLeast(0L) -
-                    player.currentPosition.coerceAtLeast(0L)
-            Timber.tag(TAG).d("Crossfade: handoff drift after lining up %dms", driftAfterSkipMs)
-            return true
-        }
-
-        val alignToMs =
-            clampCrossfadeHandoffSeekPosition(
-                desiredPositionMs =
-                    incomingPlayer.currentPosition.coerceAtLeast(0L) + CROSSFADE_HANDOFF_RESEEK_LEAD_MS,
-                durationMs = incomingPlayer.duration,
-            )
-        Timber.tag(TAG).d("Crossfade: %dms apart, too far to drop frames; re-seeking to %dms", lagMs, alignToMs)
-        primaryGainAndSyncProcessor.clearPendingSkip()
-        player.seekTo(targetIndex, alignToMs)
-        if (!awaitPrimaryPositionAdvance(targetIndex, alignToMs)) return false
-        return true
-    }
-
-    /**
-     * Waits until a player is not only "ready" but actually producing sound.
-     *
-     * `playbackState == READY` only means the source is prepared - the audio output can still
-     * take a quarter of a second to open, and the log from build 236 caught exactly that: the
-     * volume was handed over the instant a player reported ready and the listener got a second of
-     * silence. Here the player has to keep advancing its position for [confirmMs] before anything
-     * is allowed to take the sound away from the side that is already being heard.
-     */
-    private suspend fun awaitPlayerAudiblyPlaying(
-        targetPlayer: ExoPlayer,
-        confirmMs: Long,
-    ): Boolean {
-        val deadlineMs = android.os.SystemClock.elapsedRealtime() + CROSSFADE_AUDIBLE_TIMEOUT_MS
-        var lastPositionMs = targetPlayer.currentPosition.coerceAtLeast(0L)
-        var advancingSinceMs = 0L
-        while (kotlinx.coroutines.currentCoroutineContext().isActive &&
-            android.os.SystemClock.elapsedRealtime() < deadlineMs
-        ) {
-            if (targetPlayer.playbackState == Player.STATE_IDLE || targetPlayer.playbackState == Player.STATE_ENDED) {
-                return false
-            }
-            val nowMs = android.os.SystemClock.elapsedRealtime()
-            val positionMs = targetPlayer.currentPosition.coerceAtLeast(0L)
-            if (targetPlayer.playbackState == Player.STATE_READY &&
-                targetPlayer.isPlaying &&
-                positionMs > lastPositionMs
-            ) {
-                if (advancingSinceMs == 0L) advancingSinceMs = nowMs
-                if (nowMs - advancingSinceMs >= confirmMs) return true
-            } else {
-                advancingSinceMs = 0L
-            }
-            lastPositionMs = positionMs
-            delay(CROSSFADE_AUDIBLE_POLL_MS)
-        }
-        return false
-    }
-
-    /**
-     * Points the wrapper the service and the app hold at the new local player.
-     *
-     * Without a cast session the wrapper *is* the local player, so this is a field assignment.
-     * With Play Services available it is a `CastPlayer`, which can be re-pointed with
-     * `setLocalPlayer`; that call is made reflectively because the alternative - building a second
-     * CastPlayer on every transition - leaks a remote player and registers the cast session
-     * listeners twice. If neither works the caller keeps the old hand-over.
-     */
-    private fun repointPlaybackWrapper(
-        oldLocalPlayer: ExoPlayer,
-        newLocalPlayer: ExoPlayer,
-    ): Boolean {
-        val currentWrapper = player
-        if (currentWrapper === oldLocalPlayer) {
-            player = newLocalPlayer
-            return true
-        }
-
-        // A wrapper that only delegates (a bare Player) can be replaced outright.
-        val reflective =
-            runCatching {
-                val setter =
-                    currentWrapper.javaClass.methods
-                        .firstOrNull { it.name == "setLocalPlayer" && it.parameterCount == 1 }
-                if (setter != null) {
-                    setter.invoke(currentWrapper, newLocalPlayer)
-                    true
-                } else {
-                    false
-                }
-            }.getOrDefault(false)
-        if (reflective) return true
-
-        // CastPlayer ships without a way to re-point its local player on this build, so ask the
-        // repository for a fresh wrapper around the new player. The session listener inside the
-        // repository is registered once and ignores later calls, so this does not double up.
-        val rebuilt =
-            runCatching {
-                if (!::castPlaybackRepository.isInitialized) return@runCatching false
-                player =
-                    castPlaybackRepository.createPlayer(
-                        context = this,
-                        localPlayer = newLocalPlayer,
-                        mediaItemResolver = CastMediaItemResolver(::resolveMediaItemForCast),
-                    )
-                player.addListener(this@MusicService)
-                runCatching { sleepTimer.rebind(player) }
-                true
-            }.getOrDefault(false)
-        if (!rebuilt) {
-            Timber.tag(TAG).w(
-                "Crossfade: %s cannot take a new local player, keeping the seek hand-over",
-                currentWrapper.javaClass.simpleName,
-            )
-        }
-        return rebuilt
-    }
-
-    /**
-     * Makes the player that is already playing the next song *the* player, the way Vivi Music ends
-     * a crossfade.
-     *
-     * The incoming song has been audible for the whole window, so nothing is loaded, seeked or
-     * started here: the service simply stops looking at the old pipeline and starts looking at the
-     * new one. That is the only way to end a crossfade without a gap on this device, where handing
-     * the sound to a fresh pipeline costs a quarter of a second.
-     *
-     * Returns false - and changes nothing - when the sound cannot be moved safely, so the caller
-     * can fall back to the older hand-over instead of ending the transition in silence.
-     */
-    private suspend fun promoteSecondaryToPrimary(candidate: ExoPlayer): Boolean {
-        if (isCastingForCrossfade()) return false
-        if (secondaryCrossfadePlayer !== candidate) return false
-        if (!::mediaSession.isInitialized) return false
-        val candidateProcessor = secondaryGainAndSyncProcessor ?: return false
-        if (!awaitPlayerAudiblyPlaying(candidate, CROSSFADE_AUDIBLE_CONFIRM_MS)) return false
-
-        val oldLocalPlayer = localPlayer
-        val oldProcessor = primaryGainAndSyncProcessor
-        val newBaseVolume =
-            candidate.currentMediaItem?.mediaId?.let { mediaId -> currentEffectivePlayerVolumeForMediaId(mediaId) }
-                ?: currentEffectivePlayerVolume()
-        setPlayerLinearGain(candidate, candidateProcessor, newBaseVolume)
-
-        val oldTarget = secondaryCrossfadeTarget
-        val oldShuffleMode = secondaryCrossfadeShuffleMode
-
-        localPlayer = candidate
-        primaryGainAndSyncProcessor = candidateProcessor
-        secondaryGainAndSyncProcessor = null
-        secondaryCrossfadePlayer = null
-        secondaryCrossfadeTarget = null
-
-        if (!repointPlaybackWrapper(oldLocalPlayer = oldLocalPlayer, newLocalPlayer = candidate)) {
-            // Put everything back exactly as it was - including the level. The candidate is the
-            // side the listener is hearing right now, so dropping its gain here (which build 237
-            // did) turned the fallback hand-over into two seconds of silence.
-            localPlayer = oldLocalPlayer
-            primaryGainAndSyncProcessor = oldProcessor
-            secondaryGainAndSyncProcessor = candidateProcessor
-            secondaryCrossfadePlayer = candidate
-            secondaryCrossfadeTarget = oldTarget
-            secondaryCrossfadeShuffleMode = oldShuffleMode
-            setPlayerLinearGain(candidate, candidateProcessor, newBaseVolume)
-            return false
-        }
-
-        runCatching { candidate.removeListener(secondaryCrossfadeListener) }
-        runCatching { candidate.addListener(this@MusicService) }
-        runCatching { candidate.addListener(audioEffectPlayerListener) }
-        runCatching { candidate.addAnalyticsListener(PlaybackStatsListener(false, this@MusicService)) }
-        runCatching { candidate.shuffleModeEnabled = secondaryCrossfadeShuffleMode }
-        runCatching { sleepTimer.rebind(player) }
-        runCatching { (mediaSession as MediaSession).player = player }
-        if (::widgetUpdater.isInitialized) widgetUpdater.updatePlayer(player)
-        runCatching { candidate.pauseAtEndOfMediaItems = false }
-        // The stand-in player is built with the noisy-handling switched off so a crossfade cannot
-        // be interrupted by it; once it is the real player it has to get the same behaviour back,
-        // otherwise pulling the headphones out after the first transition would just keep playing.
-        runCatching { candidate.setHandleAudioBecomingNoisy(true) }
-        runCatching { ensureAudioEffects(candidate.audioSessionId) }
-        playerSwapTick.value = playerSwapTick.value + 1
-
-        // The old pipeline still holds its audio output; silence it now that the new one is
-        // confirmed audible, then let it go so repeated transitions cannot pile up players.
-        runCatching { oldLocalPlayer.pauseAtEndOfMediaItems = false }
-        runCatching { setPlayerLinearGain(oldLocalPlayer, oldProcessor, 0f) }
-        runCatching { oldLocalPlayer.pause() }
-        scope.launch(SilentHandler) {
-            delay(CROSSFADE_OLD_PLAYER_RELEASE_DELAY_MS)
-            runCatching {
-                oldLocalPlayer.stop()
-                oldLocalPlayer.clearMediaItems()
-                oldLocalPlayer.release()
-            }
-        }
-
-        lastCrossfadePromoteAtMs = SystemClock.elapsedRealtime()
-        Timber.tag(TAG).d(
-            "Crossfade: promoted the incoming player at %dms; the song never stopped",
-            candidate.currentPosition.coerceAtLeast(0L),
-        )
-        return true
-    }
-
     private suspend fun performCrossfadeHandoff(
         targetIndex: Int,
         incomingPlayer: ExoPlayer,
     ): Boolean {
-        // Step one of the hand-over rule: the side being heard keeps the sound until the other
-        // side has been producing audio for a moment. Without this the ramp below hands a silent
-        // player the whole gain, and the listener hears a hole instead of a transition.
-        if (!awaitPlayerAudiblyPlaying(localPlayer, CROSSFADE_AUDIBLE_CONFIRM_MS)) {
-            Timber.tag(TAG).d("Crossfade: primary never became audible, keeping the incoming song")
-            return false
-        }
         var startedAtMs = android.os.SystemClock.elapsedRealtime()
         var lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
-        var alignedAgainstRepeat = false
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
             if (!crossfadePlaybackRequested || !player.playWhenReady) {
                 incomingPlayer.pause()
@@ -4234,17 +4146,6 @@ class MusicService :
                 lastConfirmedPrimaryPositionMs = player.currentPosition.coerceAtLeast(0L)
                 startedAtMs = android.os.SystemClock.elapsedRealtime()
                 continue
-            }
-
-            // The primary needs a moment to open its audio output after the seek, and the
-            // second pipeline keeps running through it, so by the time the newer player is heard
-            // it sits behind however long that took. Overlapping from behind plays the same
-            // moment twice; overlapping from the front cuts a piece out. Neither is a fade, so
-            // line the two up while the newer side is still silent.
-            if (!alignedAgainstRepeat) {
-                alignedAgainstRepeat = true
-                if (!alignPrimaryBeforeHandoffRamp(targetIndex, incomingPlayer)) return false
-                startedAtMs = android.os.SystemClock.elapsedRealtime()
             }
 
             val elapsedMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
@@ -4452,7 +4353,7 @@ class MusicService :
         if (primaryAtEnd && targetIndex != C.INDEX_UNSET) {
             player.seekTo(targetIndex, 0L)
         }
-        player.play()
+        requestPlaybackStart()
     }
 
     private fun releaseSecondaryCrossfadePlayer() {
@@ -4461,6 +4362,7 @@ class MusicService :
         secondaryCrossfadeTarget = null
         secondaryGainAndSyncProcessor?.clearPendingSkip()
         secondaryGainAndSyncProcessor = null
+        secondaryReverbProcessor = null
         if (playerToRelease == null) return
         runCatching { playerToRelease.removeListener(secondaryCrossfadeListener) }
         runCatching { playerToRelease.stop() }
@@ -4555,7 +4457,7 @@ class MusicService :
         audioFocusVolumeFactor.value = 1f
         wasPlayingBeforeAudioFocusLoss = resumeWhenFocusReturns && player.playWhenReady
         if (player.playWhenReady) {
-            player.pause()
+            requestPlaybackStop()
         }
     }
 
@@ -4573,7 +4475,7 @@ class MusicService :
                 audioFocusVolumeFactor.value = 1f
 
                 if (wasPlayingBeforeAudioFocusLoss) {
-                    player.play()
+                    requestPlaybackStart()
                     wasPlayingBeforeAudioFocusLoss = false
                 }
 
@@ -4608,7 +4510,7 @@ class MusicService :
                 audioFocusVolumeFactor.value = 1f
 
                 if (wasPlayingBeforeAudioFocusLoss) {
-                    player.play()
+                    requestPlaybackStart()
                     wasPlayingBeforeAudioFocusLoss = false
                 }
 
@@ -4743,7 +4645,7 @@ class MusicService :
                 player.playbackState != Player.STATE_IDLE &&
                 player.playbackState != Player.STATE_ENDED
         if (canResumeNow) {
-            player.play()
+            requestPlaybackStart()
         }
     }
 
@@ -4819,14 +4721,14 @@ class MusicService :
             player.playbackState != Player.STATE_ENDED
         ) {
             if (!player.playWhenReady) {
-                player.play()
+                requestPlaybackStart()
             }
             return
         }
 
         if (player.mediaItemCount > 0) {
             player.prepare()
-            player.play()
+            requestPlaybackStart()
         }
     }
 
@@ -4874,16 +4776,16 @@ class MusicService :
         if (consecutivePlaybackErr <= MAX_CONSECUTIVE_ERR && nextWindowIndex != C.INDEX_UNSET) {
             player.seekTo(nextWindowIndex, C.TIME_UNSET)
             player.prepare()
-            player.play()
+            requestPlaybackStart()
             return
         }
 
-        player.pause()
+        requestPlaybackStop()
         consecutivePlaybackErr = 0
     }
 
     private fun stopOnError() {
-        player.pause()
+        requestPlaybackStop()
     }
 
     private fun findStreamHttpFailure(
@@ -5288,6 +5190,10 @@ class MusicService :
         }
         cancelRestoredQueueHydration()
         ensureScopesActive()
+        // Whether there was sound to begin with decides how the queue is handed over: a
+        // queue that starts the player eases the song in, a queue that replaces a
+        // running one leaves the song that is playing alone.
+        val hadAudiblePlayback = ::player.isInitialized && player.isPlaying
         cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
         cancelInfiniteQueueBootstrap()
         suppressAutoPlayback = false
@@ -5311,18 +5217,13 @@ class MusicService :
             if (preloadItem != null) {
                 player.setMediaItem(preloadItem)
                 player.prepare()
-                player.playWhenReady = playWhenReady
+                applyPlaybackRequest(playWhenReady, fadeIn = !hadAudiblePlayback)
             }
 
             val hideExplicit = dataStore.get(HideExplicitKey, false)
             val hideVideo = dataStore.get(HideVideoKey, false)
             val autoLoadMoreEnabled = dataStore.get(AutoLoadMoreKey, true)
-            Timber.tag(TAG).i(
-                "playQueue: %s preload=%s",
-                queue.javaClass.simpleName,
-                queue.preloadItem?.title ?: "none",
-            )
-            val initialStatusOrNull =
+            var initialStatus =
                 withContext(Dispatchers.IO) {
                     try {
                         queue
@@ -5331,27 +5232,11 @@ class MusicService :
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        // A failed page must not abort the whole tap: the preload item is
-                        // already prepared on the player, so the song the user tapped still
-                        // starts and the queue simply ends after it.
-                        Timber.tag(TAG).e(e, "playQueue: queue page failed, keeping preload item only")
+                        Timber.e(e, "playQueue: failed to load queue, keeping preload item only")
                         reportException(e)
-                        null
+                        throw e
                     }
                 }
-            var initialStatus = initialStatusOrNull ?: return@launch
-            Timber.tag(TAG).i(
-                "playQueue resolved: items=%d index=%d title=%s",
-                initialStatus.items.size,
-                initialStatus.mediaItemIndex,
-                initialStatus.title ?: "-",
-            )
-            if (initialStatus.items.isEmpty()) {
-                Timber.tag(TAG).w(
-                    "playQueue resolved empty for %s; keeping preload item only",
-                    queue.preloadItem?.title ?: "-",
-                )
-            }
             if (!autoLoadMoreEnabled && queue.shouldExpandToFullQueueWhenAutoLoadMoreDisabled() && queue.hasNextPage()) {
                 val expandedItems = initialStatus.items.toMutableList()
                 var pagesLoaded = 0
@@ -5359,21 +5244,13 @@ class MusicService :
                     pagesLoaded++
                     val nextItems =
                         withContext(Dispatchers.IO) {
-                            try {
-                                queue
-                                    .nextPage()
-                                    .filterPlaybackContent(hideExplicit, hideVideo)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                // A genuinely empty next page and a failed next page both stop
-                                // the expansion; the queue built so far is still valid.
-                                Timber.tag(TAG).w(e, "playQueue: next page failed while expanding, using %d items", expandedItems.size)
-                                emptyList()
-                            }
+                            queue
+                                .nextPage()
+                                .filterPlaybackContent(hideExplicit, hideVideo)
                         }
-                    if (nextItems.isEmpty()) break
-                    expandedItems += nextItems
+                    if (nextItems.isNotEmpty()) {
+                        expandedItems += nextItems
+                    }
                 }
                 initialStatus = initialStatus.copy(items = expandedItems)
             }
@@ -5416,7 +5293,7 @@ class MusicService :
 
                 player.setMediaItems(items, index, initialStatus.position)
                 player.prepare()
-                player.playWhenReady = playWhenReady
+                applyPlaybackRequest(playWhenReady, fadeIn = !hadAudiblePlayback)
                 if (player.shuffleModeEnabled) {
                     applyCurrentFirstShuffleOrder()
                 }
@@ -5425,7 +5302,7 @@ class MusicService :
             if (
                 autoLoadMoreEnabled &&
                 !queue.hasNextPage() &&
-                player.mediaItemCount - player.currentMediaItemIndex <= 6
+                player.mediaItemCount - player.currentMediaItemIndex <= 3
             ) {
                 onInfiniteQueueEnabled()
             }
@@ -5605,286 +5482,9 @@ class MusicService :
         onInfiniteQueueEnabled()
     }
 
-    /**
-     * Keeps one artist from filling the endless queue.
-     *
-     * The previous version moved extra songs by a repeated artist to the back instead of dropping
-     * them, which on a page that is mostly one artist changed nothing: they still played, three
-     * songs later. The songs are now dropped, and [priorArtistCounts] carries what the queue already
-     * holds, so the cap cannot be spent again on every page.
-     *
-     * A page that is *only* one artist still has to play - [cap] is relaxed by the caller rather
-     * than leaving the listener in silence.
-     */
-    private fun diversifyByArtist(
-        items: List<MediaItem>,
-        priorArtistCounts: Map<String, Int>,
-        cap: Int,
-        cooledArtists: Set<String> = emptySet(),
-    ): List<MediaItem> {
-        val artistCounts = HashMap<String, Int>(priorArtistCounts)
-        val kept = ArrayList<MediaItem>(items.size)
-        for (item in items) {
-            val artist = item.artistKey()
-            if (artist.isNotEmpty() && artist in cooledArtists) continue
-            val seen = artistCounts.getOrDefault(artist, 0)
-            if (artist.isEmpty() || seen < cap) {
-                artistCounts[artist] = seen + 1
-                kept += item
-            }
-        }
-        return kept
-    }
-
-    /**
-     * The second half of diversity: beyond the artist cap, one album may not take more than a
-     * couple of slots, and roughly a third of what is added should be an artist this device has
-     * never played - that "familiar but not the same three songs" balance is what makes a radio feel
-     * curated rather than shuffled.
-     *
-     * Nothing is dropped here unless an album would repeat inside its window; discovery is a
-     * reordering, because a listener who wants only familiar music must still get a full queue.
-     */
-    private fun diversifyAlbumsAndDiscovery(
-        items: List<MediaItem>,
-        profile: TasteProfile,
-        albumWindow: Int = ENDLESS_ALBUM_WINDOW,
-    ): List<MediaItem> {
-        if (items.isEmpty()) return items
-
-        val seenAlbums = HashMap<String, Int>()
-        val kept = ArrayList<MediaItem>(items.size)
-        val albumOverflow = ArrayList<MediaItem>()
-
-        for (item in items) {
-            val album = item.mediaMetadata.albumTitle?.toString()?.trim()?.lowercase().orEmpty()
-            if (album.isEmpty()) {
-                kept += item
-                continue
-            }
-            val used = seenAlbums.getOrDefault(album, 0)
-            if (used < ENDLESS_ALBUM_PER_WINDOW) {
-                seenAlbums[album] = used + 1
-                kept += item
-            } else {
-                albumOverflow += item
-            }
-        }
-
-        val combined = kept + albumOverflow
-        if (profile.isEmpty) return combined
-
-        // Keep a third of the batch for artists the device has never played, if the radio offered
-        // any: those go in front of the tail rather than replacing anything.
-        val targetDiscovery = (combined.size * ENDLESS_DISCOVERY_RATIO).toInt()
-        val discovery = combined.filter { item -> !profile.knowsArtist(item.artistKey()) }
-        if (discovery.size <= targetDiscovery) return combined
-        val familiar = combined.filterNot { item -> item in discovery }
-        val promoted = discovery.take(targetDiscovery)
-        val rest = discovery.drop(targetDiscovery)
-        return promoted + familiar + rest
-    }
-
-    /** Songs by each artist in the queue's tail, so the artist cap spans pages, not one page. */
-    private fun artistCountsInQueueTail(tailSize: Int = 24): Map<String, Int> {
-        val counts = HashMap<String, Int>()
-        if (player.mediaItemCount == 0) return counts
-        val from = (player.mediaItemCount - tailSize).coerceAtLeast(0)
-        for (index in from until player.mediaItemCount) {
-            val artist =
-                player
-                    .getMediaItemAt(index)
-                    .mediaMetadata
-                    .artist
-                    ?.toString()
-                    ?.trim()
-                    ?.lowercase()
-                    .orEmpty()
-            if (artist.isNotEmpty()) counts[artist] = counts.getOrDefault(artist, 0) + 1
-        }
-        return counts
-    }
-
-    private fun hasUsableConnection(): Boolean =
-        runCatching {
-            val network = connectivityManager.activeNetwork ?: return@runCatching false
-            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return@runCatching false
-            capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        }.getOrDefault(true)
-
-    /**
-     * Fills the queue from the device when YouTube is not an option.
-     *
-     * Same rules as the online path - the last four hours stay out, an artist takes at most two
-     * slots, skipped artists are cooled - but the candidates come from the library: first the
-     * artist that is playing, then what has been played most, then what has not been heard in a
-     * while. Playback continues; nothing here claims to discover new music, because offline that is
-     * not possible.
-     */
-    private fun appendFromLibrary(currentMeta: MediaMetadata) {
-        if (infiniteQueueJob?.isActive == true) return
-        val generation = ++infiniteQueueGeneration
-        infiniteQueueLoading.value = true
-
-        infiniteQueueJob =
-            scope.launch(SilentHandler) {
-                try {
-                    val hideExplicit = dataStore.get(HideExplicitKey, false)
-                    val hideVideo = dataStore.get(HideVideoKey, false)
-                    val currentArtist = currentMeta.artists.firstOrNull()?.name?.trim()?.lowercase().orEmpty()
-                    val recentIds =
-                        withContext(Dispatchers.IO) {
-                            database.songIdsPlayedSince(
-                                since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
-                            )
-                        }.toHashSet()
-                    val knownIds =
-                        (0 until player.mediaItemCount)
-                            .mapTo(mutableSetOf()) { player.getMediaItemAt(it).mediaId }
-
-                    val pool =
-                        withContext(Dispatchers.IO) {
-                            // Only what can actually be played with no connection: a file on the
-                            // device, or a download whose format row proves a local copy exists.
-                            // Anything else would be a dead queue entry that fails the moment it is
-                            // reached, which is worse than the queue quietly ending.
-                            val offlinePlayableIds =
-                                runCatching {
-                                    database
-                                        .downloadedSongsList()
-                                        .mapTo(HashSet()) { song -> song.song.id }
-                                }.getOrElse { emptySet() }
-                            val played = database.mostPlayedSongs(fromTimeStamp = 0L, limit = 60).first()
-                            val recent = database.recentSongs(limit = 60).first()
-                            (played + recent)
-                                .distinctBy { song -> song.song.id }
-                                .filter { song ->
-                                    val item = song.song
-                                    when {
-                                        item.id in knownIds || item.id in recentIds -> false
-                                        hideVideo && item.isMusicVideo -> false
-                                        hideExplicit && item.explicit -> false
-                                        !item.isLocal && item.id !in offlinePlayableIds -> false
-                                        else -> true
-                                    }
-                                }
-                        }
-
-                    if (generation != infiniteQueueGeneration) return@launch
-
-                    val artistFirst =
-                        pool.sortedByDescending { song ->
-                            if (song.artists.any { artist -> artist.name.trim().lowercase() == currentArtist }) 1 else 0
-                        }
-                    val items = artistFirst.map { song -> song.toMediaItem() }
-                    val capped = diversifyByArtist(items, artistCountsInQueueTail(), INFINITE_QUEUE_ARTIST_CAP)
-                    val chosen = (capped.ifEmpty { items }).take(INFINITE_OFFLINE_BATCH_SIZE)
-
-                    if (chosen.isEmpty()) {
-                        Timber.d("Offline queue: the library has nothing left to add")
-                        return@launch
-                    }
-
-                    Timber.d("Offline queue: added %d songs from the library", chosen.size)
-                    player.addMediaItems(chosen)
-                    chosen.forEach { autoAddedMediaIds.add(it.mediaId) }
-
-                    if (player.playbackState == Player.STATE_ENDED ||
-                        player.mediaItemCount == player.currentMediaItemIndex + 1
-                    ) {
-                        player.seekToNext()
-                        player.play()
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to build an offline queue")
-                } finally {
-                    if (generation == infiniteQueueGeneration) {
-                        infiniteQueueJob = null
-                        infiniteQueueLoading.value = false
-                    }
-                }
-            }
-    }
-
-    /** Reads one transition as a skip when an auto-added song is left almost at once. */
-    private fun noteInfiniteQueueSkip(
-        mediaItem: MediaItem?,
-        reason: Int,
-    ) {
-        val previous = lastQueuedMediaItem
-        val previousAt = lastQueuedMediaItemAt
-        lastQueuedMediaItem = mediaItem
-        lastQueuedMediaItemAt = System.currentTimeMillis()
-        if (previous == null || previousAt == 0L) return
-        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
-        if (System.currentTimeMillis() - previousAt >= INFINITE_QUEUE_SKIP_WINDOW_MS) return
-        if (previous.mediaId !in autoAddedMediaIds) return
-        val artist = previous.artistKey()
-        if (artist.isEmpty()) return
-        sessionCooledArtists[artist] =
-            System.currentTimeMillis() + INFINITE_QUEUE_SKIP_COOLDOWN_MS
-        persistSkipMemory()
-        Timber.d("Endless queue: cooling down %s after a skip", artist)
-    }
-
-    /**
-     * Artists still cooling down from a skip, lower-cased.
-     *
-     * The list survives a restart: it is read back from DataStore the first time it is needed, so a
-     * skipped artist stays out of the rotation even after the app has been closed and reopened. The
-     * in-memory map stays as the fast path, and expiry is applied on every read.
-     */
-    private suspend fun cooledArtistsNow(): Set<String> {
-        if (!skipMemoryLoaded) {
-            skipMemoryLoaded = true
-            runCatching {
-                val stored = dataStore.get(InfiniteSkipMemoryKey, "").orEmpty()
-                val now = System.currentTimeMillis()
-                stored.split(';').forEach { entry ->
-                    val separator = entry.lastIndexOf('|')
-                    if (separator <= 0) return@forEach
-                    val artist = entry.substring(0, separator)
-                    val until = entry.substring(separator + 1).toLongOrNull() ?: return@forEach
-                    if (artist.isNotBlank() && until > now) {
-                        sessionCooledArtists[artist] = until
-                    }
-                }
-            }.onFailure { Timber.w(it, "Skip memory could not be read") }
-        }
-        val now = System.currentTimeMillis()
-        sessionCooledArtists.entries.removeAll { (_, until) -> until <= now }
-        return sessionCooledArtists.keys.toSet()
-    }
-
-    /** Writes the cooling list back, so it outlives the process. */
-    private fun persistSkipMemory() {
-        val snapshot = sessionCooledArtists.entries.joinToString(";") { (artist, until) ->
-            "${artist.replace('|', ' ').replace(';', ' ')}|$until"
-        }
-        scope.launch(SilentHandler) {
-            runCatching { dataStore.edit { prefs -> prefs[InfiniteSkipMemoryKey] = snapshot } }
-                .onFailure { Timber.w(it, "Skip memory could not be written") }
-        }
-    }
-
-    private fun MediaItem.artistKey(): String =
-        mediaMetadata.artist
-            ?.toString()
-            ?.trim()
-            ?.lowercase()
-            .orEmpty()
-
     fun onInfiniteQueueEnabled() {
         val currentMeta = player.currentMetadata ?: return
-        // A local file, a downloaded song played from disk, or a phone with no connection: none of
-        // those can ask YouTube for a radio, and all three used to end with a silent queue. The
-        // library is enough to keep playing - see appendFromLibrary().
-        if (isCurrentPlaybackItemLocal(currentMeta) || !hasUsableConnection()) {
-            appendFromLibrary(currentMeta)
-            return
-        }
+        if (isCurrentPlaybackItemLocal(currentMeta)) return
         if (infiniteQueueJob?.isActive == true) return
 
         val seedMediaId = currentMeta.id.trim().ifBlank { return }
@@ -5936,97 +5536,8 @@ class MusicService :
                     if (generation != infiniteQueueGeneration) return@launch
 
                     if (newItems.isNotEmpty()) {
-                        // What the endless queue adds should continue the mood the listener is in -
-                        // the radio is seeded from the song playing right now, so the mood is already
-                        // right - without becoming a loop: songs heard in the previous four hours
-                        // stay out, and one artist may not take more than two of every ten slots.
-                        val recentIds =
-                            withContext(Dispatchers.IO) {
-                                database.songIdsPlayedSince(
-                                    since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
-                                )
-                            }.toHashSet()
-                        val freshItems = newItems.filterNot { item -> item.mediaId in recentIds }
-                        val priorCounts = artistCountsInQueueTail()
-                        val pool = freshItems.toMutableList()
-                        val cooled = cooledArtistsNow()
-                        var ordered =
-                            diversifyByArtist(pool, priorCounts, INFINITE_QUEUE_ARTIST_CAP, cooled)
-                        // One radio page is often four or five songs, all from the same corner of
-                        // the catalogue. When the cap leaves too little to listen to, the next page
-                        // is pulled in and the cap is applied to the combined pool, so the queue
-                        // keeps its variety instead of just ending early.
-                        var refillPages = 0
-                        while (
-                            ordered.size < INFINITE_QUEUE_MIN_APPEND &&
-                            filter == QueueFilter.ALL &&
-                            activeQueue.hasNextPage() &&
-                            refillPages < INFINITE_QUEUE_REFILL_PAGES
-                        ) {
-                            refillPages++
-                            val page =
-                                withContext(Dispatchers.IO) {
-                                    activeQueue
-                                        .nextPage()
-                                        .filterPlaybackContent(hideExplicit, hideVideo)
-                                }
-                            val added =
-                                page.filter { item ->
-                                    item.mediaId !in knownIds && item.mediaId !in recentIds
-                                }
-                            if (added.isEmpty()) break
-                            knownIds.addAll(added.map { it.mediaId })
-                            pool += added
-                            ordered =
-                                diversifyByArtist(pool, priorCounts, INFINITE_QUEUE_ARTIST_CAP, cooled)
-                        }
-                        // A radio page that knows one artist only would be emptied by the cap. Widen
-                        // it a step at a time instead of going quiet.
-                        if (ordered.isEmpty() && freshItems.isNotEmpty()) {
-                            ordered =
-                                diversifyByArtist(
-                                    freshItems,
-                                    priorCounts,
-                                    INFINITE_QUEUE_RELAXED_ARTIST_CAP,
-                                    cooled,
-                                )
-                        }
-                        if (ordered.isEmpty()) {
-                            ordered = freshItems
-                        }
-                        // Ranking is the last thing that happens before the songs reach the queue:
-                        // the radio decides what is *near* this song, the profile decides what comes
-                        // first. Nothing is removed here - removal is the cap's job above - so a
-                        // ranked-away song simply waits behind the ones the listener is likelier to
-                        // finish.
-                        tasteProfileManager.updateCooledArtists(cooled)
-                        val profile = tasteProfileManager.profile()
-                        ordered =
-                            RecommendationRanker
-                                .rankItems(
-                                    items = ordered,
-                                    profile = profile,
-                                    queuedArtistKeys = priorCounts.keys,
-                                    currentYear = currentMeta.let { meta ->
-                                        // The year the playing song came from is the anchor for the
-                                        // era fit inside the ranker.
-                                        database.song(meta.id).first()?.song?.year
-                                    },
-                                ).toMutableList()
-                        // Length after ranking is unchanged; this only reorders within the batch.
-                        ordered = diversifyAlbumsAndDiscovery(ordered, profile).toMutableList()
-
-                        Timber.d(
-                            "Endless queue: %d of %d songs kept (%d recent dropped, artist cap %d)",
-                            ordered.size,
-                            newItems.size,
-                            newItems.size - freshItems.size,
-                            INFINITE_QUEUE_ARTIST_CAP,
-                        )
-                        if (ordered.isNotEmpty()) {
-                            player.addMediaItems(ordered)
-                            ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
-                        }
+                        player.addMediaItems(newItems)
+                        newItems.forEach { autoAddedMediaIds.add(it.mediaId) }
                     }
 
                     currentQueue = activeQueue
@@ -6035,7 +5546,7 @@ class MusicService :
                         player.mediaItemCount == player.currentMediaItemIndex + 1
                     ) {
                         player.seekToNext()
-                        player.play()
+                        requestPlaybackStart()
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -6057,7 +5568,10 @@ class MusicService :
         infiniteQueueLoading.value = false
     }
 
-    fun stopAndClearPlayback(clearPersistentState: Boolean = false) {
+    fun stopAndClearPlayback(
+        clearPersistentState: Boolean = false,
+        fadeOut: Boolean = true,
+    ) {
         cancelRestoredQueueHydration()
         cancelInfiniteQueueBootstrap()
         suppressAutoPlayback = true
@@ -6067,14 +5581,24 @@ class MusicService :
         queueTitle = null
         waitingForNetworkConnection.value = false
         currentMediaMetadata.value = null
-        player.playWhenReady = false
-        player.stop()
-        player.clearMediaItems()
-        abandonAudioFocus()
-        closeAudioEffectSession()
-        consecutivePlaybackErr = 0
-        if (clearPersistentState) {
-            clearPersistedQueueFiles()
+        val finishStop = {
+            player.playWhenReady = false
+            player.stop()
+            player.clearMediaItems()
+            abandonAudioFocus()
+            closeAudioEffectSession()
+            consecutivePlaybackErr = 0
+            if (clearPersistentState) {
+                clearPersistedQueueFiles()
+            }
+        }
+        if (fadeOut && ::player.isInitialized && player.isPlaying && !isPlaybackCasted()) {
+            // The sound eases down to silence first, so it does not cut off in the
+            // middle of a word.
+            transportFadeController.fadeOut { finishStop() }
+        } else {
+            transportFadeController.restoreGain()
+            finishStop()
         }
     }
 
@@ -8381,8 +7905,6 @@ class MusicService :
     ) {
         super.onMediaItemTransition(mediaItem, reason)
 
-        noteInfiniteQueueSkip(mediaItem, reason)
-
         if (sleepTimer.pauseWhenSongEnd) {
             pauseFromSleepTimer()
             return
@@ -8395,9 +7917,7 @@ class MusicService :
         val currentIndex = player.currentMediaItemIndex
         val queue = player.mediaItems.map { it.metadata }
         if (queue.any { it != null }) {
-            afterTransitionSettles("the lyrics preload") {
-                lyricsPreloadManager?.onSongChanged(currentIndex, queue)
-            }
+            lyricsPreloadManager?.onSongChanged(currentIndex, queue)
         }
 
         val joined = togetherSessionState.value as? dev.citali.lunartune.together.TogetherSessionState.Joined
@@ -8432,7 +7952,7 @@ class MusicService :
         }
 
         val timelineEmpty = player.currentTimeline.isEmpty || player.mediaItemCount == 0 || player.currentMediaItem == null
-        publishCurrentMediaMetadata(preferred = mediaItem?.metadata)
+        currentMediaMetadata.value = if (timelineEmpty) null else (mediaItem?.metadata ?: player.currentMetadata)
 
         widgetUpdater.update()
 
@@ -8479,14 +7999,9 @@ class MusicService :
             dataStore.get(AutoLoadMoreKey, true) &&
             reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
             player.repeatMode == REPEAT_MODE_OFF &&
-            // Six songs, not three: Apple Music keeps a comfortable runway so the queue never runs
-            // dry mid-song, and re-seeding from whatever is playing now - rather than paging the
-            // same radio forever - is what keeps the mood drifting with the listener instead of
-            // circling one corner of the catalogue.
-            player.mediaItemCount - player.currentMediaItemIndex <= 6 &&
-            System.currentTimeMillis() - lastInfiniteBootstrapAtMs > INFINITE_QUEUE_MIN_INTERVAL_MS
+            player.mediaItemCount - player.currentMediaItemIndex <= 3 &&
+            !currentQueue.hasNextPage()
         ) {
-            lastInfiniteBootstrapAtMs = System.currentTimeMillis()
             onInfiniteQueueEnabled()
         }
 
@@ -8500,7 +8015,7 @@ class MusicService :
         scope.launch {
             val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
             if (shouldSave) {
-                requestQueuePersist("a media item transition")
+                saveQueueToDisk()
             }
         }
         ensurePresenceManager()
@@ -8508,9 +8023,7 @@ class MusicService :
             scheduleCrossfade()
         }
         if (player.playbackState == Player.STATE_READY) {
-            afterTransitionSettles("the next stream prefetch") {
-                prefetchNextMediaItemStream()
-            }
+            prefetchNextMediaItemStream()
         } else {
             nextMediaItemPrefetchJob?.cancel()
             nextMediaItemPrefetchJob = null
@@ -8521,62 +8034,6 @@ class MusicService :
      * Resolve the next queue item's YouTube stream URL in the background so skip/next
      * can hit [playbackUrlCache] instead of waiting on Innertube.
      */
-    /**
-     * Runs work that a song change makes necessary, but not while a fade is being drawn.
-     *
-     * The log's worst frame windows all land on a transition: lyrics fan-out, the next stream
-     * prefetch, the queue snapshot and the artwork all fire at once, next to two live players.
-     * None of it is audible, so it waits for the fade to finish and then settles briefly.
-     */
-    private fun afterTransitionSettles(
-        reason: String,
-        block: suspend () -> Unit,
-    ) {
-        // A crossfaded song change reaches this twice - once from the promotion and once from the
-        // ordinary media item transition - so the same job for the same song is only taken once.
-        val mediaId = player.currentMediaItem?.mediaId.orEmpty()
-        val key = "$reason|$mediaId"
-        val nowMs = SystemClock.elapsedRealtime()
-        val lastRunMs = transitionWorkLastRunAtMs[key] ?: 0L
-        if (nowMs - lastRunMs < TRANSITION_WORK_DEDUPE_MS) {
-            Timber.tag(TAG).d("Transitions: dropped a repeated %s (%dms later)", reason, nowMs - lastRunMs)
-            return
-        }
-        transitionWorkLastRunAtMs[key] = nowMs
-        scope.launch(SilentHandler) {
-            var waited = 0L
-            while (waited < CROSSFADE_SETTLE_TIMEOUT_MS) {
-                val fadingNow =
-                    isCrossfading ||
-                        CrossfadeClock.isActive() ||
-                        crossfadeJob?.isActive == true
-                val sincePromoteMs = SystemClock.elapsedRealtime() - lastCrossfadePromoteAtMs
-                val stillSettling = lastCrossfadePromoteAtMs > 0L && sincePromoteMs < POST_FADE_SETTLE_MS
-                if (!fadingNow && !stillSettling) break
-                delay(TRANSITION_SETTLE_POLL_MS)
-                waited += TRANSITION_SETTLE_POLL_MS
-            }
-            if (waited > 0L) {
-                Timber.tag(TAG).d("Transitions: held %s for %dms until the fade settled", reason, waited)
-            } else {
-                Timber.tag(TAG).d("Transitions: %s ran after the transition settled", reason)
-            }
-            delay(TRANSITION_SETTLE_MS)
-            // Measured, not guessed: "slow frame" in the log never says who was late, so each
-            // transition job reports its own cost, and only when it actually outran a frame.
-            val startedAtMs = android.os.SystemClock.elapsedRealtime()
-            runCatching { block() }
-                .onFailure { error ->
-                    if (error is CancellationException) throw error
-                    Timber.tag(TAG).w(error, "Transitions: %s failed after the fade", reason)
-                }
-            val tookMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
-            if (tookMs >= TRANSITION_SLOW_WORK_MS) {
-                Timber.tag("Performance").w("Transition work '%s' took %dms", reason, tookMs)
-            }
-        }
-    }
-
     private fun prefetchNextMediaItemStream() {
         if (player.mediaItemCount == 0 || player.currentTimeline.isEmpty) return
         val nextIndex = player.nextMediaItemIndex
@@ -8660,6 +8117,14 @@ class MusicService :
         super.onPlaybackStateChanged(playbackState)
 
         updateHistoryTrackingPlaybackState()
+        if (playbackState == Player.STATE_IDLE && !player.playWhenReady) {
+            // The player was stopped, so a muted output waiting for an audio that is
+            // never going to come has to be given back. A player that is on its way
+            // to play is left alone: its audio is still to come.
+            transportFadeController.onAudioStartAbandoned()
+        } else if (playbackState == Player.STATE_READY && !player.playWhenReady) {
+            transportFadeController.onAudioStartAbandoned()
+        }
         if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
             enqueueCurrentHistorySessionForFinalization()
             if (!isCrossfading || playbackState == Player.STATE_IDLE) {
@@ -8751,6 +8216,13 @@ class MusicService :
         }
         if (isPlaying && !isCrossfading) {
             scheduleCrossfade()
+        }
+        if (isPlaying) {
+            // The audio is flowing, so a fade-in that was armed before the play request
+            // can start now. A crossfade owns the gain while it runs.
+            if (!isCrossfading && !crossfadeHandoffInProgress) {
+                transportFadeController.onAudioStarted()
+            }
         }
         updateAudiblePlaybackRecovery()
 
@@ -8856,6 +8328,9 @@ class MusicService :
 
     private suspend fun preloadNextStream(mediaId: String) {
         try {
+            // SoundCloud items resolve on open; their urls are short-lived CDN grants and
+            // the warm-up path below is YouTube-specific
+            if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) return
             currentCoroutineContext().ensureActive()
             val authFingerprint = YTPlayerUtils.currentStreamCacheFingerprint()
             playbackUrlCache[mediaId]
@@ -8961,7 +8436,7 @@ class MusicService :
             updateAudiblePlaybackRecovery()
         }
         if (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED)) {
-            publishCurrentMediaMetadata()
+            currentMediaMetadata.value = player.currentMetadata
         }
         if (events.containsAny(
                 Player.EVENT_PLAYBACK_STATE_CHANGED,
@@ -9036,7 +8511,7 @@ class MusicService :
         }
 
         if (events.containsAny(EVENT_TIMELINE_CHANGED, EVENT_POSITION_DISCONTINUITY)) {
-            publishCurrentMediaMetadata()
+            currentMediaMetadata.value = player.currentMetadata
             requestDiscordSync(
                 reason = "timeline_or_position_discontinuity",
                 force = true,
@@ -9094,7 +8569,7 @@ class MusicService :
             )
         ) {
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-                publishCurrentMediaMetadata()
+                currentMediaMetadata.value = player.currentMetadata
             }
             // A stopping service does not start playing something new: if it does, the stop
             // never happened and the presence gate must come off before this sync runs.
@@ -9163,7 +8638,7 @@ class MusicService :
         if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && player.mediaItemCount > 0) {
             scope.launch(SilentHandler) {
                 if (withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }) {
-                    requestQueuePersist("play state changed")
+                    saveQueueToDisk()
                 }
             }
         }
@@ -9256,8 +8731,18 @@ class MusicService :
     override fun onPlayerError(error: PlaybackException) {
         super.onPlayerError(error)
 
+        // The play attempt is over, so a gain that was muted for the fade-in has to come
+        // back before the next attempt, or the next song would start silent.
+        transportFadeController.onAudioStartAbandoned()
+
         val currentMediaId = player.currentMediaItem?.mediaId ?: return
         val isLocalMedia = currentMediaId.isLocalMediaId()
+
+        // a failed SoundCloud stream must not retry the same stale CDN url: drop it so the
+        // next DataSpec open resolves a fresh one
+        if (SoundCloudConverter.isSoundCloudMediaId(currentMediaId)) {
+            soundCloudUrlCache.remove(currentMediaId)
+        }
 
         val isFullyDownloadedMedia =
             runCatching {
@@ -9580,11 +9065,7 @@ class MusicService :
             return dataSpec
         }
         val mediaId = dataSpec.key ?: return dataSpec
-        // A native SoundCloud item (sc_ media id) has no YouTube equivalent: resolve it
-        // through SoundCloud before anything else touches the id.
-        if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
-            return resolveSoundCloudDataSpec(dataSpec = dataSpec, mediaId = mediaId)
-        }
+
         val storedFormat =
             runBlocking(Dispatchers.IO) {
                 database.format(mediaId).first()
@@ -9632,22 +9113,94 @@ class MusicService :
                     .withKnownStreamLength(streamContentLength)
             }
 
-        // stream source modules (beta): enabled modules get first try, in priority order;
-        // YouTube Music stays the always-active fallback behind them
-        resolveModuleStream(mediaId, storedFormat)?.let { moduleStream ->
-            // the module's own file size only: the cache lengths above belong to YouTube's
-            // stream of the same song, and mixing the two up would mislabel the next fetch
-            val moduleLength =
-                moduleStream.contentLengthBytes ?: extractContentLengthFromUrl(moduleStream.url)
-            modulePlaybackFormat.value =
-                moduleStream.asPlaybackFormat(mediaId, storedFormat, moduleLength)
-            return dataSpec
-                .withUri(moduleStream.url.toUri())
-                .withKnownStreamLength(moduleLength)
-        }
-        // no module could serve it, so YouTube's own format describes the stream again
-        clearModulePlayback(mediaId)
+        // stream source priority: tried in the user's order, first one that serves the
+        // song wins. YouTube Music is a participant (usually first), resolved by the
+        // player's own path; the others match the song in their catalogs.
+        var firstFailure: Throwable? = null
 
+        // native SoundCloud items (sc_ media ids) have no YouTube equivalent: resolve
+        // through SoundCloud first, and only fall into the priority list if it can't
+        // serve the track (Go+ keeps its own clear message instead of silently
+        // hopping sources)
+        if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
+            try {
+                return resolveSoundCloudDataSpec(dataSpec, mediaId)
+            } catch (throwable: Throwable) {
+                if (throwable is PlaybackException &&
+                    throwable.message == getString(R.string.soundcloud_goplus_track)
+                ) {
+                    throw throwable
+                }
+                Timber.tag(TAG).w(throwable, "SoundCloud native resolution failed for %s; trying priority list", mediaId)
+                firstFailure = throwable
+            }
+        }
+
+        for (source in StreamFallbackResolver.priorityOrder()) {
+            when (source) {
+                PreferredStreamSource.YTM -> {
+                    // An "sc_<numeric>" id is not, and can never be, a YouTube video id, so
+                    // asking innertube for it is a guaranteed miss that still costs a full
+                    // player round trip. It is the longest single slice of the dead time the
+                    // player spends in BUFFERING before the real error surfaces.
+                    if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
+                        Timber.tag(TAG).d("skipping YouTube Music for native SoundCloud item %s", mediaId)
+                        continue
+                    }
+                    try {
+                        return resolveYouTubeDataSpec(
+                            dataSpec = dataSpec,
+                            mediaId = mediaId,
+                            storedFormat = storedFormat,
+                            knownContentLength = knownContentLength,
+                            lowDataModeActive = lowDataModeActive,
+                        )
+                    } catch (throwable: Throwable) {
+                        if (firstFailure == null) firstFailure = throwable
+                    }
+                }
+
+                else -> {
+                    try {
+                        resolveExternalStream(source, mediaId)?.let { externalStream ->
+                            // the source's own file size only: the cache lengths above belong
+                            // to YouTube's stream of the same song, and mixing the two up
+                            // would mislabel the next fetch
+                            val streamLength =
+                                externalStream.contentLengthBytes
+                                    ?: extractContentLengthFromUrl(externalStream.url)
+                            modulePlaybackFormat.value =
+                                externalStream.asPlaybackFormat(mediaId, storedFormat, streamLength)
+                            return dataSpec
+                                .withUri(externalStream.url.toUri())
+                                .withKnownStreamLength(streamLength)
+                        }
+                    } catch (throwable: Throwable) {
+                        if (firstFailure == null) firstFailure = throwable
+                    }
+                }
+            }
+        }
+        // nothing served it: the first failure carries the story the user sees
+        clearModulePlayback(mediaId)
+        throw (firstFailure ?: PlaybackException(
+            getString(R.string.error_no_stream),
+            null,
+            PlaybackException.ERROR_CODE_REMOTE_ERROR,
+        ))
+    }
+
+    /**
+     * YouTube Music's own resolution: innertube player response, format pick, url cache.
+     * Throws on failure so the priority loop can move on to the next source.
+     */
+    private fun resolveYouTubeDataSpec(
+        dataSpec: DataSpec,
+        mediaId: String,
+        storedFormat: FormatEntity?,
+        knownContentLength: Long?,
+        lowDataModeActive: Boolean,
+    ): DataSpec {
         val playbackResult: Result<YTPlayerUtils.PlaybackData> =
             runBlocking(Dispatchers.IO) {
                 withTimeoutOrNull(PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS) {
@@ -9785,6 +9338,7 @@ class MusicService :
         return dataSpec
             .withUri(streamUrl.toUri())
             .withKnownStreamLength(resolvedContentLength)
+
     }
 
     private fun DataSpec.withKnownStreamLength(knownContentLength: Long?): DataSpec {
@@ -9795,26 +9349,180 @@ class MusicService :
     }
 
     /**
-     * Asks the enabled stream source modules (beta) for this track, in priority order.
-     * Returns null when no module can serve it — the caller then uses YouTube Music.
+     * Resolves a native SoundCloud item (`sc_` media id) to its CDN stream.
+     *
+     * The resolved url is cached — this resolver runs on every DataSpec open, including
+     * seeks — and dropped again from onPlayerError, so a dead url is never retried.
+     * Go+ / preview tracks are rejected with a clear message instead of a stream.
+     */
+    private fun resolveSoundCloudDataSpec(
+        dataSpec: DataSpec,
+        mediaId: String,
+    ): DataSpec {
+        val trackId =
+            SoundCloudConverter.trackIdOf(mediaId)
+                ?: throw PlaybackException(
+                    getString(R.string.error_no_stream),
+                    null,
+                    PlaybackException.ERROR_CODE_REMOTE_ERROR,
+                )
+
+        soundCloudUrlCache[mediaId]
+            ?.takeIf {
+                it.isValidFor(
+                    authFingerprint = SoundCloudStreamFingerprint,
+                    minimumRemainingMs = SoundCloudStreamMinRemainingMs,
+                )
+            }?.let { cached ->
+                return dataSpec.withUri(cached.url.toUri())
+            }
+
+        val track =
+            runBlocking(Dispatchers.IO) {
+                withTimeoutOrNull(SoundCloudResolutionTimeoutMs) {
+                    val hydrated = SoundCloudClient.trackByIdMobile(trackId)
+                    hydrated ?: SoundCloudClient.trackById(trackId)
+                }
+            } ?: throw PlaybackException(
+                getString(R.string.error_no_stream),
+                null,
+                PlaybackException.ERROR_CODE_REMOTE_ERROR,
+            )
+
+        // remember what this track is: every fallback source below asks the same question
+        memoSoundCloudQuery(
+            mediaId,
+            TrackQuery(
+                title = track.title,
+                artists = listOf(track.artistName),
+                durationMs = track.durationMs,
+            ),
+        )
+
+        if (track.isGoPlus || !track.streamable) {
+            throw PlaybackException(
+                getString(R.string.soundcloud_goplus_track),
+                null,
+                PlaybackException.ERROR_CODE_REMOTE_ERROR,
+            )
+        }
+
+        val resolved =
+            runBlocking(Dispatchers.IO) {
+                withTimeoutOrNull(SoundCloudResolutionTimeoutMs) {
+                    SoundCloudClient.resolveProgressive(track)
+                }
+            } ?: throw PlaybackException(
+                getString(R.string.error_no_stream),
+                null,
+                PlaybackException.ERROR_CODE_REMOTE_ERROR,
+            )
+
+        val isMp3 = resolved.url.contains(".mp3")
+        modulePlaybackFormat.value =
+            SourceStream(
+                url = resolved.url,
+                format = StreamFormat.Progressive,
+                sourceLabel = "SoundCloud",
+                qualityLabel = if (isMp3) "MP3 128" else "AAC",
+                matched =
+                    MatchedTrack(
+                        id = trackId.toString(),
+                        title = track.title,
+                        artist = track.artistName,
+                        album = null,
+                        durationMs = track.durationMs,
+                        confidence = 1f,
+                    ),
+                codec = if (isMp3) "MP3" else "AAC",
+            ).asPlaybackFormat(mediaId, storedFormat = null, contentLength = null)
+
+        soundCloudUrlCache[mediaId] =
+            AuthScopedCacheValue(
+                url = resolved.url,
+                expiresAtMs = System.currentTimeMillis() + SoundCloudStreamTtlMs,
+                authFingerprint = SoundCloudStreamFingerprint,
+            )
+        return dataSpec.withUri(resolved.url.toUri())
+    }
+
+    /**
+     * Asks one fallback source (SoundCloud / JioSaavn / Monochrome) for this track.
+     * Returns null when it can't serve it — the caller moves on down the priority list.
      * Runs on the caller's thread (already a blocking IO context).
      */
-    private fun resolveModuleStream(
+    private fun resolveExternalStream(
+        source: PreferredStreamSource,
         mediaId: String,
-        storedFormat: FormatEntity?,
     ): SourceStream? {
-        if (StreamSourceManager.activeModules().isEmpty()) return null
-        val song = runBlocking(Dispatchers.IO) { database.song(mediaId).first() } ?: return null
-        val query = TrackQuery(
-            title = song.song.title,
-            artists = song.artists.map { it.name },
-            album = song.album?.title,
-            durationMs = song.song.duration.takeIf { it > 0 }?.toLong()?.times(1000L),
-        )
+        val song = runBlocking(Dispatchers.IO) { database.song(mediaId).first() }
+        val query =
+            song?.let {
+                TrackQuery(
+                    title = it.song.title,
+                    artists = it.artists.map { artist -> artist.name },
+                    album = it.album?.title,
+                    durationMs = it.song.duration.takeIf { d -> d > 0 }?.toLong()?.times(1000L),
+                )
+            } ?: queryForUntrackedMediaId(mediaId) ?: return null
         return runBlocking(Dispatchers.IO) {
-            withTimeoutOrNull(MODULE_RESOLUTION_TIMEOUT_MS) {
-                StreamSourceManager.resolve(query, mediaId)
+            withTimeoutOrNull(SOURCE_RESOLUTION_TIMEOUT_MS) {
+                StreamFallbackResolver.resolveExternal(source, query, mediaId)
             }
+        }
+    }
+
+    /**
+     * Songs played straight from an external queue (for example a SoundCloud chart)
+     * may have no database row yet: for sc_ ids the track is hydrated as a guest so
+     * the fallback sources still know what to match.
+     */
+    private fun queryForUntrackedMediaId(mediaId: String): TrackQuery? {
+        if (!SoundCloudConverter.isSoundCloudMediaId(mediaId)) return null
+        val trackId = SoundCloudConverter.trackIdOf(mediaId) ?: return null
+
+        // the resolver already hydrated this track before failing; reuse it rather than paying
+        // for the same two endpoints again for each source in the priority list
+        soundCloudQueryMemo[mediaId]?.let { (storedAtMs, memoQuery) ->
+            if (System.currentTimeMillis() - storedAtMs <= SoundCloudQueryMemoTtlMs) return memoQuery
+            soundCloudQueryMemo.remove(mediaId)
+        }
+
+        val track =
+            runBlocking(Dispatchers.IO) {
+                withTimeoutOrNull(SOURCE_RESOLUTION_TIMEOUT_MS) {
+                    SoundCloudClient.trackByIdMobile(trackId) ?: SoundCloudClient.trackById(trackId)
+                }
+            } ?: return null
+        val query =
+            TrackQuery(
+                title = track.title,
+                artists = listOf(track.artistName),
+                durationMs = track.durationMs,
+            )
+        memoSoundCloudQuery(mediaId, query)
+        return query
+    }
+
+    /**
+     * Records what a native sc_ track hydrated into, so the remaining fallback sources in the
+     * same resolution attempt can match it without fetching it again. Pruned opportunistically:
+     * this map lives for the whole service, so a long listening session would otherwise retain
+     * every SoundCloud track it ever touched.
+     */
+    private fun memoSoundCloudQuery(
+        mediaId: String,
+        query: TrackQuery,
+    ) {
+        val now = System.currentTimeMillis()
+        soundCloudQueryMemo[mediaId] = now to query
+        if (soundCloudQueryMemo.size <= SOUND_CLOUD_QUERY_MEMO_MAX) return
+        soundCloudQueryMemo.entries
+            .filter { now - it.value.first > SoundCloudQueryMemoTtlMs }
+            .forEach { soundCloudQueryMemo.remove(it.key) }
+        while (soundCloudQueryMemo.size > SOUND_CLOUD_QUERY_MEMO_MAX) {
+            val oldest = soundCloudQueryMemo.entries.minByOrNull { it.value.first } ?: break
+            soundCloudQueryMemo.remove(oldest.key)
         }
     }
 
@@ -10061,43 +9769,6 @@ class MusicService :
         return if (result < this) Long.MAX_VALUE else result
     }
 
-    /** SoundCloud CDN grants are short lived, so they are cached per media id and refreshed. */
-    private val soundCloudUrlCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
-
-    /**
-     * Resolves a native SoundCloud item to its progressive CDN url: hydrate the track
-     * through the guest-capable mobile endpoint, pick a progressive transcoding, done.
-     * A failure raises [PlaybackException] so the existing retry paths still apply.
-     */
-    private fun resolveSoundCloudDataSpec(dataSpec: DataSpec, mediaId: String): DataSpec {
-        val now = System.currentTimeMillis()
-        soundCloudUrlCache[mediaId]?.takeIf { it.second > now }?.let { cached ->
-            return dataSpec.buildUpon().setUri(cached.first.toUri()).build()
-        }
-
-        val stream =
-            runCatching {
-                SoundCloudConverter.trackIdOf(mediaId)?.let { trackId ->
-                    SoundCloudClient.trackByIdMobile(trackId)?.let { track ->
-                        SoundCloudClient.resolveProgressive(track)
-                    }
-                }
-            }.getOrNull()
-
-        if (stream == null || stream.url.isBlank()) {
-            soundCloudUrlCache.remove(mediaId)
-            Timber.w("SoundCloud stream unavailable for %s", mediaId)
-            throw PlaybackException(
-                getString(R.string.soundcloud_stream_unavailable),
-                null,
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-            )
-        }
-
-        soundCloudUrlCache[mediaId] = stream.url to (now + SOUNDCLOUD_URL_TTL_MS)
-        return dataSpec.buildUpon().setUri(stream.url.toUri()).build()
-    }
-
     private fun Uri.shouldBypassYouTubeResolver(): Boolean {
         val normalizedScheme = scheme?.lowercase(Locale.US)
         return normalizedScheme == "content" ||
@@ -10256,6 +9927,8 @@ class MusicService :
 
     private fun createRenderersFactory(
         gainAndSyncProcessor: PlaybackGainAndSyncAudioProcessor,
+        reverbProcessor: ReverbAudioProcessor,
+        jamesDspProcessor: JamesDspAudioProcessor,
     ) =
         object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -10269,6 +9942,8 @@ class MusicService :
                 .setAudioProcessorChain(
                     PlaybackAudioProcessorChain(
                         gainAndSyncProcessor = gainAndSyncProcessor,
+                        reverbProcessor = reverbProcessor,
+                        jamesDspProcessor = jamesDspProcessor,
                         silenceSkippingAudioProcessor =
                             SilenceSkippingAudioProcessor(),
                         sonicAudioProcessor = SonicAudioProcessor(),
@@ -10611,44 +10286,10 @@ class MusicService :
         )
     }
 
-    /**
-     * Queue persistence, coalesced.
-     *
-     * A transition used to write two JSON files holding the entire queue, and a crossfade is a
-     * transition plus a hand-over, so a single song change could write the queue three times.
-     * Those writes are the biggest allocation in the moment the fade is being drawn, which is
-     * where the log's garbage collection spikes come from.
-     */
-    private fun requestQueuePersist(reason: String) {
-        queuePersistJob?.cancel()
-        queuePersistJob =
-            scope.launch(SilentHandler) {
-                delay(QUEUE_PERSIST_DEBOUNCE_MS)
-                val fingerprint = queuePersistFingerprint()
-                if (fingerprint == lastQueuePersistFingerprint) return@launch
-                lastQueuePersistFingerprint = fingerprint
-                saveQueueToDisk()
-                lastQueuePersistFingerprint = queuePersistFingerprint()
-                Timber.tag(TAG).d("Queue persistence: wrote once for %s", reason)
-            }
-    }
-
-    private fun queuePersistFingerprint(): Int {
-        var result = player.mediaItemCount
-        result = result * 31 + player.currentMediaItemIndex
-        result = result * 31 + (player.currentPosition / 5_000L).toInt()
-        result = result * 31 + player.playWhenReady.hashCode()
-        result = result * 31 + player.repeatMode
-        result = result * 31 + player.shuffleModeEnabled.hashCode()
-        result = result * 31 + player.mediaItems.map { item -> item.mediaId }.hashCode()
-        return result
-    }
-
     private suspend fun saveQueueToDisk() {
         val saveGeneration = persistentSaveGeneration.get()
         val snapshot =
             withContext(Dispatchers.Main.immediate) {
-                PerfProbe.measure("the queue snapshot") {
                 if (
                     saveGeneration != persistentSaveGeneration.get() ||
                     isRestoringPersistentState ||
@@ -10681,7 +10322,6 @@ class MusicService :
                     )
 
                 persistQueue to persistPlayerState
-                }
             } ?: return
 
         withContext(Dispatchers.IO) {
@@ -10766,7 +10406,7 @@ class MusicService :
         clearDiscordServiceStoppingIfRevived("bind")
         val result = super.onBind(intent) ?: binder
         if (player.mediaItemCount > 0 && player.currentMediaItem != null) {
-            publishCurrentMediaMetadata()
+            currentMediaMetadata.value = player.currentMetadata
             scope.launch {
                 delay(50)
                 updateNotification()
@@ -10812,7 +10452,7 @@ class MusicService :
                         reason = "task_removed_stop_music_on_task_clear",
                         force = true,
                     )
-                    runCatching { stopAndClearPlayback(clearPersistentState = true) }
+                    runCatching { stopAndClearPlayback(clearPersistentState = true, fadeOut = false) }
                     stopForegroundAndSelf()
                     return
                 }
@@ -10884,15 +10524,17 @@ class MusicService :
         clearDiscordServiceStoppingIfRevived("start_command")
         when (intent?.action) {
             "dev.citali.lunartune.WIDGET_PLAY_PAUSE" -> {
-                if (player.isPlaying) player.pause() else player.play()
+                if (player.isPlaying) requestPlaybackStop() else requestPlaybackStart()
             }
 
             "dev.citali.lunartune.WIDGET_SKIP_NEXT" -> {
                 if (!manualSeekToIndexWithCrossfade(player.nextMediaItemIndex)) {
                     if (player.hasNextMediaItem()) {
-                        player.seekToNext()
-                        player.prepare()
-                        player.play()
+                        requestSongChange {
+                            player.seekToNext()
+                            player.prepare()
+                            player.playWhenReady = true
+                        }
                     }
                 }
             }
@@ -10900,9 +10542,11 @@ class MusicService :
             "dev.citali.lunartune.WIDGET_SKIP_PREV" -> {
                 if (!manualSeekToIndexWithCrossfade(player.previousMediaItemIndex)) {
                     if (player.hasPreviousMediaItem()) {
-                        player.seekToPrevious()
-                        player.prepare()
-                        player.play()
+                        requestSongChange {
+                            player.seekToPrevious()
+                            player.prepare()
+                            player.playWhenReady = true
+                        }
                     }
                 }
             }
@@ -10951,48 +10595,6 @@ class MusicService :
             hasResumablePlayback: Boolean,
         ): Boolean = startInForegroundRequired || hasResumablePlayback
 
-        /** How far back the endless queue looks when deciding a song is "just played". */
-        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L
-
-        /** Songs by one artist allowed in the queue's tail before the rest are dropped. */
-        const val INFINITE_QUEUE_ARTIST_CAP = 2
-
-        /** The cap used when a page knows a single artist, so the queue never goes silent. */
-        const val INFINITE_QUEUE_RELAXED_ARTIST_CAP = 4
-
-        /** Below this many songs the endless queue pulls another radio page before giving up. */
-        const val INFINITE_QUEUE_MIN_APPEND = 5
-
-        /** How many extra pages one endless-queue pass may pull. */
-        const val INFINITE_QUEUE_REFILL_PAGES = 2
-
-        /** A song left sooner than this counts as skipped. */
-        const val INFINITE_QUEUE_SKIP_WINDOW_MS = 30_000L
-
-        /** How long an artist stays out of the rotation after a skip. */
-        const val INFINITE_QUEUE_SKIP_COOLDOWN_MS = 30L * 60L * 1000L
-
-        /** Two bootstrap passes may not run closer together than this. */
-        const val INFINITE_QUEUE_MIN_INTERVAL_MS = 15_000L
-
-        /** Transition work slower than this shows up in the log as a frame the app took. */
-        const val TRANSITION_SLOW_WORK_MS = 16L
-
-        /** Songs kept warm ahead of the playing one when the setting has never been touched. */
-        const val DEFAULT_PRELOAD_QUEUE_COUNT = 3
-
-        /** One album may take this many slots before its songs are pushed back. */
-        const val ENDLESS_ALBUM_PER_WINDOW = 2
-
-        /** Window used by the album cap, in songs. */
-        const val ENDLESS_ALBUM_WINDOW = 10
-
-        /** Roughly this share of a batch is kept for artists the device has never played. */
-        const val ENDLESS_DISCOVERY_RATIO = 0.3
-
-        /** How many library songs one offline pass adds. */
-        const val INFINITE_OFFLINE_BATCH_SIZE = 8
-
         const val ROOT = "root"
         const val HOME = "home"
         const val HOME_QUICK_PICKS = "home_quick_picks"
@@ -11011,15 +10613,17 @@ class MusicService :
         const val ONLINE_PLAYLIST = "online_playlist"
 
         private const val TAG = "MusicService"
-        private const val QUEUE_PERSIST_DEBOUNCE_MS = 700L
-        private const val TRANSITION_SETTLE_MS = 1_000L
-        private const val POST_FADE_SETTLE_MS = 1_500L
-        private const val TRANSITION_WORK_DEDUPE_MS = 3_000L
-        private const val TRANSITION_SETTLE_POLL_MS = 100L
-        private const val CROSSFADE_SETTLE_TIMEOUT_MS = 15_000L
         private const val AUDIO_EFFECT_INITIALIZATION_MAX_ATTEMPTS = 4
         private const val AUDIO_EFFECT_INITIALIZATION_RETRY_DELAY_MS = 250L
         private const val INFINITE_QUEUE_MAX_BOOTSTRAP_PAGES = 3
+
+        /**
+         * How long the old song takes to fade away when another song is picked.
+         *
+         * A song change is quicker than a stop, so the sound does not have to be gone
+         * for long before the next one comes in.
+         */
+        private const val SONG_CHANGE_FADE_OUT_MS = 320L
         private const val DISCORD_SYNC_TAG = "DiscordSync"
         private const val DISCORD_HOLD_TIMEOUT_MS = 7_000L
         private const val DISCORD_KEEP_ALIVE_MS = 3 * 60 * 1000L
@@ -11036,7 +10640,7 @@ class MusicService :
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 1024 * 1024L
         const val PLAYER_CACHE_FRAGMENT_SIZE = 128 * 1024L
-        private const val PLAYBACK_FORMAT_ID_METADATA_KEY = "applemusic_itag"
+        private const val PLAYBACK_FORMAT_ID_METADATA_KEY = "lunartune_itag"
         val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
@@ -11057,16 +10661,8 @@ class MusicService :
         const val MIN_CROSSFADE_DURATION_MS = 500L
         const val CROSSFADE_END_GUARD_MS = 150L
         const val CROSSFADE_PREPARE_AHEAD_MS = 30_000L
-        const val CROSSFADE_READY_TIMEOUT_MS = 12_000L
+        const val CROSSFADE_READY_TIMEOUT_MS = 5_000L
         const val CROSSFADE_HANDOFF_READY_TIMEOUT_MS = 5_000L
-
-        /** How long a player has to keep advancing before it may take the sound over. */
-        const val CROSSFADE_AUDIBLE_CONFIRM_MS = 120L
-        const val CROSSFADE_AUDIBLE_TIMEOUT_MS = 1_500L
-        const val CROSSFADE_AUDIBLE_POLL_MS = 16L
-
-        /** Grace period before the pipeline that lost a crossfade is released. */
-        const val CROSSFADE_OLD_PLAYER_RELEASE_DELAY_MS = 2_000L
         const val CROSSFADE_FALLBACK_READY_TIMEOUT_MS = 4_000L
         const val CROSSFADE_HANDOFF_BUFFER_MS = 5_000L
         const val CROSSFADE_HANDOFF_SEEK_GUARD_MS = 2_500L
@@ -11075,17 +10671,8 @@ class MusicService :
         const val CROSSFADE_HANDOFF_RESEEK_LEAD_MS = 65L
         const val CROSSFADE_HANDOFF_SPLICE_SAFETY_MS = 8L
         const val CROSSFADE_HANDOFF_SPLICE_DRAIN_TIMEOUT_MS = 1_200L
-
-        /** quiet moment after the dropped frames leave the pipeline, before the seam is crossed */
-        const val CROSSFADE_HANDOFF_SETTLE_MS = 220L
         const val CROSSFADE_HANDOFF_MAX_DRIFT_MS = 12L
-        /**
-         * How long the two equal-amplitude halves take to trade places. At 36 ms this was
-         * effectively a cut with a tiny ramp, and the seam was audible as a tick on every
-         * transition; the players carry the same track at this point, so a slightly longer
-         * ramp stays free of phasing as long as the sample-accurate alignment holds.
-         */
-        const val CROSSFADE_HANDOFF_DURATION_MS = 240L
+        const val CROSSFADE_HANDOFF_DURATION_MS = 36L
         const val CROSSFADE_HANDOFF_FRAME_MS = 4L
         const val CROSSFADE_HANDOFF_POLL_MS = 4L
         const val CROSSFADE_MIN_BUFFER_BEFORE_START_MS = 5_000L
@@ -11113,15 +10700,21 @@ class MusicService :
         const val STALL_RECOVERY_RETRY_TIMEOUT_MS = 45_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
-        const val MODULE_RESOLUTION_TIMEOUT_MS = 3_000L
+        const val SOURCE_RESOLUTION_TIMEOUT_MS = 12_000L
+
+    private const val SoundCloudResolutionTimeoutMs = 15_000L
+    private const val SoundCloudStreamTtlMs = 30 * 60 * 1000L
+    private const val SoundCloudStreamMinRemainingMs = 10_000L
+    private const val SoundCloudStreamFingerprint = "soundcloud"
+        // How long a hydrated sc_ track stays reusable by the fallback sources. Only needs to
+        // outlive one resolution attempt; a minute covers retries without going stale.
+        private const val SoundCloudQueryMemoTtlMs = 60_000L
+
+        // Ceiling on how many sc_ tracks may sit in that memo at once.
+        private const val SOUND_CLOUD_QUERY_MEMO_MAX = 32
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
-        const val CROSSFADE_VOLUME_REFRESH_TICKS = 8
-
-
-        /** how long the faded-out pipeline idles silently before it is released */
-        const val SECONDARY_HANDOFF_RELEASE_DELAY_MS = 1_500L
         const val MIN_AUDIBLE_EFFECTIVE_VOLUME = 0.01f
         const val STUCK_MUTED_VOLUME_EPSILON = 0.001f
         const val AUDIBLE_PLAYBACK_VOLUME_CHECK_MS = 2_000L
@@ -11139,5 +10732,3 @@ private const val SkipSilenceRetentionRatio = 0.15f
 private const val SkipSilenceMaxKeptUs = 400_000L
 private const val SkipSilenceMinVolumePercent = 10
 private const val SkipSilenceThresholdLevel: Short = 500
-
-private const val SOUNDCLOUD_URL_TTL_MS = 15 * 60 * 1000L

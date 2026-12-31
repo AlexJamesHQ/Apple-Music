@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -931,8 +930,7 @@ fun PlayerPlaybackControls(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             if (playbackState == STATE_ENDED) {
-                                playerConnection.player.seekTo(0, 0)
-                                playerConnection.player.playWhenReady = true
+                                playerConnection.restartCurrentSong()
                             } else {
                                 playerConnection.togglePlayPause()
                             }
@@ -1098,8 +1096,7 @@ fun PlayerPlaybackControls(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             if (playbackState == STATE_ENDED) {
-                                playerConnection.player.seekTo(0, 0)
-                                playerConnection.player.playWhenReady = true
+                                playerConnection.restartCurrentSong()
                             } else {
                                 playerConnection.togglePlayPause()
                             }
@@ -1275,8 +1272,7 @@ fun PlayerPlaybackControls(
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
+                                    playerConnection.restartCurrentSong()
                                 } else {
                                     playerConnection.togglePlayPause()
                                 }
@@ -1412,8 +1408,7 @@ fun PlayerPlaybackControls(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
+                                    playerConnection.restartCurrentSong()
                                 } else {
                                     playerConnection.togglePlayPause()
                                 }
@@ -1767,8 +1762,7 @@ fun V8PlayerControlsContent(
         remember(playbackState, playerConnection) {
             {
                 if (playbackState == STATE_ENDED) {
-                    playerConnection.player.seekTo(0, 0)
-                    playerConnection.player.playWhenReady = true
+                    playerConnection.restartCurrentSong()
                 } else {
                     playerConnection.togglePlayPause()
                 }
@@ -1979,8 +1973,7 @@ fun V8PlayerContent(
             onNextClick = playerConnection::seekToNext,
             onPlayPauseClick = {
                 if (playbackState == STATE_ENDED) {
-                    playerConnection.player.seekTo(0, 0)
-                    playerConnection.player.playWhenReady = true
+                    playerConnection.restartCurrentSong()
                 } else {
                     playerConnection.togglePlayPause()
                 }
@@ -2027,8 +2020,7 @@ fun V8PlayerContent(
             onNextClick = playerConnection::seekToNext,
             onPlayPauseClick = {
                 if (playbackState == STATE_ENDED) {
-                    playerConnection.player.seekTo(0, 0)
-                    playerConnection.player.playWhenReady = true
+                    playerConnection.restartCurrentSong()
                 } else {
                     playerConnection.togglePlayPause()
                 }
@@ -2071,8 +2063,7 @@ fun V8PlayerContent(
             onNextClick = playerConnection::seekToNext,
             onPlayPauseClick = {
                 if (playbackState == STATE_ENDED) {
-                    playerConnection.player.seekTo(0, 0)
-                    playerConnection.player.playWhenReady = true
+                    playerConnection.restartCurrentSong()
                 } else {
                     playerConnection.togglePlayPause()
                 }
@@ -2927,8 +2918,7 @@ fun V9PlayerContent(
     val onArtistClick = titleActions.onArtistClick
     val onPlayPauseClick = {
         if (playbackState == STATE_ENDED) {
-            playerConnection.player.seekTo(0, 0)
-            playerConnection.player.playWhenReady = true
+            playerConnection.restartCurrentSong()
         } else {
             playerConnection.togglePlayPause()
         }

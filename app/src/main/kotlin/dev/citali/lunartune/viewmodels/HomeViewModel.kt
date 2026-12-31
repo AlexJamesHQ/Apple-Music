@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -30,7 +29,6 @@ import dev.citali.lunartune.aicontentfilter.ObserveAiContentFilterUseCase
 import dev.citali.lunartune.auth.SwitchSavedYouTubeAccountUseCase
 import dev.citali.lunartune.constants.AccountChannelHandleKey
 import dev.citali.lunartune.constants.AccountEmailKey
-import dev.citali.lunartune.constants.AccountAvatarUrlKey
 import dev.citali.lunartune.constants.AccountNameKey
 import dev.citali.lunartune.constants.DataSyncIdKey
 import dev.citali.lunartune.constants.HideExplicitKey
@@ -64,12 +62,9 @@ import dev.citali.lunartune.models.SimilarRecommendation
 import dev.citali.lunartune.utils.SavedAccount
 import dev.citali.lunartune.utils.SpeedDialPinType
 import dev.citali.lunartune.utils.SyncUtils
-import dev.citali.lunartune.constants.NeverRecommendSongIdsKey
 import dev.citali.lunartune.utils.dataStore
-import dev.citali.lunartune.utils.parseIdSet
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.parseSpeedDialPins
-import dev.citali.lunartune.utils.NetworkConnectivityObserver
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.utils.toPlaybackAuthState
 import timber.log.Timber
@@ -190,8 +185,6 @@ private data class HomeStateInputs(
     }
 }
 
-private const val HOME_LOG_TAG = "Home"
-
 @HiltViewModel
 class HomeViewModel
     @Inject
@@ -205,7 +198,6 @@ class HomeViewModel
         private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
         private val filterAiContent: FilterAiContentUseCase,
         private val loadPersonalizedQuickPicksUseCase: LoadPersonalizedQuickPicksUseCase,
-        private val networkConnectivity: NetworkConnectivityObserver,
     ) : ViewModel() {
         private val isRefreshing = MutableStateFlow(false)
         private val isLoading = MutableStateFlow(false)
@@ -394,14 +386,6 @@ class HomeViewModel
                         .filterBlockedArtists(blockedArtistIds),
                     aiContentFilterPolicy,
                 )
-            Timber.tag(HOME_LOG_TAG).i(
-                "quick picks candidates=%d afterFilters=%d hideExplicit=%s hideVideo=%s blockedArtists=%d",
-                songs.size,
-                filteredSongs.size,
-                hideExplicit,
-                hideVideo,
-                blockedArtistIds.size,
-            )
             if (filteredSongs.isEmpty()) return false
 
             remoteQuickPicks.value =
@@ -443,28 +427,14 @@ class HomeViewModel
                     .filter { it is Song || it is Album }
         }
 
-        /**
-         * Songs the listener has explicitly silenced ("never recommend"), honoured here as well as
-         * in the queue. The home shelf used to ignore the setting entirely, so a song that had been
-         * switched off kept coming back to the one place the listener looks first.
-         */
-        private suspend fun neverRecommendedSongIds(): Set<String> =
-            parseIdSet(context.dataStore.data.first()[NeverRecommendSongIdsKey].orEmpty())
-
         private suspend fun quickPicksWithFallback(primary: List<Song>): List<Song> {
-            val silenced = neverRecommendedSongIds()
-            val primaryPicks = primary.toQuickPickSample().filterNot { song -> song.id in silenced }
+            val primaryPicks = primary.toQuickPickSample()
             if (primaryPicks.isNotEmpty()) return primaryPicks
 
-            val recentPicks =
-                database
-                    .recentSongs(limit = 60)
-                    .first()
-                    .toQuickPickSample()
-                    .filterNot { song -> song.id in silenced }
+            val recentPicks = database.recentSongs(limit = 60).first().toQuickPickSample()
             if (recentPicks.isNotEmpty()) return recentPicks
 
-            return database.allSongs().first().toQuickPickSample().filterNot { song -> song.id in silenced }
+            return database.allSongs().first().toQuickPickSample()
         }
 
         private fun lastListenQuickPicksFlow(): Flow<List<Song>> =
@@ -631,39 +601,23 @@ class HomeViewModel
                         YouTube
                             .home()
                             .onSuccess { page ->
-                                val sectionSummary = ArrayList<String>(page.sections.size)
-                                val keptSections =
-                                    page.sections.mapNotNull { section ->
-                                        val keptItems =
-                                            filterAiContent(
-                                                section.items
-                                                    .filterExplicit(hideExplicit)
-                                                    .filterVideo(hideVideo)
-                                                    .filterBlockedArtists(blockedArtistIds),
-                                                aiContentFilterPolicy,
-                                            )
-                                        sectionSummary += "${section.title}:${section.items.size}->${keptItems.size}"
-                                        // A shelf that lost every item is dropped instead of being
-                                        // drawn as a title with an empty row underneath it.
-                                        section.copy(items = keptItems).takeIf { keptItems.isNotEmpty() }
-                                    }
                                 val filteredPage =
                                     page.copy(
                                         chips = filterHomeChips(page.chips),
-                                        sections = keptSections,
+                                        sections =
+                                            page.sections.map { section ->
+                                                section.copy(
+                                                    items =
+                                                        filterAiContent(
+                                                            section.items
+                                                                .filterExplicit(hideExplicit)
+                                                                .filterVideo(hideVideo)
+                                                                .filterBlockedArtists(blockedArtistIds),
+                                                            aiContentFilterPolicy,
+                                                        ),
+                                                )
+                                            },
                                     )
-                                // Home is the screen where a missing song is invisible: it may
-                                // never have arrived, or one of the three filters may have eaten
-                                // it. This line answers that from a log without a debug build.
-                                Timber.tag(HOME_LOG_TAG).i(
-                                    "home sections=%d chips=%d hideExplicit=%s hideVideo=%s blockedArtists=%d kept=%s",
-                                    page.sections.size,
-                                    page.chips?.size ?: 0,
-                                    hideExplicit,
-                                    hideVideo,
-                                    blockedArtistIds.size,
-                                    sectionSummary.joinToString(separator = " | "),
-                                )
                                 val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                                 homePage.value = pageWithoutQuickPicks
                                 // The shelves are up as fast as possible; the "Quick picks" shelf
@@ -678,7 +632,6 @@ class HomeViewModel
                                     }
                                 }
                             }.onFailure {
-                                Timber.tag(HOME_LOG_TAG).w(it, "home feed failed")
                                 reportException(it)
                                 loadError.value = R.string.error_unknown
                             }
@@ -717,12 +670,6 @@ class HomeViewModel
             val aiContentFilterPolicy = loadAiContentFilterPolicy()
             val fromTimeStamp = System.currentTimeMillis() - 86400000 * 7 * 2
 
-            Timber.tag(HOME_LOG_TAG).d(
-                "similar recommendations: hideExplicit=%s hideVideo=%s blockedArtists=%d",
-                hideExplicit,
-                hideVideo,
-                blockedArtistIds.size,
-            )
             val artistRecommendations =
                 database
                     .mostPlayedArtists(fromTimeStamp, limit = 10)
@@ -803,13 +750,6 @@ class HomeViewModel
             _accountImageUrl.value = null
             accountPlaylists.value = null
             _accountChannelsState.value = AccountChannelsState.Empty
-            // The cached copy goes too, or the next launch would greet the account just signed
-            // out with its own face.
-            viewModelScope.launch(Dispatchers.IO) {
-                runCatching {
-                    context.dataStore.edit { preferences -> preferences.remove(AccountAvatarUrlKey) }
-                }
-            }
         }
 
         private fun prepareYouTubeAccount(cookie: String): Boolean =
@@ -822,9 +762,8 @@ class HomeViewModel
             }
 
         private suspend fun refreshAccountIdentity() {
-            // The name and the picture are deliberately *not* blanked first any more. With no
-            // network at launch this used to wipe the cached identity and then fail, so the
-            // avatar stayed empty until the app was restarted somewhere with wifi.
+            _accountName.value = ""
+            _accountImageUrl.value = null
             _accountChannelsState.value = AccountChannelsState.Loading
 
             try {
@@ -833,15 +772,6 @@ class HomeViewModel
                     .onSuccess { info ->
                         _accountName.value = info.name
                         _accountImageUrl.value = info.thumbnailUrl
-                        // Written down so the next launch can show it before any request is made.
-                        runCatching {
-                            context.dataStore.edit { preferences ->
-                                preferences[AccountNameKey] = info.name
-                                info.thumbnailUrl
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?.let { preferences[AccountAvatarUrlKey] = it }
-                            }
-                        }
                     }.onFailure { error ->
                         Timber.w(error, "Failed to fetch account info")
                     }
@@ -1138,32 +1068,6 @@ class HomeViewModel
 
         init {
             observeQuickPicks()
-
-            viewModelScope.launch(Dispatchers.IO) {
-                // Show the last known identity straight away: its bytes are already in Coil's
-                // disk cache, all that was missing offline was the url to look them up by.
-                val preferences = context.dataStore.data.first()
-                preferences[AccountNameKey]
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { if (_accountName.value.isEmpty()) _accountName.value = it }
-                preferences[AccountAvatarUrlKey]
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { if (_accountImageUrl.value == null) _accountImageUrl.value = it }
-            }
-
-            viewModelScope.launch(Dispatchers.IO) {
-                networkConnectivity.onlineEpoch.drop(1).collect {
-                    // Wifi came back while the app was open: fetch what failed, without needing a
-                    // restart first.
-                    val cookie = context.dataStore.data.first()[InnerTubeCookieKey]
-                    if (hasYouTubeLoginCookie(cookie)) {
-                        refreshAccountIdentity()
-                    }
-                    if (homePage.value == null || loadError.value != null) {
-                        load()
-                    }
-                }
-            }
 
             viewModelScope.launch(Dispatchers.IO) {
                 load()

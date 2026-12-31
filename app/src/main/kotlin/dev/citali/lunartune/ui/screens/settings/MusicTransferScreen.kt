@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -10,8 +9,6 @@
 
 package dev.citali.lunartune.ui.screens.settings
 
-import android.content.ClipboardManager
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -83,8 +78,8 @@ import dev.citali.lunartune.ui.menu.AddToPlaylistDialogOnline
 import dev.citali.lunartune.ui.menu.LoadingScreen
 
 private enum class MusicTransferSource {
-    LINK,
     SPOTIFY,
+    APPLE_MUSIC,
 }
 
 @Composable
@@ -94,10 +89,9 @@ fun MusicTransferScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    var selectedSource by rememberSaveable { mutableStateOf(MusicTransferSource.LINK) }
-    var pastedLink by rememberSaveable { mutableStateOf("") }
+    var selectedSource by rememberSaveable { mutableStateOf(MusicTransferSource.SPOTIFY) }
+    var appleMusicUrl by rememberSaveable { mutableStateOf("") }
     var pendingPlaylistTitle by rememberSaveable { mutableStateOf("") }
-    var pendingSingleTrack by rememberSaveable { mutableStateOf(false) }
     val pendingSongs = remember { mutableStateListOf<Song>() }
     var showDestinationPicker by remember { mutableStateOf(false) }
     var isImportProcessing by remember { mutableStateOf(false) }
@@ -120,7 +114,6 @@ fun MusicTransferScreen(
             when (event) {
                 is MusicTransferEvent.PlaylistReady -> {
                     pendingPlaylistTitle = event.title
-                    pendingSingleTrack = event.isSingleTrack
                     pendingSongs.clear()
                     pendingSongs.addAll(event.songs)
                     showDestinationPicker = true
@@ -164,21 +157,6 @@ fun MusicTransferScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
-                    selected = selectedSource == MusicTransferSource.LINK,
-                    onClick = {
-                        selectedSource = MusicTransferSource.LINK
-                        viewModel.dismissError()
-                    },
-                    label = { Text(stringResource(R.string.music_transfer_link_tab)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.link),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                )
-                FilterChip(
                     selected = selectedSource == MusicTransferSource.SPOTIFY,
                     onClick = {
                         selectedSource = MusicTransferSource.SPOTIFY
@@ -188,6 +166,21 @@ fun MusicTransferScreen(
                     leadingIcon = {
                         Icon(
                             painter = painterResource(R.drawable.spotify_icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+                FilterChip(
+                    selected = selectedSource == MusicTransferSource.APPLE_MUSIC,
+                    onClick = {
+                        selectedSource = MusicTransferSource.APPLE_MUSIC
+                        viewModel.dismissError()
+                    },
+                    label = { Text(stringResource(R.string.music_transfer_apple_music)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.music_note),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -204,15 +197,6 @@ fun MusicTransferScreen(
                 )
             }
 
-            state.warningMessage?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                )
-            }
-
             when (selectedSource) {
                 MusicTransferSource.SPOTIFY -> {
                     SpotifyTransferContent(
@@ -224,16 +208,16 @@ fun MusicTransferScreen(
                     )
                 }
 
-                MusicTransferSource.LINK -> {
-                    LinkTransferContent(
-                        link = pastedLink,
-                        onLinkChange = {
-                            pastedLink = it
+                MusicTransferSource.APPLE_MUSIC -> {
+                    AppleMusicTransferContent(
+                        url = appleMusicUrl,
+                        onUrlChange = {
+                            appleMusicUrl = it
                             viewModel.dismissError()
                         },
-                        isLoading = state.isLoadingLink,
+                        isLoading = state.isLoadingAppleMusic,
                         isOtherSourceLoading = state.loadingSpotifyPlaylistId != null,
-                        onLoad = { viewModel.importLink(pastedLink) },
+                        onLoad = { viewModel.loadAppleMusicPlaylist(appleMusicUrl) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -245,14 +229,9 @@ fun MusicTransferScreen(
         isVisible = showDestinationPicker,
         allowSyncing = true,
         showDestinationTypeLabels = true,
-        // A single-song link has nothing worth naming a new playlist after, so the picker opens
-        // on the existing playlists and only suggests a new one when the listener types a name.
-        initialTextFieldValue = pendingPlaylistTitle.takeUnless { pendingSingleTrack },
+        initialTextFieldValue = pendingPlaylistTitle,
         songs = pendingSongs,
-        onDismiss = {
-            showDestinationPicker = false
-            pendingSingleTrack = false
-        },
+        onDismiss = { showDestinationPicker = false },
         onProgressStart = { isImportProcessing = it },
         onPercentageChange = { importProgress = it },
         onStatusChange = { importStatus = it },
@@ -445,65 +424,42 @@ private fun SpotifyTransferPlaylistRow(
 }
 
 @Composable
-private fun LinkTransferContent(
-    link: String,
-    onLinkChange: (String) -> Unit,
+private fun AppleMusicTransferContent(
+    url: String,
+    onUrlChange: (String) -> Unit,
     isLoading: Boolean,
     isOtherSourceLoading: Boolean,
     onLoad: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = stringResource(R.string.music_transfer_paste_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 20.dp),
-        )
-        Text(
-            text = stringResource(R.string.music_transfer_paste_description),
+            text = stringResource(R.string.music_transfer_apple_public_only),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
         )
         OutlinedTextField(
-            value = link,
-            onValueChange = onLinkChange,
+            value = url,
+            onValueChange = onUrlChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.music_transfer_paste_hint)) },
-            placeholder = { Text(stringResource(R.string.music_transfer_paste_placeholder)) },
+            label = { Text(stringResource(R.string.music_transfer_apple_link_label)) },
+            placeholder = { Text(stringResource(R.string.music_transfer_apple_link_hint)) },
             singleLine = true,
-            trailingIcon = {
-                TextButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                        val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
-                        if (!text.isNullOrBlank()) onLinkChange(text.trim())
-                    },
-                ) {
-                    Text(stringResource(R.string.music_transfer_paste_action))
-                }
-            },
         )
+        Spacer(Modifier.height(16.dp))
         Button(
             onClick = onLoad,
-            enabled = link.isNotBlank() && !isLoading && !isOtherSourceLoading,
+            enabled = url.isNotBlank() && !isLoading && !isOtherSourceLoading,
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (isLoading) {
                 CircularWavyProgressIndicator(modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            Text(stringResource(R.string.music_transfer_read_playlist))
+            Text(stringResource(R.string.music_transfer_load_apple_playlist))
         }
-        Text(
-            text = stringResource(R.string.music_transfer_paste_footnote),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp),
-        )
     }
 }

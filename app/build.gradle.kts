@@ -62,19 +62,9 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // Deliberately different from upstream's dev.citali.lunartune: this fork installs side by
-        // side with the original app instead of trying to replace/update it (a different signing
-        // key would otherwise make INSTALL_FAILED_UPDATE_INCOMPATIBLE).
-        applicationId = "com.alexjames.applemusic"
+    applicationId = "com.alexjames.applemusic"
         minSdk = 26
         targetSdk = 37
-        // dev carries a higher build number than the released 2.3 (230) so that a sideloaded
-        // dev APK is a real update instead of a same-version reinstall the installer can skip.
-        // A .dev identity build is a test build. It carries the commit-hash badge and never asks
-        // to update itself: the updater would otherwise offer the release APK, which has a
-        // different package name and cannot replace this one. Derived from the applicationId so
-        // the release line can never inherit the flag by accident.
-        buildConfigField("boolean", "SHOW_BUILD_HASH", "${applicationId?.endsWith(".dev") ?: false}")
         versionCode = 270
         versionName = "2.5"
 
@@ -139,6 +129,15 @@ android {
             buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"$discordRedirectScheme\"")
             manifestPlaceholders["discordRedirectScheme"] = discordRedirectScheme
         }
+        create("foss") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"foss\"")
+            buildConfigField("boolean", "UPDATER_AVAILABLE", "true")
+            buildConfigField("String", "DISCORD_APPLICATION_ID", "\"$discordApplicationId\"")
+            buildConfigField("long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
+            buildConfigField("String", "DISCORD_REDIRECT_SCHEME", "\"$discordRedirectScheme\"")
+            manifestPlaceholders["discordRedirectScheme"] = discordRedirectScheme
+        }
         create("mobile") {
             dimension = "device"
             buildConfigField("String", "DEVICE", "\"mobile\"")
@@ -176,6 +175,13 @@ android {
         }
     }
 
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (hasReleaseSigningConfig) {
@@ -192,12 +198,8 @@ android {
             if (hasReleaseSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // Dev builds skip R8: minifying and shrinking this app is the single most expensive step
-            // in the pipeline (it dominates a twenty-eight minute run). Release builds - anything on
-            // a tag - keep both, which is where obfuscation and the small APK actually matter.
-            val fastDevBuild = (project.findProperty("fastDevBuild") as String?)?.toBoolean() ?: false
-            isMinifyEnabled = !fastDevBuild
-            isShrinkResources = !fastDevBuild
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

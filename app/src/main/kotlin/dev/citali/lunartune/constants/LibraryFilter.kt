@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -18,13 +17,17 @@ enum class LibraryFilter {
     LIBRARY,
 }
 
+// Ships as Library, Songs, SoundCloud, Spotify, then the remaining tabs in their original
+// relative order. Only a fresh install (or a device that never opened "Arrange library chips")
+// reads this: anyone who has arranged the chips already keeps their stored order, because
+// toLibraryFilterOrder() honours the saved list and appends anything new behind it.
 val DefaultLibraryFilterOrder =
     listOf(
         LibraryFilter.LIBRARY,
-        LibraryFilter.PLAYLISTS,
-        LibraryFilter.SPOTIFY,
-        LibraryFilter.SOUNDCLOUD,
         LibraryFilter.SONGS,
+        LibraryFilter.SOUNDCLOUD,
+        LibraryFilter.SPOTIFY,
+        LibraryFilter.PLAYLISTS,
         LibraryFilter.ARTISTS,
         LibraryFilter.ALBUMS,
     )

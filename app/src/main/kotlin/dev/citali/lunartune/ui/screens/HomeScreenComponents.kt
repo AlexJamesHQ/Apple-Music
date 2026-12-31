@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -1249,23 +1248,6 @@ private fun YouTubeGridItemWrapper(
                 .focusable()
                 .combinedClickable(
                     onClick = {
-                        // Which card was tapped and where it was meant to lead. A card that
-                        // does nothing is otherwise invisible in a log: this line says whether
-                        // the tap was even delivered and which route it picked.
-                        timber.log.Timber
-                            .tag("Home")
-                            .i(
-                                "home tap %s \"%s\" (%s) -> %s",
-                                item::class.simpleName,
-                                item.title,
-                                item.id,
-                                when (item) {
-                                    is SongItem -> "radio"
-                                    is AlbumItem -> "album"
-                                    is ArtistItem -> "artist"
-                                    else -> "online_playlist"
-                                },
-                            )
                         when (item) {
                             is SongItem -> {
                                 playerConnection.playQueue(

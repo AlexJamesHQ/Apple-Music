@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -31,6 +30,7 @@ import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeClient
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.ANDROID_MUSIC
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.ANDROID_VR_1_65_10
+import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.ANDROID_VR_NO_AUTH
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.IOS
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.MWEB
 import moe.rukamori.archivetune.innertube.models.YouTubeClient.Companion.TVHTML5
@@ -55,16 +55,11 @@ object YTPlayerUtils {
     private const val FAILED_CLIENT_BACKOFF_MS = 10 * 60 * 1000L
     private const val DEFAULT_STREAM_EXPIRE_SECONDS = 300
     private const val MAX_PLAYBACK_DATA_CACHE_ENTRIES = 128
-    private const val MAX_STREAM_URL_CACHE_ENTRIES = 500
     private const val PLAYBACK_DATA_RESOLUTION_MUTEX_COUNT = 32
     private const val SIGNATURE_TIMESTAMP_TTL_MS = 30 * 60 * 1000L
-    // Playback no longer waits on the WebView BotGuard mint before it starts. The first stream
-    // attempt goes to a client that needs no PoToken at all, so a mint can only ever be a
-    // best-effort upgrade: if it is not ready in a few hundred milliseconds the request goes
-    // ahead without it instead of blocking the play button for 12 seconds.
-    private const val LOGGED_IN_POTOKEN_WAIT_MS = 800L
-    private const val WARM_POTOKEN_WAIT_MS = 500L
-    private const val FALLBACK_POTOKEN_WAIT_MS = 800L
+    private const val LOGGED_IN_POTOKEN_WAIT_MS = 12_000L
+    private const val WARM_POTOKEN_WAIT_MS = 5_000L
+    private const val FALLBACK_POTOKEN_WAIT_MS = 10_000L
     const val STREAM_URL_EXPIRY_SAFETY_MS = 60_000L
     private val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
 
@@ -133,20 +128,11 @@ object YTPlayerUtils {
     )
 
     /**
-     * Playback client, and the one whose response supplies the stream URL.
-     *
-     * ANDROID_VR needs no PoToken and no WebView, so a cold start resolves a stream immediately
-     * instead of waiting on a BotGuard mint that the play button used to block for 12 seconds.
+     * The main client is used for metadata and initial streams.
+     * Do not use other clients for this because it can result in inconsistent metadata.
+     * For example other clients can have different normalization targets (loudnessDb).
      */
-    private val MAIN_CLIENT: YouTubeClient = ANDROID_VR_1_65_10
-
-    /**
-     * Metadata client: audioConfig, videoDetails and playbackTracking come from here.
-     * Do not read metadata from other clients - they have different normalization targets
-     * (loudnessDb), so mixing them makes the same track play at a different level depending on
-     * which client happened to answer. Streams from this response are never used.
-     */
-    private val METADATA_CLIENT: YouTubeClient = WEB_REMIX
+    private val MAIN_CLIENT: YouTubeClient = WEB_REMIX
 
     private val ANONYMOUS_MWEB_CLIENT: YouTubeClient =
         MWEB.copy(
@@ -161,53 +147,18 @@ object YTPlayerUtils {
         arrayOf(
             VISIONOS,
             ANDROID_VR_1_65_10,
+            IOS,
+            ANDROID_VR_NO_AUTH,
             WEB_REMIX,
             WEB,
             MWEB,
             WEB_CREATOR,
         )
 
-    /**
-     * Clients whose audio formats arrive ciphered, so they are only useful while the player
-     * JavaScript can be parsed. Checked by identity, the way the rest of this file compares
-     * clients.
-     */
-    private val CIPHER_ONLY_CLIENTS: Set<YouTubeClient> =
-        setOf(WEB_REMIX, WEB, MWEB, ANONYMOUS_MWEB_CLIENT, WEB_CREATOR)
-
-    /**
-     * Until this moment the web clients are treated as if they held no token.
-     *
-     * YouTube's player JavaScript stops parsing every so often, and while it is unreadable every
-     * ciphered format the web clients hand back is dead on arrival: the request for that client
-     * has already been paid for and the next client starts from scratch. Once we have seen that
-     * happen, the clients that return a finished URL are tried first for a while instead, which
-     * both starts the song sooner and keeps a cipher-only song playable.
-     */
-    @Volatile private var javaScriptDecipherUnavailableUntilMs = 0L
-
-    private const val JAVASCRIPT_DECIPHER_QUIET_MS = 10 * 60 * 1000L
-
-    private fun isJavaScriptDecipherUnavailable(): Boolean =
-        System.currentTimeMillis() < javaScriptDecipherUnavailableUntilMs
-
-    private fun noteJavaScriptDecipherUnavailable(reason: String?) {
-        javaScriptDecipherUnavailableUntilMs =
-            System.currentTimeMillis() + JAVASCRIPT_DECIPHER_QUIET_MS
-        Timber.tag(logTag).w(
-            "JavaScript decipher is unavailable (%s); direct-URL clients go first for the next %d minutes",
-            reason,
-            JAVASCRIPT_DECIPHER_QUIET_MS / 60_000L,
-        )
-    }
-
-    private class CachedStreamUrl(
+    private data class CachedStreamUrl(
         val url: String,
         val expiresAtMs: Long,
-        val generation: Int,
-    ) {
-        @Volatile var lastAccessMs: Long = System.currentTimeMillis()
-    }
+    )
 
     private data class PlaybackDataCacheKey(
         val videoId: String,
@@ -221,14 +172,7 @@ object YTPlayerUtils {
         val expiresAtMs: Long,
     )
 
-    /**
-     * Bounded LRU of resolved stream URLs. It used to be an unbounded map, so every song played
-     * in a session left a 2 KB URL behind for the life of the process. [streamUrlCacheGeneration]
-     * is bumped whenever the cache is cleared, so an entry that a racing resolution writes after
-     * a clear can never be read back as if it belonged to the new playback session.
-     */
     private val streamUrlCache = ConcurrentHashMap<String, CachedStreamUrl>()
-    @Volatile private var streamUrlCacheGeneration = 0
     private val playbackDataCache = ConcurrentHashMap<PlaybackDataCacheKey, CachedPlaybackData>()
     private val playbackDataResolutionMutexes = Array(PLAYBACK_DATA_RESOLUTION_MUTEX_COUNT) { Mutex() }
     private val youtubeiVisitorMutex = Mutex()
@@ -243,7 +187,6 @@ object YTPlayerUtils {
         authState.streamCacheFingerprint()
 
     fun clearPlaybackAuthCaches() {
-        streamUrlCacheGeneration++
         streamUrlCache.clear()
         playbackDataCache.clear()
         cachedSignatureTimestamp = null
@@ -441,14 +384,6 @@ object YTPlayerUtils {
             return authState
         }
         val contentBinding = authState.youtubeiContentBinding() ?: return authState
-        // A cold BotGuard engine cannot answer inside a stream-resolution budget: the mint sits
-        // on the WebView until the budget is gone and the song starts late with no token anyway.
-        // When the engine is not already warm, hand the work to the background and resolve the
-        // stream now; the token lands in the cache and the next resolution of this video uses it.
-        if (maximumWaitMillis != null && !BotGuardTokenGenerator.isWarmForSession(contentBinding)) {
-            BotGuardTokenGenerator.requestWarmMint(videoId, contentBinding)
-            return authState
-        }
         val tokenResult =
             if (maximumWaitMillis != null) {
                 BotGuardTokenGenerator.mintToken(videoId, contentBinding, maximumWaitMillis)
@@ -577,36 +512,6 @@ object YTPlayerUtils {
         authFingerprint: String,
     ): String = "$authFingerprint:$videoId:$itag:${StreamClientUtils.buildClientKey(client)}"
 
-    private fun getCachedStreamUrl(
-        cacheKey: String,
-        nowMs: Long,
-    ): String? {
-        val cached = streamUrlCache[cacheKey] ?: return null
-        if (cached.generation != streamUrlCacheGeneration ||
-            cached.expiresAtMs <= nowMs + STREAM_URL_EXPIRY_SAFETY_MS
-        ) {
-            streamUrlCache.remove(cacheKey, cached)
-            return null
-        }
-        cached.lastAccessMs = nowMs
-        return cached.url
-    }
-
-    private fun putCachedStreamUrl(
-        cacheKey: String,
-        url: String,
-        expiresAtMs: Long,
-    ) {
-        val nowMs = System.currentTimeMillis()
-        streamUrlCache[cacheKey] = CachedStreamUrl(url, expiresAtMs, streamUrlCacheGeneration)
-        if (streamUrlCache.size <= MAX_STREAM_URL_CACHE_ENTRIES) return
-        streamUrlCache.entries.removeIf { (_, cached) -> cached.expiresAtMs <= nowMs + STREAM_URL_EXPIRY_SAFETY_MS }
-        while (streamUrlCache.size > MAX_STREAM_URL_CACHE_ENTRIES) {
-            val leastRecentlyUsed = streamUrlCache.entries.minByOrNull { it.value.lastAccessMs } ?: break
-            streamUrlCache.remove(leastRecentlyUsed.key, leastRecentlyUsed.value)
-        }
-    }
-
     fun invalidateCachedStreamUrls(videoId: String) {
         val marker = ":$videoId:"
         streamUrlCache.keys.removeIf { it.contains(marker) }
@@ -711,18 +616,10 @@ object YTPlayerUtils {
                 }
             }
 
-        // A web-first order only pays off once the web client actually holds a PoToken for this
-        // video. Without one the request is either ciphered (skipped) or 403s, so the direct
-        // clients that need no token at all are tried first and the web client follows.
-        val decipherUnavailable = isJavaScriptDecipherUnavailable()
         val preferDirectClientsBeforeColdWeb =
-            preferredYouTubeClient == WEB_REMIX &&
-                (decipherUnavailable || videoId == null || !hasWebGvsPoToken(authState, videoId))
-        if (decipherUnavailable) {
-            Timber.tag(logTag).i(
-                "Ordering stream clients by direct URLs first: the JavaScript decipher is still unreadable",
-            )
-        }
+            !authState.hasPlaybackLoginContext &&
+                preferredYouTubeClient == WEB_REMIX &&
+                (videoId == null || !hasWebGvsPoToken(authState, videoId))
 
         return buildList {
             if (preferDirectClientsBeforeColdWeb) {
@@ -974,6 +871,7 @@ object YTPlayerUtils {
         listOf(
             PlayerStreamClient.VISION_OS,
             PlayerStreamClient.ANDROID_VR,
+            PlayerStreamClient.IOS,
             PlayerStreamClient.WEB_REMIX,
             PlayerStreamClient.HI_RES_LOSSLESS,
             PlayerStreamClient.TVHTML5,
@@ -1071,7 +969,7 @@ object YTPlayerUtils {
             if (authState.hasPlaybackLoginContext && !hasWebGvsPoToken(authState, videoId)) {
                 WEB_PRIMARY
             } else {
-                METADATA_CLIENT
+                MAIN_CLIENT
             }
 
         Timber.tag(logTag).i("Fetching metadata response using client: ${metadataClient.clientName}")
@@ -1191,25 +1089,6 @@ object YTPlayerUtils {
                 blocked
             }
 
-        // While the player JavaScript cannot be read, a web client's ciphered formats are wasted
-        // requests. Drop them from the attempt list - but never all of it, so a song still has
-        // somewhere to go if the direct clients are blocked too.
-        val withoutCipherOnlyClients =
-            if (isJavaScriptDecipherUnavailable()) {
-                streamClients.filterNot { client -> client in CIPHER_ONLY_CLIENTS }
-            } else {
-                emptyList()
-            }
-        val attemptClients =
-            withoutCipherOnlyClients.ifEmpty { streamClients }.also { clients ->
-                if (withoutCipherOnlyClients.isNotEmpty()) {
-                    Timber.tag(logTag).i(
-                        "Skipping %d web client(s) while the JavaScript decipher is unreadable",
-                        streamClients.size - withoutCipherOnlyClients.size,
-                    )
-                }
-            }
-
         val botDetectedClients = mutableSetOf<String>()
         var gateFailure: PlaybackGateFailure? = null
 
@@ -1217,7 +1096,7 @@ object YTPlayerUtils {
 
         fun authMode(usesCookieAuthentication: Boolean): String = if (usesCookieAuthentication) "logged-in" else "visitor"
 
-        for ((index, candidateClient) in attemptClients.withIndex()) {
+        for ((index, candidateClient) in streamClients.withIndex()) {
             var client = candidateClient
             var requestUsesCookieAuthentication = shouldUseCookieAuthentication(client)
             format = null
@@ -1417,10 +1296,10 @@ object YTPlayerUtils {
                 if (canUseLoggedInPlayback && expectedDurationMs != null && isLikelyPreview(candidate, expectedDurationMs)) continue
                 if (shouldSkipCipheredWebCandidate(client, candidate, videoId, authState)) continue
                 val cacheKey = buildStreamCacheKey(videoId, candidate.itag, client, cacheFingerprint)
-                val cachedUrl = getCachedStreamUrl(cacheKey, System.currentTimeMillis())
+                val cached = streamUrlCache[cacheKey]
                 val candidateResult =
-                    if (cachedUrl != null) {
-                        Result.success(cachedUrl)
+                    if (cached != null && cached.expiresAtMs > System.currentTimeMillis() + STREAM_URL_EXPIRY_SAFETY_MS) {
+                        Result.success(cached.url)
                     } else {
                         findUrl(candidate, videoId, client, authState)
                     }
@@ -1433,7 +1312,6 @@ object YTPlayerUtils {
                             describeClient(client),
                             candidateFailure.message,
                         )
-                        noteJavaScriptDecipherUnavailable(candidateFailure.message)
                         markStreamClientFailed(
                             videoId = videoId,
                             clientKey = StreamClientUtils.buildClientKey(client),
@@ -1555,11 +1433,11 @@ object YTPlayerUtils {
             }
 
         val cacheFingerprint = authState.streamCacheFingerprint()
-        putCachedStreamUrl(
-            cacheKey = buildStreamCacheKey(videoId, format.itag, resolvedStreamClient, cacheFingerprint),
-            url = streamUrl,
-            expiresAtMs = System.currentTimeMillis() + (streamExpiresInSeconds * 1000L),
-        )
+        streamUrlCache[buildStreamCacheKey(videoId, format.itag, resolvedStreamClient, cacheFingerprint)] =
+            CachedStreamUrl(
+                url = streamUrl,
+                expiresAtMs = System.currentTimeMillis() + (streamExpiresInSeconds * 1000L),
+            )
 
         return PlaybackData(
             metadataPlayerResponse.playerConfig?.audioConfig ?: streamPlayerResponse.playerConfig?.audioConfig,
@@ -1587,7 +1465,7 @@ object YTPlayerUtils {
         var resolvedAuthState = authState
         val contentBinding = resolvedAuthState.youtubeiContentBinding()
 
-        if (METADATA_CLIENT.useWebPoTokens && contentBinding != null && BotGuardTokenGenerator.isWarmForSession(contentBinding)) {
+        if (MAIN_CLIENT.useWebPoTokens && contentBinding != null && BotGuardTokenGenerator.isWarmForSession(contentBinding)) {
             try {
                 resolvedAuthState = mintWebPlaybackPoTokens(videoId, resolvedAuthState, maximumWaitMillis = WARM_POTOKEN_WAIT_MS)
             } catch (cancellation: CancellationException) {
@@ -1601,9 +1479,9 @@ object YTPlayerUtils {
             .player(
                 videoId = videoId,
                 playlistId = playlistId,
-                client = METADATA_CLIENT,
+                client = MAIN_CLIENT,
                 signatureTimestamp = signatureTimestamp,
-                poToken = resolvedAuthState.resolveVideoScopedPlayerPoToken(METADATA_CLIENT, videoId = videoId),
+                poToken = resolvedAuthState.resolveVideoScopedPlayerPoToken(MAIN_CLIENT, videoId = videoId),
                 setLogin = true,
                 authState = resolvedAuthState,
             ).onSuccess { Timber.tag(logTag).d("Successfully fetched metadata") }

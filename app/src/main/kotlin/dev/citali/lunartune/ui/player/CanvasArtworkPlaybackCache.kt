@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -11,7 +10,6 @@ package dev.citali.lunartune.ui.player
 import android.content.Context
 import android.media.MediaCodecList
 import android.media.MediaExtractor
-import android.os.SystemClock
 import android.media.MediaFormat
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
@@ -42,7 +40,6 @@ import java.net.Proxy
 import java.security.MessageDigest
 import java.util.LinkedHashMap
 import java.util.Locale
-import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.TimeUnit
 
 object CanvasArtworkPlaybackCache {
@@ -54,9 +51,6 @@ object CanvasArtworkPlaybackCache {
     private const val DOWNLOAD_RETRY_DELAY_MS = 750L
     private const val CACHE_SIZE_BYTES_PER_MEGABYTE = 1024L * 1024L
 
-    private val rejectedCanvasUrls = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val unplayableMediaIds = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val downloadMutex = kotlinx.coroutines.sync.Mutex()
     private val map = LinkedHashMap<String, CanvasCacheEntry>(DEFAULT_MAX_SIZE_MEGABYTES, 0.75f, true)
     private val cacheJobs = LinkedHashMap<String, Job>()
 
@@ -413,122 +407,6 @@ object CanvasArtworkPlaybackCache {
         }
     }
 
-    /**
-     * Reads the video track out of a partially downloaded canvas clip and asks the decoder whether
-     * it could play it. Null means "not readable yet", so the download simply carries on.
-     *
-     * This exists because the canvas clips Apple serves are 2160x2160 ten bit HEVC, which this
-     * kind of device refuses at decode time - after the whole 60 MB had been fetched, cached and
-     * then thrown away. Stopping at the first readable megabyte costs a rounding error instead.
-     */
-    private fun probeCanvasPlayability(file: File): CanvasPlayabilityVerdict? =
-        runCatching {
-            val extractor = MediaExtractor()
-            try {
-                extractor.setDataSource(file.absolutePath)
-                val format =
-                    (0 until extractor.trackCount)
-                        .mapNotNull { index -> runCatching { extractor.getTrackFormat(index) }.getOrNull() }
-                        .firstOrNull { format ->
-                            (format.getString(MediaFormat.KEY_MIME) ?: "").startsWith("video/")
-                        } ?: return@runCatching null
-                val mime = format.getString(MediaFormat.KEY_MIME).orEmpty().lowercase(Locale.ROOT)
-                val width = runCatching { format.getInteger(MediaFormat.KEY_WIDTH) }.getOrDefault(0)
-                val height = runCatching { format.getInteger(MediaFormat.KEY_HEIGHT) }.getOrDefault(0)
-                val profile = runCatching { format.getInteger(MediaFormat.KEY_PROFILE) }.getOrDefault(-1)
-                val playbackSupport = devicePlaybackSupport(mime, width, height, profile)
-                CanvasPlayabilityVerdict(
-                    playable = playbackSupport.playable,
-                    summary =
-                        "%dx%d %s profile=%d (%s)".format(
-                            width,
-                            height,
-                            mime,
-                            profile,
-                            playbackSupport.reason,
-                        ),
-                )
-            } finally {
-                runCatching { extractor.release() }
-            }
-        }.getOrNull()
-
-    private fun devicePlaybackSupport(
-        mime: String,
-        width: Int,
-        height: Int,
-        profile: Int,
-    ): DevicePlaybackSupport {
-        if (mime.isBlank()) return DevicePlaybackSupport(true, "no mime to check")
-        val decoder =
-            runCatching {
-                MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos.firstOrNull { info ->
-                    !info.isEncoder && info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
-                }
-            }.getOrNull() ?: return DevicePlaybackSupport(false, "no decoder for $mime")
-        if (width <= 0 || height <= 0) return DevicePlaybackSupport(true, "size unknown")
-        val capabilities =
-            runCatching { decoder.getCapabilitiesForType(mime) }.getOrNull()
-                ?: return DevicePlaybackSupport(true, "no capabilities")
-        val sizeSupported =
-            runCatching {
-                capabilities.videoCapabilities?.isSizeSupported(width, height) ?: true
-            }.getOrDefault(true)
-        if (!sizeSupported) {
-            return DevicePlaybackSupport(false, "${decoder.name} cannot do ${width}x$height")
-        }
-        if (profile >= 0) {
-            val profileSupported =
-                runCatching { capabilities.profileLevels.any { level -> level.profile == profile } }
-                    .getOrDefault(true)
-            if (!profileSupported) {
-                return DevicePlaybackSupport(false, "${decoder.name} has no profile $profile")
-            }
-        }
-        return DevicePlaybackSupport(true, "${decoder.name} can play it")
-    }
-
-    /** Drops a clip this device could not play, so it is not fetched again in this session. */
-    fun markUrlUnplayable(url: String?) {
-        rememberRejectedCanvasUrl(url, "the decoder refused this clip")
-        Timber.tag(CanvasCacheLogTag).d("Canvas clip dropped after a playback failure")
-    }
-
-    private fun isMediaIdMemorisedAsUnplayable(mediaId: String): Boolean {
-        val markedAtMs = unplayableMediaIds[mediaId] ?: return false
-        if (System.currentTimeMillis() - markedAtMs > CANVAS_REJECTION_MEMO_MS) {
-            unplayableMediaIds.remove(mediaId)
-            return false
-        }
-        return true
-    }
-
-    private fun rememberUnplayableMediaId(mediaId: String) {
-        if (mediaId.isBlank()) return
-        if (unplayableMediaIds.size > 128) unplayableMediaIds.clear()
-        unplayableMediaIds[mediaId] = System.currentTimeMillis()
-    }
-
-    private fun isCanvasUrlMemorisedAsRejected(url: String): Boolean {
-        if (url.isBlank()) return false
-        val rejectedAtMs = rejectedCanvasUrls[url] ?: return false
-        if (System.currentTimeMillis() - rejectedAtMs > CANVAS_REJECTION_MEMO_MS) {
-            rejectedCanvasUrls.remove(url)
-            return false
-        }
-        return true
-    }
-
-    private fun rememberRejectedCanvasUrl(
-        url: String?,
-        reason: String,
-    ) {
-        if (url.isNullOrBlank()) return
-        if (rejectedCanvasUrls.size > 64) rejectedCanvasUrls.clear()
-        rejectedCanvasUrls[url] = System.currentTimeMillis()
-        Timber.tag(CanvasCacheLogTag).d("Canvas download will not be retried: %s", reason.take(80))
-    }
-
     private suspend fun cacheCanvasVideo(
         directory: File,
         mediaId: String,
@@ -536,14 +414,6 @@ object CanvasArtworkPlaybackCache {
         url: String?,
         currentFileName: String?,
     ): String? {
-        if (isCanvasUrlMemorisedAsRejected(url.orEmpty())) {
-            Timber.tag(CanvasCacheLogTag).d("Canvas download skipped: this file was rejected recently")
-            return currentFileName
-        }
-        if (isMediaIdMemorisedAsUnplayable(mediaId)) {
-            Timber.tag(CanvasCacheLogTag).d("Canvas download skipped: this clip cannot be decoded here")
-            return currentFileName
-        }
         currentFileName
             ?.takeIf { fileName ->
                 directory
@@ -561,18 +431,7 @@ object CanvasArtworkPlaybackCache {
 
         val partial = directory.resolve("$fileName.part")
         return try {
-            val downloadStartedAtMs = SystemClock.elapsedRealtime()
-            downloadMutex.withLock {
-                downloadToFile(url = url, target = partial)
-            }
-            val downloadTookMs = SystemClock.elapsedRealtime() - downloadStartedAtMs
-            val megabytes = partial.length() / (1024f * 1024f)
-            Timber.tag(CanvasCacheLogTag).d(
-                "Canvas download finished in %dms, %.1f MB (%.2f MB/s)",
-                downloadTookMs,
-                megabytes,
-                if (downloadTookMs > 0L) megabytes / (downloadTookMs / 1000f) else 0f,
-            )
+            downloadToFile(url = url, target = partial)
             if (partial.length() <= 0L) throw IOException("Downloaded empty canvas video")
             if (!partial.isValidCanvasVideo()) throw IOException("Downloaded canvas is not a valid video")
             if (target.exists() && !target.delete()) throw IOException("Failed to replace existing canvas video")
@@ -580,14 +439,6 @@ object CanvasArtworkPlaybackCache {
             fileName
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
-            rememberRejectedCanvasUrl(url, error.message.orEmpty())
-            if (error is CanvasClipUnsupportedException) {
-                rememberUnplayableMediaId(mediaId)
-                Timber.tag(CanvasCacheLogTag).w(
-                    "Canvas clip abandoned: %s; the download was stopped before it finished",
-                    error.message.orEmpty(),
-                )
-            }
             Timber.w(error, "Failed to cache canvas video")
             runCatching { partial.delete() }
             currentFileName
@@ -619,7 +470,6 @@ object CanvasArtworkPlaybackCache {
                 return
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
-                if (error is CanvasClipUnsupportedException) throw error
                 lastError = error
                 attempt += 1
                 if (attempt >= DOWNLOAD_MAX_ATTEMPTS) break
@@ -668,10 +518,6 @@ object CanvasArtworkPlaybackCache {
             ) {
                 throw IOException("Canvas response is not a downloadable video: $contentType")
             }
-            val declaredLength = body.contentLength()
-            var written = 0L
-            var probedAtBytes = 0L
-            var probeSettled = false
             body.byteStream().use { input ->
                 FileOutputStream(target, append).use { output ->
                     val buffer = ByteArray(DOWNLOAD_BUFFER_SIZE_BYTES)
@@ -680,30 +526,7 @@ object CanvasArtworkPlaybackCache {
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
-                        written += read.toLong()
-                        if (!probeSettled && written - probedAtBytes >= CANVAS_PROBE_INTERVAL_BYTES) {
-                            probedAtBytes = written
-                            val verdict = probeCanvasPlayability(target)
-                            if (verdict != null) {
-                                probeSettled = true
-                                if (!verdict.playable) throw CanvasClipUnsupportedException(verdict.summary)
-                                Timber.tag(CanvasCacheLogTag).d("Canvas clip checked while downloading: %s", verdict.summary)
-                            }
-                        }
                     }
-                }
-            }
-            // A connection that drops mid-body ends the stream without an exception, and what is
-            // left on disk is a truncated mp4: every format check then says "not a valid video"
-            // and the same download is repeated the next time the song plays. Treat a short body
-            // as a failed attempt so the retry resumes from what is on disk.
-            if (declaredLength > 0L) {
-                val expectedTotal = if (append) existingBytes + declaredLength else declaredLength
-                val writtenTotal = if (append) existingBytes + written else written
-                if (writtenTotal < expectedTotal) {
-                    throw IOException(
-                        "Canvas download ended early: $writtenTotal of $expectedTotal bytes",
-                    )
                 }
             }
         }
@@ -852,61 +675,16 @@ private fun File.isUsableFile(): Boolean = isFile && length() > 0L
 
 private fun File.isValidCanvasVideo(): Boolean {
     val extractor = MediaExtractor()
-    var mimes: List<String> = emptyList()
+    val codecList = MediaCodecList(MediaCodecList.REGULAR_CODECS)
     return try {
         extractor.setDataSource(absolutePath)
-        val formats =
-            (0 until extractor.trackCount).mapNotNull { index ->
-                runCatching { extractor.getTrackFormat(index) }.getOrNull()
-            }
-        mimes = formats.mapNotNull { format -> format.getString(MediaFormat.KEY_MIME) }
-        val videoFormats = formats.filter { format -> format.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/") }
-        when {
-            videoFormats.isEmpty() -> {
-                Timber.tag(CanvasCacheLogTag).w(
-                    "Canvas file rejected: no video track, %d bytes, tracks=%s",
-                    length(),
-                    mimes,
-                )
-                false
-            }
-
-            // The canvas files Apple serves are mostly HEVC, and findDecoderForFormat() answers
-            // null for an HEVC track format on hardware that decodes HEVC perfectly well - the
-            // API matches on the colour format the track does not carry. Judging by mime instead
-            // is what the player itself does, and the player still falls back to static artwork
-            // if the decoder really cannot handle it.
-            videoFormats.any { format ->
-                (format.getString(MediaFormat.KEY_MIME) ?: "").lowercase(Locale.ROOT) in PLAYABLE_CANVAS_MIMES
-            } -> {
-                Timber.tag(CanvasCacheLogTag).d(
-                    "Canvas file accepted: %d bytes, mimes=%s",
-                    length(),
-                    mimes,
-                )
-                true
-            }
-
-            else -> {
-                val regular = MediaCodecList(MediaCodecList.REGULAR_CODECS)
-                val all by lazy { MediaCodecList(MediaCodecList.ALL_CODECS) }
-                val decodable =
-                    videoFormats.any { format ->
-                        runCatching { regular.findDecoderForFormat(format) }.getOrNull() != null ||
-                            runCatching { all.findDecoderForFormat(format) }.getOrNull() != null
-                    }
-                if (!decodable) {
-                    Timber.tag(CanvasCacheLogTag).w(
-                        "Canvas file rejected: no decoder any codec list knows, %d bytes, mimes=%s",
-                        length(),
-                        mimes,
-                    )
-                }
-                decodable
-            }
+        (0 until extractor.trackCount).any { index ->
+            val format = extractor.getTrackFormat(index)
+            val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+            mime.startsWith("video/") && codecList.findDecoderForFormat(format) != null
         }
     } catch (error: Throwable) {
-        Timber.tag(CanvasCacheLogTag).w(error, "Failed to inspect cached canvas video (%d bytes, tracks=%s)", length(), mimes)
+        Timber.tag(CanvasCacheLogTag).w(error, "Failed to inspect cached canvas video")
         false
     } finally {
         extractor.release()
@@ -935,32 +713,3 @@ private fun Int.toCanvasCacheLimitBytes(): Long =
 private const val CanvasDownloadUserAgent =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36"
 private const val CanvasCacheLogTag = "CanvasCache"
-
-/** Mime types a canvas clip can be, as far as this cache is concerned. */
-private val PLAYABLE_CANVAS_MIMES =
-    setOf(
-        "video/avc",
-        "video/hevc",
-        "video/x-vnd.on2.vp8",
-        "video/x-vnd.on2.vp9",
-        "video/av01",
-        "video/mp4v-es",
-    )
-
-/** How long a canvas file that failed to download or validate is left alone. */
-private const val CANVAS_REJECTION_MEMO_MS = 30L * 60L * 1000L
-
-/** How much of a clip is read before asking the decoder whether it could play it. */
-private const val CANVAS_PROBE_INTERVAL_BYTES = 1L * 1024L * 1024L
-
-private class CanvasClipUnsupportedException(message: String) : java.io.IOException(message)
-
-private class CanvasPlayabilityVerdict(
-    val playable: Boolean,
-    val summary: String,
-)
-
-private class DevicePlaybackSupport(
-    val playable: Boolean,
-    val reason: String,
-)

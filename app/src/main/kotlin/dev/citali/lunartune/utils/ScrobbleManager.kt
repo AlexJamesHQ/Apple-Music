@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -17,10 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import dev.citali.lunartune.lastfm.LastFM
-import dev.citali.lunartune.lastfm.LegacyScrobbler
 import dev.citali.lunartune.models.MediaMetadata
 import timber.log.Timber
 import kotlin.math.min
@@ -43,27 +40,14 @@ class ScrobbleManager(
     private var backupEnabled = false
 
     private var scrobbleJob: Job? = null
-    private var retryJob: Job? = null
     private var scrobbleRemainingMillis: Long = 0L
     private var scrobbleTimerStartedAt: Long = 0L
     private var songStartedAt: Long = 0L
     private var songStarted = false
-
-    /**
-     * The last song announced to the scrobbler, and when.
-     *
-     * A crossfade hands the song to a new player, and that player reports the media item
-     * transition it inherits, so the service tells us the same song started two or three times
-     * in a row. Each of those went out as its own now-playing request.
-     */
-    private var nowPlayingMediaId: String? = null
-    private var nowPlayingAnnouncedAtMs = 0L
     var useNowPlaying = true
 
     fun destroy() {
         scrobbleJob?.cancel()
-        retryJob?.cancel()
-        retryJob = null
         unregisterNetworkCallback()
         scrobbleRemainingMillis = 0L
         scrobbleTimerStartedAt = 0L
@@ -81,33 +65,14 @@ class ScrobbleManager(
             backupEnabled = enabled
             if (enabled) {
                 registerNetworkCallback()
-                startQueueRetryLoop()
                 scope.launch { flushPending() }
             } else {
                 unregisterNetworkCallback()
-                retryJob?.cancel()
-                retryJob = null
                 // Drain anything already queued so turning the switch off never
                 // silently discards offline plays.
                 scope.launch { flushPending() }
             }
         }
-    }
-
-    /**
-     * A network callback only fires when connectivity changes, so a queue that failed while the
-     * device was already online would otherwise sit there forever. This retries every few
-     * minutes for as long as the queue has something in it.
-     */
-    private fun startQueueRetryLoop() {
-        if (retryJob?.isActive == true) return
-        retryJob =
-            scope.launch {
-                while (isActive) {
-                    delay(QUEUE_RETRY_INTERVAL_MS)
-                    runCatching { flushPending() }
-                }
-            }
     }
 
     private fun registerNetworkCallback() {
@@ -252,7 +217,6 @@ class ScrobbleManager(
     /** Sends every queued scrobble that is still valid, keeping the ones that failed. */
     suspend fun flushPending() {
         if (!isInternetAvailable(context)) return
-        publishQueueState()
         backupStore.edit { pending ->
             if (pending.isEmpty()) return@edit
             val earliest = System.currentTimeMillis() / 1000 - MAX_SCROBBLE_AGE_SECONDS
@@ -269,40 +233,9 @@ class ScrobbleManager(
             pending.addAll(keep)
             Unit
         }
-        publishQueueState()
     }
 
-    /** Keeps the header's red dot honest: plays still waiting means something is broken. */
-    private suspend fun publishQueueState() {
-        val waiting = runCatching { backupStore.pendingCount() }.getOrDefault(0)
-        HeaderStatus.setScrobblesStuck(waiting > 0)
-    }
-
-    private suspend fun sendScrobble(item: PendingScrobble): Boolean {
-        if (LastFM.sessionKey.isNullOrBlank() && !LegacyScrobbler.isActive) return false
-        return sendScrobbleRequest(item)
-    }
-
-    private suspend fun sendScrobbleRequest(item: PendingScrobble): Boolean =
-        if (LegacyScrobbler.isActive) {
-            LegacyScrobbler
-                .scrobble(
-                    artist = item.artist,
-                    track = item.track,
-                    timestamp = item.timestamp,
-                    album = item.album,
-                    duration = item.duration,
-                ).onSuccess {
-                    Timber.tag("ScrobbleManager").d("Scrobbled: ${item.track} by ${item.artist}")
-                }.onFailure { throwable ->
-                    if (throwable is CancellationException) throw throwable
-                    Timber.tag("ScrobbleManager").e(throwable, "Failed to scrobble: ${item.track}")
-                }.isSuccess
-        } else {
-            sendScrobbleApi(item)
-        }
-
-    private suspend fun sendScrobbleApi(item: PendingScrobble): Boolean =
+    private suspend fun sendScrobble(item: PendingScrobble): Boolean =
         LastFM
             .scrobble(
                 artist = item.artist,
@@ -318,28 +251,7 @@ class ScrobbleManager(
             }.isSuccess
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
-        if (LastFM.sessionKey.isNullOrBlank() && !LegacyScrobbler.isActive) return
-        val now = System.currentTimeMillis()
-        if (metadata.id == nowPlayingMediaId && now - nowPlayingAnnouncedAtMs < NOW_PLAYING_REPEAT_GUARD_MS) {
-            Timber.tag("ScrobbleManager").d("Skipped a repeated now-playing update: ${metadata.title}")
-            return
-        }
-        nowPlayingMediaId = metadata.id
-        nowPlayingAnnouncedAtMs = now
         scope.launch {
-            if (LegacyScrobbler.isActive) {
-                LegacyScrobbler
-                    .updateNowPlaying(
-                        artist = metadata.artists.joinToString(", ") { artist -> artist.name },
-                        track = metadata.title,
-                        album = metadata.album?.title,
-                        duration = metadata.duration,
-                    ).onFailure { throwable ->
-                        if (throwable is CancellationException) throw throwable
-                        Timber.tag("ScrobbleManager").e(throwable, "Failed to update now playing: ${metadata.title}")
-                    }
-                return@launch
-            }
             LastFM
                 .updateNowPlaying(
                     artist = metadata.artists.joinToString(", ") { artist -> artist.name },
@@ -374,8 +286,6 @@ class ScrobbleManager(
 
     private companion object {
         const val MAX_PENDING_SCROBBLES = 300
-        const val QUEUE_RETRY_INTERVAL_MS = 180_000L
         const val MAX_SCROBBLE_AGE_SECONDS = 14L * 24L * 60L * 60L
-        const val NOW_PLAYING_REPEAT_GUARD_MS = 60_000L
     }
 }

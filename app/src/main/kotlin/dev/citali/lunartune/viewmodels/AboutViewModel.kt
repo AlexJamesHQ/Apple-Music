@@ -1,14 +1,12 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
 
 package dev.citali.lunartune.viewmodels
 
-import dev.citali.lunartune.about.Owner
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
@@ -59,6 +57,7 @@ data class AboutUiModel(
     val leadDeveloper: TeamMember,
     val credits: TeamMemberCollection,
     val collaborators: TeamMemberCollection,
+    val respecters: TeamMemberCollection,
     val contributorsState: AboutContributorsUiState,
     val contributorsReadMoreUrl: String,
     val activeDialog: AboutDialog,
@@ -329,9 +328,7 @@ class AboutViewModel
             AboutUiModel(
                 appNameResId = R.string.app_name,
                 versionName = BuildConfig.VERSION_NAME,
-                // A stable release is named by its version and its variant: the commit hash is a
-                // build address nobody installing from the releases page needs to read.
-                buildHash = null,
+                buildHash = currentBuildHash,
                 buildVariant = if (BuildConfig.DEBUG) DebugBuildBadge else BuildConfig.ARCHITECTURE.uppercase(),
                 primaryLinks =
                     AboutLinkCollection.of(
@@ -339,57 +336,119 @@ class AboutViewModel
                             id = "github",
                             iconResId = R.drawable.github,
                             labelResId = R.string.about_content_desc_github,
-                            url = "https://github.com/AlexJamesHQ/Apple-Music",
+                            url = "https://github.com/cognitiveshadows03/LunarTune",
                         ),
                         AboutLinkUiModel(
-                            id = "website",
-                            iconResId = R.drawable.website,
-                            labelResId = R.string.about_content_desc_website,
-                            url = "https://alexjameshq.github.io/Apple-Music/",
-                        ),
-                        // Straight to the issue templates, so anything broken can be reported
-                        // with one tap instead of "find the GitHub page first".
-                        AboutLinkUiModel(
-                            id = "support",
-                            iconResId = R.drawable.support,
-                            labelResId = R.string.about_content_desc_support,
-                            url = "${Owner.RepositoryUrl}/issues/new/choose",
+                            id = "telegram",
+                            iconResId = R.drawable.telegram,
+                            labelResId = R.string.about_content_desc_telegram,
+                            url = "https://t.me/LunarTuneGC",
                         ),
                     ),
                 leadDeveloper =
                     TeamMember(
-                        avatarUrl = Owner.AvatarUrl,
-                        name = OwnerDisplayName,
+                        avatarUrl = "https://avatars.githubusercontent.com/u/273977667?v=4",
+                        name = "cognitiveshadows03",
                         positionResId = R.string.about_position_lead_dev,
-                        profileUrl = OwnerProfileUrl,
-                        links = AboutLinkCollection.Empty,
+                        profileUrl = "https://github.com/cognitiveshadows03",
+                        links =
+                            AboutLinkCollection.of(
+                                AboutLinkUiModel(
+                                    id = "github",
+                                    iconResId = R.drawable.github,
+                                    labelResId = R.string.about_content_desc_github,
+                                    url = "https://github.com/cognitiveshadows03",
+                                ),
+                            ),
                     ),
                 credits = TeamMemberCollection.of(),
-                // The Team section lives off this list; leaving it empty is why About showed a
-                // "Team" header with nothing under it. The maintainer plus the upstream project
-                // this fork is built on - nothing else is credited as a developer.
                 collaborators =
                     TeamMemberCollection.of(
                         TeamMember(
-                            avatarUrl = Owner.AvatarUrl,
-                            name = OwnerDisplayName,
-                            positionResId = R.string.about_position_maintainer,
-                            profileUrl = OwnerProfileUrl,
-                            links = AboutLinkCollection.Empty,
+                            avatarUrl = "https://avatars.githubusercontent.com/u/317606351?v=4",
+                            name = "TherealCitali",
+                            positionResId = R.string.about_position_developers,
+                            profileUrl = "https://github.com/TherealCitali",
+                            links =
+                                AboutLinkCollection.of(
+                                    AboutLinkUiModel(
+                                        id = "github",
+                                        iconResId = R.drawable.github,
+                                        labelResId = R.string.about_content_desc_github,
+                                        url = "https://github.com/TherealCitali",
+                                    ),
+                                ),
                         ),
                         TeamMember(
-                            avatarUrl = ForkBaseAvatarUrl,
-                            name = ForkBaseName,
-                            positionResId = R.string.about_position_applemusic_base,
-                            profileUrl = ForkBaseUrl,
-                            links = AboutLinkCollection.Empty,
+                            avatarUrl = "https://avatars.githubusercontent.com/u/169815417?v=4",
+                            name = "ΛLΞX JΛMΞS ᗪEV",
+                            positionResId = R.string.about_position_beta_tester_contributor,
+                            profileUrl = "https://github.com/AlexJamesHQ",
+                            links =
+                                AboutLinkCollection.of(
+                                    AboutLinkUiModel(
+                                        id = "github",
+                                        iconResId = R.drawable.github,
+                                        labelResId = R.string.about_content_desc_github,
+                                        url = "https://github.com/AlexJamesHQ",
+                                    ),
+                                ),
                         ),
+                    ),
+                respecters =
+                    TeamMemberCollection.of(
                         TeamMember(
-                            avatarUrl = UpstreamProjectAvatarUrl,
-                            name = UpstreamProjectName,
+                            avatarUrl = "https://avatars.githubusercontent.com/u/107134739?v=4",
+                            name = "ArchiveTune",
                             positionResId = R.string.about_position_original,
-                            profileUrl = UpstreamProjectUrl,
-                            links = AboutLinkCollection.Empty,
+                            profileUrl = "https://github.com/rukamori/ArchiveTune",
+                            links =
+                                AboutLinkCollection.of(
+                                    AboutLinkUiModel(
+                                        id = "github",
+                                        iconResId = R.drawable.github,
+                                        labelResId = R.string.about_content_desc_github,
+                                        url = "https://github.com/rukamori/ArchiveTune",
+                                    ),
+                                ),
+                        ),
+                        // lrc.red's terms want a visible credit and a link back, and this
+                        // list is where a reader looks for the names behind the app, so the
+                        // credit lives here rather than in a card of its own. The README
+                        // carries the same credit for people who never open this screen.
+                        TeamMember(
+                            avatarUrl = "",
+                            avatarResId = R.drawable.ic_lrc_red,
+                            name = "lrc.red",
+                            positionResId = R.string.about_position_lrc_red,
+                            profileUrl = "https://lrc.red",
+                            links =
+                                AboutLinkCollection.of(
+                                    AboutLinkUiModel(
+                                        id = "website",
+                                        iconResId = R.drawable.language,
+                                        labelResId = R.string.about_content_desc_website,
+                                        url = "https://lrc.red",
+                                    ),
+                                ),
+                        ),
+                        // The SoundCloud source is adapted from KittyTune. This credit used to be
+                        // a standalone card; the GPL attribution it carried is kept here, in the
+                        // same list a reader scans for the names behind the app.
+                        TeamMember(
+                            avatarUrl = "https://avatars.githubusercontent.com/u/75907296?v=4",
+                            name = "KittyTune",
+                            positionResId = R.string.about_position_kittytune,
+                            profileUrl = "https://github.com/alan7383/kittytune",
+                            links =
+                                AboutLinkCollection.of(
+                                    AboutLinkUiModel(
+                                        id = "github",
+                                        iconResId = R.drawable.github,
+                                        labelResId = R.string.about_content_desc_github,
+                                        url = "https://github.com/alan7383/kittytune",
+                                    ),
+                                ),
                         ),
                     ),
                 contributorsState = contributorsState,
@@ -429,32 +488,8 @@ class AboutViewModel
             )
 
         private companion object {
-            /**
-             * Shown as "Lead Developer" on the About screen. Single source of truth: edit it
-             * here (or run tools/set-owner.sh "Your Name") and the whole screen follows.
-             */
-            val OwnerDisplayName: String = Owner.Name
-
-            /** The project this fork is built on, credited as the base framework. */
-            const val UpstreamProjectName: String = "ArchiveTune"
-
-            const val UpstreamProjectUrl: String = "https://github.com/rukamori/ArchiveTune"
-
-            /** The Apple-Music fork this one descends from. */
-            const val ForkBaseName: String = "cognitiveshadows03"
-
-            const val ForkBaseUrl: String = "https://github.com/cognitiveshadows03"
-
-            const val ForkBaseAvatarUrl: String = "https://avatars.githubusercontent.com/cognitiveshadows03?size=256"
-
-            const val UpstreamProjectAvatarUrl: String = "https://avatars.githubusercontent.com/rukamori?size=256"
-
-            /** Optional profile link for the lead developer row; null hides the link. */
-            val OwnerProfileUrl: String? = Owner.ProfileUrl
-
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
-            val ContributorsReadMoreUrl: String =
-                "${Owner.RepositoryUrl}/graphs/contributors"
+            const val ContributorsReadMoreUrl = "https://github.com/cognitiveshadows03/LunarTune/graphs/contributors"
         }
     }

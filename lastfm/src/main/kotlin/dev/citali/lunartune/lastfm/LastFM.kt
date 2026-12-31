@@ -1,5 +1,5 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © Rukamori — github.com/rukamori
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
@@ -29,8 +29,8 @@ import java.security.MessageDigest
 object LastFM {
     const val DEFAULT_API_ENDPOINT = "https://ws.audioscrobbler.com/2.0/"
     const val LIBREFM_API_ENDPOINT = "https://libre.fm/2.0/"
-    const val FALLBACK_COMPAT_API_KEY = "applemusic"
-    const val FALLBACK_COMPAT_SECRET = "applemusic"
+    const val FALLBACK_COMPAT_API_KEY = "lunartune"
+    const val FALLBACK_COMPAT_SECRET = "lunartune"
 
     data class RuntimeConfig(
         val endpoint: String,
@@ -84,7 +84,7 @@ object LastFM {
         extra: Map<String, String> = emptyMap(),
         format: String = "json",
     ) {
-        headers.append(HttpHeaders.UserAgent, "Apple-Music (https://github.com/AlexJamesHQ/Apple-Music)")
+        headers.append(HttpHeaders.UserAgent, "LunarTune (https://github.com/rukamori/ArchiveTune)")
         val paramsForSig =
             mutableMapOf(
                 "method" to method,

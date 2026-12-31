@@ -7,7 +7,6 @@
 
 package dev.citali.lunartune.appicon
 
-import dev.citali.lunartune.about.Owner
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -20,11 +19,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import dev.citali.lunartune.R
-import dev.citali.lunartune.App
-import dev.citali.lunartune.constants.AppIconSelectionKey
-import dev.citali.lunartune.utils.dataStore
-import dev.citali.lunartune.utils.getAsync
-import androidx.datastore.preferences.core.edit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,7 +60,7 @@ class AppIconRepository
         suspend fun loadCatalog(): AppIconCatalog =
             withContext(Dispatchers.IO) {
                 val icons = loadIcons()
-                val selectedIcon = findSelectedIcon(icons, storedSelection())
+                val selectedIcon = findSelectedIcon(icons)
                 if (!isSelectionApplied(icons, selectedIcon)) {
                     applySelection(icons, selectedIcon)
                 }
@@ -85,27 +79,11 @@ class AppIconRepository
                 if (!isSelectionApplied(icons, selectedIcon)) {
                     applySelection(icons, selectedIcon)
                 }
-                rememberSelection(selectedIcon.id)
                 AppIconCatalog(
                     icons = icons,
                     selectedIconId = selectedIcon.id,
                 )
             }
-
-        private suspend fun storedSelection(): String? =
-            runCatching { App.instance.dataStore.getAsync(AppIconSelectionKey) }.getOrNull()
-
-        /**
-         * The component state is what the launcher reads, and it survives a reboot - but not an
-         * update that drops the alias the user had picked, which leaves nothing enabled and the
-         * launcher falling back to the default icon. The pick is written down beside it so the
-         * app can put it back the moment it starts, instead of waiting for the icon screen.
-         */
-        private suspend fun rememberSelection(iconId: String) {
-            runCatching {
-                App.instance.dataStore.edit { settings -> settings[AppIconSelectionKey] = iconId }
-            }
-        }
 
         private fun loadIcons(): List<AppIcon> {
             val generatedIcons =
@@ -113,14 +91,6 @@ class AppIconRepository
                     .open(CatalogAssetPath)
                     .bufferedReader()
                     .use { reader -> json.decodeFromString<List<GeneratedAppIcon>>(reader.readText()) }
-                    // Only the community icons this fork ships are kept; the rest of the pack
-                    // (Flora, Panda, Miku, Totoro, Monochrome, ...) is filtered out here, which
-                    // also keeps the picker from offering them. Nothing is shipped at the moment,
-                    // so the pack is empty until the next icon is added - to ShippedIconNames as
-                    // well as to IconPack/metadata.json.
-                    .filter { generated ->
-                        ShippedIconNames.any { name -> name.equals(generated.name, ignoreCase = true) }
-                    }
                     .map { generated ->
                         val drawableResId =
                             context.resources.getIdentifier(
@@ -134,8 +104,8 @@ class AppIconRepository
                         AppIcon(
                             id = generated.id,
                             name = generated.name,
-                            author = OwnerName,
-                            githubAuthorUrl = OwnerUrl,
+                            author = generated.author,
+                            githubAuthorUrl = generated.githubAuthorUrl.takeIf(String::isNotBlank),
                             previewDrawableResId = drawableResId,
                             aliasClassName = generated.aliasClassName,
                             isDefault = false,
@@ -158,15 +128,11 @@ class AppIconRepository
             }
         }
 
-        private fun findSelectedIcon(
-            icons: List<AppIcon>,
-            storedId: String?,
-        ): AppIcon =
+        private fun findSelectedIcon(icons: List<AppIcon>): AppIcon =
             icons.firstOrNull { icon ->
                 packageManager.getComponentEnabledSetting(icon.componentName()) ==
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             }
-                ?: icons.firstOrNull { icon -> storedId != null && icon.id == storedId }
                 ?: icons.first { icon -> icon.id == DefaultIconId }
 
         private fun isSelectionApplied(
@@ -245,13 +211,6 @@ class AppIconRepository
 
         private companion object {
             const val CatalogAssetPath = "icon_pack/catalog.json"
-
-            /** The community icons this fork keeps, by metadata Name. */
-            val ShippedIconNames: Set<String> = setOf("YouTube Music")
-
-            /** Shown under every app icon row instead of the upstream pack author. */
-            val OwnerName: String = Owner.Name
-            val OwnerUrl: String = Owner.ProfileUrl
             const val DefaultIconId = "default"
         }
     }

@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -163,7 +162,7 @@ import dev.citali.lunartune.ui.component.shimmer.ShimmerHost
 import dev.citali.lunartune.ui.component.shimmer.TextPlaceholder
 import dev.citali.lunartune.ui.screens.settings.DarkMode
 import dev.citali.lunartune.ui.screens.settings.LyricsPosition
-import dev.citali.lunartune.ui.theme.rememberAppleMusicLyricsFontFamily
+import dev.citali.lunartune.ui.theme.rememberLunarTuneLyricsFontFamily
 import dev.citali.lunartune.ui.utils.smoothFadingEdge
 import dev.citali.lunartune.utils.rememberEnumPreference
 import dev.citali.lunartune.utils.rememberPreference
@@ -433,7 +432,7 @@ fun Lyrics(
     val lyricsLineBlurPref by rememberPreference(LyricsLineBlurKey, true)
     val lyricsLineBlur = supportsLyricsBlur && lyricsLineBlurPref
     val animationsDisabled = LocalAnimationsDisabled.current
-    val lyricsFontFamily = rememberAppleMusicLyricsFontFamily()
+    val lyricsFontFamily = rememberLunarTuneLyricsFontFamily()
 
     val verticalLineSpacing =
         with(LocalDensity.current) {

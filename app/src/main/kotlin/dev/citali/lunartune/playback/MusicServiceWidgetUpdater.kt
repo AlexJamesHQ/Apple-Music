@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -64,17 +63,10 @@ import java.io.File
 
 internal class MusicServiceWidgetUpdater(
     private val service: MusicService,
-    player: Player,
+    private val player: Player,
     private val scope: CoroutineScope,
     private val loadWidgetInsights: LoadWidgetInsightsUseCase,
 ) {
-    /** Followed across a crossfade, which can leave the service on a different player. */
-    private var player: Player = player
-
-    fun updatePlayer(newPlayer: Player) {
-        player = newPlayer
-    }
-
     private val widgetManager = GlanceAppWidgetManager(service)
     private var stateJob: Job? = null
     private var progressJob: Job? = null

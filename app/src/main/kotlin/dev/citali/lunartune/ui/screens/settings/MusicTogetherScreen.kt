@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -210,7 +209,7 @@ fun MusicTogetherScreen(
                     .padding(innerPadding)
                     .windowInsetsPadding(
                         LocalPlayerAwareWindowInsets.current.only(
-                            WindowInsetsSides.Horizontal,
+                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                         ),
                     ),
         ) {
@@ -414,14 +413,9 @@ private fun MusicTogetherDialogs(
                 placeholder = { Text(text = stringResource(dialog.placeholderResId)) },
                 singleLine = false,
                 maxLines = 8,
-                // Emptying the field is the only way to take a saved link back, so the Done
-                // button has to stay live once something is stored. Without this the guard
-                // refused the blank input and the link could never be removed.
                 isInputValid = {
-                    if (it.trim().isBlank()) {
-                        dialog.initialValue.isNotBlank()
-                    } else if (dialog.onlineMode) {
-                        true
+                    if (dialog.onlineMode) {
+                        it.trim().isNotBlank()
                     } else {
                         dev.citali.lunartune.together.TogetherLink
                             .decode(it) != null

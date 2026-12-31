@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -10,11 +9,12 @@ package dev.citali.lunartune.ui.screens.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -94,9 +93,6 @@ import dev.citali.lunartune.ui.menu.YouTubePlaylistMenu
 import dev.citali.lunartune.ui.menu.YouTubeSongMenu
 import dev.citali.lunartune.viewmodels.OnlineSearchSort
 import dev.citali.lunartune.viewmodels.OnlineSearchViewModel
-
-/** Height the search field adds below its 64dp slot: 8dp padding above and below, 56dp field. */
-private val SearchFieldHeightAllowance = 12.dp
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -273,16 +269,7 @@ fun OnlineSearchResult(
             shadowElevation = 1.dp,
             modifier =
                 Modifier
-                    // The field above this plate is 56dp tall with 8dp above and below it, so
-                    // the bar's lower edge is 72dp below the status bar while AppBarHeight is
-                    // 64dp - the plate started 8dp too high and the bar's own surface cut the
-                    // top off the filter chips. The extra room is paid here, so the row sits
-                    // clear beneath the field instead of under it.
-                    .windowInsetsPadding(
-                        WindowInsets.systemBars
-                            .only(WindowInsetsSides.Top)
-                            .add(WindowInsets(top = AppBarHeight + SearchFieldHeightAllowance)),
-                    )
+                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top).add(WindowInsets(top = AppBarHeight)))
                     .fillMaxWidth(),
         ) {
             ChipsRow(
@@ -316,14 +303,13 @@ fun OnlineSearchResult(
                         FILTER_FEATURED_PLAYLIST to R.drawable.playlist_play,
                     ),
             )
+            SoundCloudSearchEntry(
+                query = viewModel.query,
+                onClick = {
+                    navController.navigate(soundCloudSearchRoute(viewModel.query))
+                },
+            )
         }
-
-        SoundCloudSearchEntry(
-            query = viewModel.query,
-            onClick = {
-                navController.navigate(soundCloudSearchRoute(viewModel.query))
-            },
-        )
 
         LazyColumn(
             state = lazyListState,

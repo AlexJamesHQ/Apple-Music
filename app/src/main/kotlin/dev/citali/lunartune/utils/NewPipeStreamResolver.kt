@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -16,6 +15,7 @@ import moe.rukamori.archivetune.innertube.models.response.PlayerResponse
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.AudioStream
+import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import timber.log.Timber
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -104,19 +104,17 @@ internal object NewPipeStreamResolver {
         audioQuality: AudioQuality,
         videoId: String,
     ): AudioStream {
-        // What matters is that a URL came back ready to fetch. NewPipe hands the descrambled
-        // link back either as a progressive stream or as a single-file adaptive one, and both
-        // are one plain HTTP GET, so both play. Insisting on the progressive delivery method
-        // is what made recovery fail on music uploads - they usually carry only the adaptive
-        // track - and left those songs buffering instead of playing.
-        val playable = streams.filter { !it.url.isNullOrBlank() }
-        if (playable.isEmpty()) {
-            throw IllegalStateException("NewPipe returned no audio streams with a playable URL for $videoId")
+        val progressive =
+            streams.filter {
+                it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.url.isNullOrBlank()
+            }
+        if (progressive.isEmpty()) {
+            throw IllegalStateException("NewPipe returned no progressive audio streams for $videoId")
         }
-        val pool = playable.filter { it.averageBitrate > 0 }.ifEmpty { playable }
+        val pool = progressive.filter { it.averageBitrate > 0 }.ifEmpty { progressive }
         return when (audioQuality) {
-            AudioQuality.LOW -> pool.minByOrNull { it.averageBitrate } ?: playable.first()
-            else -> pool.maxByOrNull { it.averageBitrate } ?: playable.first()
+            AudioQuality.LOW -> pool.minByOrNull { it.averageBitrate } ?: progressive.first()
+            else -> pool.maxByOrNull { it.averageBitrate } ?: progressive.first()
         }
     }
 

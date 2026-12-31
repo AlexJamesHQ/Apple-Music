@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -32,11 +31,10 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import androidx.core.view.drawToBitmap
-import coil3.imageLoader
+import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -47,36 +45,6 @@ import java.io.FileOutputStream
 import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-
-/**
- * The cover for an exported image, read the offline-first way: a downloaded song keeps its
- * artwork on disk (DownloadedArtwork), the app's own Coil loader keeps the rest in memory and
- * on its disk cache, so a card shared with no connection still carries the album art.
- */
-private suspend fun loadArtworkBitmap(
-    context: Context,
-    artworkUrl: String?,
-    sizePx: Int,
-): Bitmap? {
-    val url = artworkUrl?.trim()?.takeIf(String::isNotBlank) ?: return null
-    return runCatching {
-        val localArtwork = DownloadedArtwork.localFile(context, url)
-        val request =
-            ImageRequest
-                .Builder(context)
-                .data(localArtwork ?: url)
-                .size(sizePx.coerceAtLeast(1))
-                .allowHardware(false)
-                .memoryCacheKey(url)
-                .diskCacheKey(url)
-                .build()
-        context.imageLoader.execute(request).image?.toBitmap()
-    }.onFailure { throwable ->
-        if (throwable is CancellationException) throw throwable
-        reportException(throwable)
-    }.getOrNull()
-}
 
 object ComposeToImage {
     private tailrec fun Context.findActivity(): Activity? =
@@ -254,7 +222,23 @@ object ComposeToImage {
                     }
             val bgColor = backgroundColor ?: 0xFF121212.toInt()
 
-            val coverArtBitmap = loadArtworkBitmap(context, coverArtUrl, max(canvasWidth, canvasHeight))
+            var coverArtBitmap: Bitmap? = null
+            if (coverArtUrl != null) {
+                try {
+                    val imageLoader = ImageLoader(context)
+                    val request =
+                        ImageRequest
+                            .Builder(context)
+                            .data(coverArtUrl)
+                            .size(max(canvasWidth, canvasHeight))
+                            .allowHardware(false)
+                            .build()
+                    val result = imageLoader.execute(request)
+                    coverArtBitmap = result.image?.toBitmap()
+                } catch (e: Exception) {
+                    reportException(e)
+                }
+            }
 
             val fittedArt =
                 coverArtBitmap?.let {
@@ -706,6 +690,14 @@ object ComposeToImage {
         scale: Float = 1f,
     ) {
         val baseSize = minOf(canvasWidth, canvasHeight).toFloat()
+        val logoSize = (baseSize * 0.055f * scale).toInt().coerceAtLeast(1)
+        // The mark is taller than it is wide, so it is fitted by height inside a
+        // square box and the box's spare width becomes a gap before the name.
+        val markInkWidth = logoSize * MarkInkWidthRatio
+
+        val brand =
+            context.getDrawable(R.drawable.lunartune_mark)?.toBitmap(logoSize, logoSize)
+                ?: context.getDrawable(R.drawable.small_icon)?.toBitmap(logoSize, logoSize)
 
         val appName = context.getString(R.string.app_name)
         val appNamePaint =
@@ -717,17 +709,8 @@ object ComposeToImage {
                 letterSpacing = 0.02f
             }
 
-        // The mark is set to the name, not the other way round: it is sized from the cap
-        // height of the words beside it and centred on them, so the two read as one lockup.
-        // It used to be a fixed 5.5% of the canvas and stretched into a square box, which left
-        // it both too big and slightly wide next to "Apple Music".
-        val capHeight = appNamePaint.textSize * CapHeightRatio
-        val markHeight = capHeight * MarkHeightVsCapHeight
-        val markWidth = markHeight * MarkInkWidthRatio
-        val baselineY = bottomPadding
-        val logoTop = baselineY - capHeight / 2f - markHeight / 2f
         val logoLeft = padding
-
+        val logoTop = bottomPadding - logoSize
         val bitmapPaint =
             Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
                 if (logoColor != null) {
@@ -735,46 +718,36 @@ object ComposeToImage {
                 }
             }
 
-        // Rendered at its own aspect: the viewport is 814x1000 and the glyph fills it, so a
-        // square bitmap would have widened it as well as enlarged it.
-        val brand =
-            context.getDrawable(R.drawable.apple_logo)?.toBitmap(
-                markWidth.toInt().coerceAtLeast(1),
-                markHeight.toInt().coerceAtLeast(1),
-            )
-                ?: context.getDrawable(R.drawable.small_icon)?.toBitmap(
-                    markHeight.toInt().coerceAtLeast(1),
-                    markHeight.toInt().coerceAtLeast(1),
-                )
-
         brand?.let { source ->
+            // The mark is drawn as-is now. It used to be clipped to a circle
+            // because the brand drawable was a round app icon; the mark is a
+            // rectangular glyph, so a circular clip would shear its corners.
             canvas.drawBitmap(
                 source,
                 null,
-                RectF(logoLeft, logoTop, logoLeft + markWidth, logoTop + markHeight),
+                RectF(
+                    logoLeft - (logoSize - markInkWidth) / 2f,
+                    logoTop,
+                    logoLeft - (logoSize - markInkWidth) / 2f + logoSize,
+                    logoTop + logoSize,
+                ),
                 bitmapPaint,
             )
         }
 
-        val textX = logoLeft + markWidth + markHeight * MarkGapVsHeight
-        canvas.drawText(appName, textX, baselineY, appNamePaint)
+        // Advance from the ink, not from the box: the drawable carries transparent
+        // margins either side, so using logoSize pushed the name too far right.
+        val textX = padding + markInkWidth + logoSize * 0.30f
+        val textY = logoTop + logoSize / 2f + appNamePaint.textSize * 0.3f
+        canvas.drawText(appName, textX, textY, appNamePaint)
     }
 
     /**
      * Ink width of the brand mark relative to its height. The drawable is fitted
      * by height into a square box, so this is the fraction of that box the ink
-     * actually covers: the Apple mark's viewport is 814x1000.
+     * actually covers: the mark is 485x515.
      */
-    private const val MarkInkWidthRatio = 814f / 1000f
-
-    /** Cap height of the name, as a fraction of its text size. */
-    private const val CapHeightRatio = 0.72f
-
-    /** How tall the mark stands against those caps - a shade taller, never double. */
-    private const val MarkHeightVsCapHeight = 1.34f
-
-    /** Gap between the mark and the name, measured against the mark's own height. */
-    private const val MarkGapVsHeight = 0.34f
+    private const val MarkInkWidthRatio = 485f / 515f
 
     /** Story/portrait card geometry: 9:16 and nothing else. */
     private const val PlayerCardWidth = 1080
@@ -807,7 +780,21 @@ object ComposeToImage {
             val secondary = android.graphics.Color.argb(190, 255, 255, 255)
 
             // Load the artwork once; it is used both full-bleed and in the card.
-            val cover = loadArtworkBitmap(context, coverArtUrl, max(w, h))
+            var cover: Bitmap? = null
+            if (!coverArtUrl.isNullOrBlank()) {
+                try {
+                    val request =
+                        ImageRequest
+                            .Builder(context)
+                            .data(coverArtUrl)
+                            .size(max(w, h))
+                            .allowHardware(false)
+                            .build()
+                    cover = ImageLoader(context).execute(request).image?.toBitmap()
+                } catch (e: Exception) {
+                    reportException(e)
+                }
+            }
 
             // Full-bleed backdrop: crop the cover to 9:16 so there are no bars,
             // then soften and dim it so the card in front stays readable.
@@ -1046,7 +1033,7 @@ object ComposeToImage {
                 ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, "$fileName.png")
                     put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Apple-Music")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LunarTune")
                 }
             val uri =
                 context.contentResolver.insert(

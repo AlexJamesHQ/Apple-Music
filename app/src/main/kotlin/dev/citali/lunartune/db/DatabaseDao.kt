@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -419,54 +418,6 @@ interface DatabaseDao {
     """,
     )
     fun quickPicks(now: Long = System.currentTimeMillis()): Flow<List<Song>>
-
-    /**
-     * Seeds for the home recommendations, ranked by what the listener actually does with a song
-     * rather than by how recently it appeared.
-     *
-     * Each play counts for less as it ages (a play today is worth a play two months ago six times
-     * over, roughly), and it counts for the wrong sign when it was skipped: under thirty seconds
-     * is a no, eight tenths of the song is a yes, anything between is half a yes. A song the
-     * listener keeps abandoning therefore sinks below songs they finish, which is exactly what
-     * the plain "most played" order could not express. Buckets instead of exp() keep this to
-     * plain SQLite that every supported Android version agrees on.
-     */
-    @Transaction
-    @Query(
-        """
-        SELECT song.*
-        FROM song
-        JOIN (
-            SELECT event.songId AS songId,
-                   SUM(
-                       (CASE
-                            WHEN :now - event.timestamp < 86400000 THEN 1.00
-                            WHEN :now - event.timestamp < 259200000 THEN 0.80
-                            WHEN :now - event.timestamp < 604800000 THEN 0.60
-                            WHEN :now - event.timestamp < 1209600000 THEN 0.40
-                            WHEN :now - event.timestamp < 2592000000 THEN 0.25
-                            ELSE 0.15
-                        END)
-                       *
-                       (CASE
-                            WHEN event.playTime < 30000 THEN -0.50
-                            WHEN song.duration > 0 AND event.playTime * 10 >= song.duration * 8 THEN 1.00
-                            ELSE 0.60
-                        END)
-                   ) AS weight
-            FROM event
-            JOIN song ON song.id = event.songId
-            GROUP BY event.songId
-            HAVING weight > 0
-        ) AS ranked ON ranked.songId = song.id
-        ORDER BY ranked.weight DESC
-        LIMIT :limit
-        """,
-    )
-    fun quickPickSeedsByWeight(
-        now: Long = System.currentTimeMillis(),
-        limit: Int,
-    ): Flow<List<Song>>
 
     @Transaction
     @Query(
@@ -1615,22 +1566,6 @@ interface DatabaseDao {
 
     @Query("SELECT songId FROM event ORDER BY rowId DESC LIMIT 1")
     fun lastEventSongId(): Flow<String?>
-
-    /** Songs heard since [since], most recent first — the endless queue keeps them out. */
-    @Query(
-        """
-        SELECT event.songId
-        FROM event
-        WHERE event.timestamp > :since
-        GROUP BY event.songId
-        ORDER BY MAX(event.timestamp) DESC
-        LIMIT :limit
-        """,
-    )
-    suspend fun songIdsPlayedSince(
-        since: Long,
-        limit: Int = 200,
-    ): List<String>
 
     /** Timestamp of the most recent play, or `null` when there is no listening history at all. */
     @Query("SELECT MAX(timestamp) FROM event")

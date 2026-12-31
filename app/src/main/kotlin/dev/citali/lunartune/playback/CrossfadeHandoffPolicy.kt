@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -10,7 +9,15 @@ package dev.citali.lunartune.playback
 
 import dev.citali.lunartune.constants.CrossfadeCurve
 import kotlin.math.abs
+import kotlin.math.sqrt
 
+/**
+ * Overlap loudness coupling constant (κ = 0.41) modeling perceptual loudness summation of two
+ * simultaneous full-mix music tracks. At the midpoint of [CrossfadeCurve.EQUAL_POWER], this
+ * yields the broadcast -4.5 dB constant-loudness crossfade law (`1 / sqrt(2 * 1.41) ≈ 0.5955`)
+ * while preserving exact `(1.0, 0.0)` and `(0.0, 1.0)` unity endpoints.
+ */
+internal const val CROSSFADE_OVERLAP_COUPLING = 0.41f
 
 internal data class CrossfadeGainPair(
     val outgoingGain: Float,
@@ -27,12 +34,21 @@ internal fun calculateCrossfadeMixGains(
     progress: Float,
 ): CrossfadeGainPair {
     val clampedProgress = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    // Exactly what the curve says, the way Vivi Music fades: no loudness correction on top and no
-    // peak ceiling. Both of those bent the curve the user picked - the middle of every fade went
-    // quiet and then stepped back up, which is what made the fade sound worse than the switch.
+    val rawOut = curve.fadeOut(clampedProgress).coerceIn(0f, 1f)
+    val rawIn = curve.fadeIn(clampedProgress).coerceIn(0f, 1f)
+    val combinedLoudnessPower =
+        (rawOut * rawOut) +
+            (rawIn * rawIn) +
+            (2f * CROSSFADE_OVERLAP_COUPLING * rawOut * rawIn)
+    val attenuation =
+        if (combinedLoudnessPower > 1f) {
+            (1.0 / sqrt(combinedLoudnessPower.toDouble())).toFloat()
+        } else {
+            1f
+        }
     return CrossfadeGainPair(
-        outgoingGain = curve.fadeOut(clampedProgress).coerceIn(0f, 1f),
-        incomingGain = curve.fadeIn(clampedProgress).coerceIn(0f, 1f),
+        outgoingGain = (rawOut * attenuation).coerceIn(0f, 1f),
+        incomingGain = (rawIn * attenuation).coerceIn(0f, 1f),
     )
 }
 
@@ -42,11 +58,7 @@ internal fun calculateCrossfadeMixGains(
  * equal-power curves produce on correlated signals.
  */
 internal fun calculateCorrelatedHandoffGains(progress: Float): CrossfadeGainPair {
-    val raw = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
-    // Ease the ends of the seam. The two gains still add up to exactly one, so nothing drops out
-    // or doubles up in level, but neither side jumps away from or into full volume in a straight
-    // line, which is what made the change of player feel like a switch being flicked.
-    val t = raw * raw * (3f - 2f * raw)
+    val t = progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
     return CrossfadeGainPair(
         outgoingGain = 1f - t,
         incomingGain = t,

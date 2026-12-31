@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -387,16 +386,7 @@ class MusicTogetherViewModel
         fun submitJoinInput(value: String) {
             val model = successModel() ?: return
             val trimmed = value.trim()
-            if (trimmed.isBlank()) {
-                // Clearing the box is how a link is taken back. Leaving the saved link in
-                // preferences meant a session link could be entered once and never removed:
-                // the card kept showing it and kept offering to join it.
-                viewModelScope.launch(Dispatchers.IO) {
-                    updatePreferences.setLastJoinLink("")
-                }
-                dialog.value = MusicTogetherDialogUiState.None
-                return
-            }
+            if (trimmed.isBlank()) return
             viewModelScope.launch(Dispatchers.IO) {
                 updatePreferences.setLastJoinLink(trimmed)
             }

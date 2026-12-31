@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -47,8 +46,8 @@ class CrossfadeHandoffPolicyTest {
     }
 
     @Test
-    fun crossfadeMixGains_followTheCurveTheUserPicked_withNothingAppliedOnTop() {
-        CrossfadeCurve.values().forEach { curve ->
+    fun crossfadeMixGains_preserveExactUnityEndpoints_andEliminateOverlapSwell() {
+        CrossfadeCurve.entries.forEach { curve ->
             val start = calculateCrossfadeMixGains(curve, 0f)
             assertEquals("fadeOut(0) for $curve", 1f, start.outgoingGain, 1e-5f)
             assertEquals("fadeIn(0) for $curve", 0f, start.incomingGain, 1e-5f)
@@ -60,34 +59,31 @@ class CrossfadeHandoffPolicyTest {
             for (step in 0..20) {
                 val progress = step / 20f
                 val gains = calculateCrossfadeMixGains(curve, progress)
-                assertEquals(
-                    "outgoing at t=$progress for $curve",
-                    curve.fadeOut(progress),
-                    gains.outgoingGain,
-                    1e-5f,
-                )
-                assertEquals(
-                    "incoming at t=$progress for $curve",
-                    curve.fadeIn(progress),
-                    gains.incomingGain,
-                    1e-5f,
+                val perceivedPower =
+                    (gains.outgoingGain * gains.outgoingGain) +
+                        (gains.incomingGain * gains.incomingGain) +
+                        (2f * CROSSFADE_OVERLAP_COUPLING * gains.outgoingGain * gains.incomingGain)
+                assertTrue(
+                    "Perceived power $perceivedPower exceeded unity at t=$progress for $curve",
+                    perceivedPower <= 1.0005f,
                 )
             }
         }
     }
 
     @Test
-    fun equalPowerMixGains_crossAtSeventyPercentOnBothSides() {
+    fun equalPowerMixGains_matchConstantLoudnessMidpointLaw() {
         val mid = calculateCrossfadeMixGains(CrossfadeCurve.EQUAL_POWER, 0.5f)
-        assertEquals(0.7071f, mid.outgoingGain, 0.002f)
-        assertEquals(0.7071f, mid.incomingGain, 0.002f)
+        assertEquals(0.5955f, mid.outgoingGain, 0.002f)
+        assertEquals(0.5955f, mid.incomingGain, 0.002f)
     }
 
     @Test
-    fun bothSongs_areAudibleThroughTheWholeWindow() {
-        val quarter = calculateCrossfadeMixGains(CrossfadeCurve.EASE_OUT_QUAD, 0.25f)
-        assertTrue(quarter.outgoingGain > 0f)
-        assertTrue(quarter.incomingGain > 0f)
+    fun easeOutCubicMixGains_keepOutgoingAboveIncomingAtMidpoint_withoutClippingUnityLoudness() {
+        val mid = calculateCrossfadeMixGains(CrossfadeCurve.EASE_OUT_CUBIC, 0.5f)
+        assertTrue(mid.outgoingGain > mid.incomingGain)
+        assertTrue(mid.outgoingGain < 0.875f)
+        assertTrue(mid.incomingGain < 0.707f)
     }
 
     @Test

@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -36,9 +35,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -75,7 +71,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -84,18 +79,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.PlainTooltip
@@ -303,12 +297,6 @@ import dev.citali.lunartune.ui.component.BottomSheetPage
 import dev.citali.lunartune.ui.component.BottomSheetState
 import dev.citali.lunartune.ui.component.COLLAPSED_ANCHOR
 import dev.citali.lunartune.ui.component.PrimaryTabsHost
-import dev.citali.lunartune.ui.component.ConnectionKind
-import dev.citali.lunartune.ui.component.ConnectionStatusRing
-import dev.citali.lunartune.ui.component.rememberBluetoothAudioConnected
-import dev.citali.lunartune.ui.component.rememberWiredAudioConnected
-import dev.citali.lunartune.ui.component.rememberConnectionKind
-import dev.citali.lunartune.ui.component.rememberIsCharging
 import dev.citali.lunartune.ui.component.rememberPrimaryRootDepthState
 import dev.citali.lunartune.ui.component.DISMISSED_ANCHOR
 import dev.citali.lunartune.ui.component.EXPANDED_ANCHOR
@@ -318,6 +306,7 @@ import dev.citali.lunartune.ui.component.IconButton
 import dev.citali.lunartune.ui.component.LocalBottomSheetPageState
 import dev.citali.lunartune.ui.component.LocalMenuState
 import dev.citali.lunartune.ui.component.MarkdownText
+import dev.citali.lunartune.ui.component.NetworkStatusBanner
 import dev.citali.lunartune.ui.component.TapAnchor
 import dev.citali.lunartune.ui.component.TopSearch
 import dev.citali.lunartune.ui.component.TvNavigationRail
@@ -346,13 +335,12 @@ import dev.citali.lunartune.ui.screens.settings.NavigationTab
 import dev.citali.lunartune.ui.theme.ColorSaver
 import dev.citali.lunartune.ui.theme.DefaultThemeColor
 import dev.citali.lunartune.ui.theme.LunarMotion
-import dev.citali.lunartune.ui.theme.AppleMusicTheme
+import dev.citali.lunartune.ui.theme.LunarTuneTheme
 import dev.citali.lunartune.ui.theme.extractThemeColor
 import dev.citali.lunartune.ui.utils.appBarScrollBehavior
 import dev.citali.lunartune.ui.utils.AppMotion
 import dev.citali.lunartune.ui.utils.backToMain
 import dev.citali.lunartune.ui.utils.resetHeightOffset
-import dev.citali.lunartune.together.TogetherLink
 import dev.citali.lunartune.utils.MotionFrames
 import dev.citali.lunartune.utils.PreferenceStore
 import dev.citali.lunartune.utils.SyncUtils
@@ -369,11 +357,11 @@ import dev.citali.lunartune.viewmodels.BackupCategory
 import dev.citali.lunartune.viewmodels.BackupRestoreViewModel
 import dev.citali.lunartune.viewmodels.GatekeeperViewModel
 import dev.citali.lunartune.viewmodels.HomeViewModel
+import dev.citali.lunartune.viewmodels.NetworkBannerViewModel
 import dev.citali.lunartune.viewmodels.OnlineSearchSort
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -429,10 +417,6 @@ class MainActivity : FragmentActivity() {
             ) {
                 isMusicServiceBound = true
                 if (service is MusicBinder) {
-                    android.util.Log.d(
-                        "PlayerUi",
-                        "bound to the music service; handing the player to the interface",
-                    )
                     playerConnection =
                         PlayerConnection(this@MainActivity, service, database, lifecycleScope)
                     playPendingDeepLinkQueueIfReady()
@@ -443,10 +427,6 @@ class MainActivity : FragmentActivity() {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
-                android.util.Log.w(
-                    "PlayerUi",
-                    "lost the music service; the interface has no player until it is bound again",
-                )
                 isMusicServiceBound = false
                 pendingAodModeJob?.cancel()
                 pendingAodModeJob = null
@@ -570,7 +550,9 @@ class MainActivity : FragmentActivity() {
             }
 
         if (shouldStopOnTaskClear) {
-            playerConnection?.service?.stopAndClearPlayback(clearPersistentState = true)
+            // The service is about to go away, so there is no time for the fade-out
+            // to finish: the player is released with the service.
+            playerConnection?.service?.stopAndClearPlayback(clearPersistentState = true, fadeOut = false)
             safeUnbindMusicService()
             stopService(Intent(this, MusicService::class.java))
             playerConnection = null
@@ -600,7 +582,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        // Follow the system animator duration scale so Apple-Music's animations
+        // Follow the system animator duration scale so LunarTune's animations
         // respect Developer Options → Animator duration scale (like Mochy Music).
         AppMotion.followSystemScale(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -740,18 +722,12 @@ class MainActivity : FragmentActivity() {
                                 UpdateChannel.CANARY -> Updater.getLatestCanaryVersionName()
                                 UpdateChannel.STABLE -> Updater.getLatestVersionName()
                             }
-                        versionResult
-                            .onSuccess {
-                                dev.citali.lunartune.utils.HeaderStatus.clearError()
-                                if (Updater.isUpdateAvailable(it, BuildConfig.VERSION_NAME)) {
-                                    latestUpdateChannel = actualChannel
-                                    latestVersionName = it
-                                }
-                            }.onFailure {
-                                dev.citali.lunartune.utils.HeaderStatus.reportError(
-                                    getString(R.string.header_status_update_check_failed),
-                                )
+                        versionResult.onSuccess {
+                            if (Updater.isUpdateAvailable(it, BuildConfig.VERSION_NAME)) {
+                                latestUpdateChannel = actualChannel
+                                latestVersionName = it
                             }
+                        }
                     }
                     dev.citali.lunartune.utils.UpdateNotificationManager
                         .checkForUpdates(this@MainActivity)
@@ -989,7 +965,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            AppleMusicTheme(
+            LunarTuneTheme(
                 darkTheme = useDarkTheme,
                 pureBlack = pureBlack,
                 themeColor = themeColor,
@@ -1010,7 +986,7 @@ class MainActivity : FragmentActivity() {
 
                 if (shouldShowOnboarding) {
                     OnboardingRoute(viewModel = onboardingViewModel)
-                    return@AppleMusicTheme
+                    return@LunarTuneTheme
                 }
 
                 BoxWithConstraints(
@@ -1104,8 +1080,10 @@ class MainActivity : FragmentActivity() {
                     }
                     val coroutineScope = rememberCoroutineScope()
                     val homeViewModel: HomeViewModel = hiltViewModel()
+                    val networkBannerViewModel: NetworkBannerViewModel = hiltViewModel()
                     val allLocalItems by homeViewModel.allLocalItems.collectAsState()
                     val allYtItems by homeViewModel.allYtItems.collectAsState()
+                    val networkBannerState by networkBannerViewModel.bannerState.collectAsStateWithLifecycle()
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val onlineSearchEncodedQuery =
                         navBackStackEntry
@@ -1452,38 +1430,6 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    // An expanded player with no song behind it is exactly the black screen
-                    // that has no content in it: the page beneath the sheet is deliberately
-                    // not drawn while the sheet is open, and the navigation bar is painted on
-                    // top of it, so an empty sheet looks like the whole app went black.
-                    // When that state lasts, fold the sheet away instead of leaving it there.
-                    val sheetSongFlow =
-                        remember(playerConnection) {
-                            playerConnection?.mediaMetadata
-                                ?: kotlinx.coroutines.flow.MutableStateFlow<dev.citali.lunartune.models.MediaMetadata?>(null)
-                        }
-                    val sheetSong by sheetSongFlow.collectAsState()
-                    LaunchedEffect(playerBottomSheetState.isExpanded, sheetSong?.id, playerConnection) {
-                        if (!playerBottomSheetState.isExpanded || sheetSong != null) return@LaunchedEffect
-                        delay(1_500L)
-                        if (!playerBottomSheetState.isExpanded || sheetSong != null) return@LaunchedEffect
-                        android.util.Log.w(
-                            "PlayerUi",
-                            "the player is open with no song to draw (bound=${'$'}isMusicServiceBound); " +
-                                "collapsing it so the page underneath is usable",
-                        )
-                        playerBottomSheetState.collapseSoft()
-                    }
-
-                    var homeOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
-                    val showHomeOverflowFab = false
-
-                    LaunchedEffect(showHomeOverflowFab) {
-                        if (!showHomeOverflowFab) {
-                            homeOverflowMenuExpanded = false
-                        }
-                    }
-
                     val playerBackground = rememberActiveBackgroundStyle()
                     val settingsPlayerDesignStyle by rememberEnumPreference(
                         key = PlayerDesignStyleKey,
@@ -1635,9 +1581,6 @@ class MainActivity : FragmentActivity() {
                     // rememberBottomSheetState), so the content, the row and the bar
                     // all move together: the list does not clear a band in one frame
                     // while the row and bar are still travelling into it.
-                    // The mini player stays visible on every route, including Settings. The
-                    // player-aware bottom inset below reserves its footprint so the last settings
-                    // row can scroll clear of it without moving the row off screen.
                     val currentBottomInset = rememberUpdatedState(bottomInset)
                     val currentNavBarShown = rememberUpdatedState(shouldShowNavigationBar && !useRail)
                     val playerAwareWindowInsets =
@@ -2135,17 +2078,18 @@ class MainActivity : FragmentActivity() {
                                                     ),
                                                 title = {
                                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                                        // Just the Apple mark beside the name: 814x1000, so the
-                                                        // box follows the glyph's own ratio instead of a square.
+                                                        // app icon. The mark is a full-bleed asset — its
+                                                        // ink runs to the edge of the canvas — so the box it
+                                                        // is drawn in is the size it reads at, and at 35dp it
+                                                        // outweighed the title beside it.
                                                         Icon(
-                                                            painter = painterResource(R.drawable.apple_logo),
+                                                            painter = painterResource(R.drawable.about_appbar),
                                                             contentDescription = null,
                                                             modifier =
                                                                 Modifier
-                                                                    .width(20.dp)
-                                                                    .height(24.dp),
+                                                                    .size(28.dp)
+                                                                    .padding(end = 3.dp),
                                                         )
-                                                        Spacer(modifier = Modifier.width(9.dp))
                                                         Text(
                                                             text = stringResource(R.string.app_name),
                                                             style =
@@ -2415,9 +2359,6 @@ class MainActivity : FragmentActivity() {
                                         // not readable
                                         val navDriftDensity = LocalDensity.current
 
-                                        // Keep the row on screen on every page. Settings uses the
-                                        // same player-aware inset as the other pages to reserve room
-                                        // for it, rather than translating it beyond the screen edge.
                                         BottomSheetPlayer(
                                             state = playerBottomSheetState,
                                             navController = navController,
@@ -2569,115 +2510,6 @@ class MainActivity : FragmentActivity() {
                                             )
                                         }
 
-                                        val homeOverflowFabBottomPadding =
-                                            bottomInset +
-                                                floatingBarsBottomPadding +
-                                                navVisibleHeight +
-                                                HomeOverflowFabSpacing +
-                                                if (!playerBottomSheetState.isDismissed) {
-                                                    MiniPlayerHeight + MiniPlayerBottomSpacing
-                                                } else {
-                                                    0.dp
-                                                }
-                                        HomeOverflowFabVisibility(
-                                            visible = showHomeOverflowFab,
-                                            modifier =
-                                                Modifier
-                                                    .align(Alignment.BottomEnd)
-                                                    .padding(
-                                                        end = NavigationBarHorizontalPadding,
-                                                        bottom = homeOverflowFabBottomPadding,
-                                                    ),
-                                        ) {
-                                            HomeOverflowFab(
-                                                expanded = homeOverflowMenuExpanded,
-                                                pureBlack = pureBlack,
-                                                onExpandedChange = { homeOverflowMenuExpanded = it },
-                                                onShuffleClick = {
-                                                    val useLocalSource =
-                                                        when {
-                                                            allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> {
-                                                                Random.nextFloat() < 0.5f
-                                                            }
-
-                                                            allLocalItems.isNotEmpty() -> {
-                                                                true
-                                                            }
-
-                                                            else -> {
-                                                                false
-                                                            }
-                                                        }
-
-                                                    coroutineScope.launch(Dispatchers.Main) {
-                                                        if (useLocalSource) {
-                                                            when (val luckyItem = allLocalItems.random()) {
-                                                                is Song -> {
-                                                                    playerConnection?.playQueue(
-                                                                        if (luckyItem.song.isLocal) {
-                                                                            ListQueue(items = listOf(luckyItem.toMediaItem()))
-                                                                        } else {
-                                                                            YouTubeQueue.radio(luckyItem.toMediaMetadata())
-                                                                        },
-                                                                    )
-                                                                }
-
-                                                                is Album -> {
-                                                                    val albumWithSongs =
-                                                                        withContext(Dispatchers.IO) {
-                                                                            database.albumWithSongs(luckyItem.id).first()
-                                                                        }
-
-                                                                    albumWithSongs?.let {
-                                                                        playerConnection?.playQueue(LocalAlbumRadio(it))
-                                                                    }
-                                                                }
-
-                                                                is Artist -> {
-                                                                    Unit
-                                                                }
-
-                                                                is Playlist -> {
-                                                                    Unit
-                                                                }
-                                                            }
-                                                        } else {
-                                                            when (val luckyItem = allYtItems.random()) {
-                                                                is SongItem -> {
-                                                                    playerConnection?.playQueue(
-                                                                        YouTubeQueue.radio(luckyItem.toMediaMetadata()),
-                                                                    )
-                                                                }
-
-                                                                is AlbumItem -> {
-                                                                    playerConnection?.playQueue(
-                                                                        YouTubeAlbumRadio(luckyItem.playlistId),
-                                                                    )
-                                                                }
-
-                                                                is ArtistItem -> {
-                                                                    luckyItem.radioEndpoint?.let {
-                                                                        playerConnection?.playQueue(YouTubeQueue(it))
-                                                                    }
-                                                                }
-
-                                                                is PlaylistItem -> {
-                                                                    luckyItem.playEndpoint?.let {
-                                                                        playerConnection?.playQueue(YouTubeQueue.playlist(it))
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                },
-                                                onMusicRecognitionClick = {
-                                                    navController.navigate(MusicRecognitionRoute)
-                                                },
-                                                onMusicTogetherClick = {
-                                                    navController.navigate("settings/music_together")
-                                                },
-                                            )
-                                        }
                                     }
                                 },
                                 modifier = Modifier.fillMaxSize(),
@@ -2849,8 +2681,26 @@ class MainActivity : FragmentActivity() {
                             }
                         }
 
-                        // No floating online/offline banner any more: the header pill shows the
-                        // connection state, so nothing needs to drop down over the content.
+                        val bannerTopInset =
+                            with(LocalDensity.current) {
+                                windowsInsets.getTop(LocalDensity.current).toDp()
+                            }
+                        NetworkStatusBanner(
+                            state = networkBannerState,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(
+                                        top =
+                                            if (shouldShowTopBar) {
+                                                bannerTopInset + AppBarHeight + 8.dp
+                                            } else {
+                                                bannerTopInset + 8.dp
+                                            },
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                    ).zIndex(10f),
+                        )
                     }
 
                     pendingBackupRestoreUri?.let { uri ->
@@ -2906,15 +2756,15 @@ class MainActivity : FragmentActivity() {
             return
         }
         val dataUri = intent.data
+        if (isBackupUri(dataUri)) {
+            pendingBackupRestoreUri = dataUri
+            return
+        }
         // SoundCloud login redirect: sc://auth?code=... hands its code to the login flow
         if (dev.citali.lunartune.soundcloud.SoundCloudLogin.isAuthRedirect(dataUri)) {
             dataUri?.getQueryParameter("code")?.let { code ->
                 dev.citali.lunartune.soundcloud.SoundCloudAuthFlow.setAuthCode(code)
             }
-            return
-        }
-        if (isBackupUri(dataUri)) {
-            pendingBackupRestoreUri = dataUri
             return
         }
         if (intent.action == ACTION_MUSIC_RECOGNITION) {
@@ -3043,14 +2893,14 @@ class MainActivity : FragmentActivity() {
         val coroutineScope = lifecycleScope
 
         val authority = uri.authority?.lowercase()
-        if (TogetherLink.matchesScheme(uri.scheme) && authority == "together") {
+        if (uri.scheme.equals("lunartune", ignoreCase = true) && authority == "together") {
             pendingTogetherJoinLink = uri.toString()
             startMusicServiceSafely()
             joinPendingTogetherIfReady()
             return
         }
 
-        if (TogetherLink.matchesScheme(uri.scheme) && authority == "login") {
+        if (uri.scheme.equals("lunartune", ignoreCase = true) && authority == "login") {
             navController.navigate(buildLoginRoute(uri.getQueryParameter(LOGIN_URL_ARGUMENT)))
             return
         }
@@ -3475,154 +3325,6 @@ private class PlayerAwareBottomInsets(
 val LocalDownloadUtil = staticCompositionLocalOf<DownloadUtil> { error("No DownloadUtil provided") }
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
 
-private val HomeOverflowFabSize = 56.dp
-private val HomeOverflowFabSpacing = 12.dp
-private val HomeOverflowMenuIconSize = 40.dp
-
-@Composable
-private fun HomeOverflowFabVisibility(
-    visible: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val motionScheme = MaterialTheme.motionScheme
-
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter =
-            fadeIn(animationSpec = motionScheme.fastEffectsSpec()) +
-                scaleIn(
-                    initialScale = 0.8f,
-                    animationSpec = motionScheme.defaultSpatialSpec(),
-                ),
-        exit =
-            fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
-                scaleOut(
-                    targetScale = 0.8f,
-                    animationSpec = motionScheme.fastSpatialSpec(),
-                ),
-        label = "homeOverflowFabVisibility",
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun HomeOverflowFab(
-    expanded: Boolean,
-    pureBlack: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onShuffleClick: () -> Unit,
-    onMusicRecognitionClick: () -> Unit,
-    onMusicTogetherClick: () -> Unit,
-) {
-    val menuItemColors =
-        MenuDefaults.itemColors(
-            textColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface,
-            leadingIconColor =
-                if (pureBlack) {
-                    Color.White.copy(alpha = 0.82f)
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-        )
-
-    Box {
-        FloatingActionButton(
-            onClick = { onExpandedChange(!expanded) },
-            modifier = Modifier.size(HomeOverflowFabSize),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.more_horiz),
-                contentDescription = stringResource(R.string.more),
-            )
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            shape = RoundedCornerShape(24.dp),
-            containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.music_recognition)) },
-                onClick = {
-                    onExpandedChange(false)
-                    onMusicRecognitionClick()
-                },
-                leadingIcon = {
-                    HomeOverflowMenuIcon(
-                        iconRes = R.drawable.mic,
-                        contentDescription = stringResource(R.string.music_recognition),
-                        pureBlack = pureBlack,
-                    )
-                },
-                colors = menuItemColors,
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.music_together_short)) },
-                onClick = {
-                    onExpandedChange(false)
-                    onMusicTogetherClick()
-                },
-                leadingIcon = {
-                    HomeOverflowMenuIcon(
-                        iconRes = R.drawable.multi_user,
-                        contentDescription = null,
-                        pureBlack = pureBlack,
-                    )
-                },
-                colors = menuItemColors,
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.shuffle)) },
-                onClick = {
-                    onExpandedChange(false)
-                    onShuffleClick()
-                },
-                leadingIcon = {
-                    HomeOverflowMenuIcon(
-                        iconRes = R.drawable.shuffle,
-                        contentDescription = stringResource(R.string.shuffle),
-                        pureBlack = pureBlack,
-                    )
-                },
-                colors = menuItemColors,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeOverflowMenuIcon(
-    @DrawableRes iconRes: Int,
-    contentDescription: String?,
-    pureBlack: Boolean,
-) {
-    Surface(
-        modifier = Modifier.size(HomeOverflowMenuIconSize),
-        shape = CircleShape,
-        color =
-            if (pureBlack) {
-                Color.White.copy(alpha = 0.12f)
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
-            },
-        contentColor = if (pureBlack) Color.White else MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = contentDescription,
-            )
-        }
-    }
-}
-
 private const val TopAppBarIconButtonContainerAlpha = 0.48f
 
 /**
@@ -3774,111 +3476,38 @@ private fun AccountAvatarButton(
     val accountImageUrl by viewModel.accountImageUrl.collectAsStateWithLifecycle()
     val accountName by viewModel.accountName.collectAsStateWithLifecycle()
 
-    val connectionKind = rememberConnectionKind()
-    val bluetoothAudioConnected = rememberBluetoothAudioConnected()
-    val wiredAudioConnected = rememberWiredAudioConnected()
-    val isCharging = rememberIsCharging()
-    val playerConnection = LocalPlayerConnection.current
-    val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value ?: false
-    val headerError by dev.citali.lunartune.utils.HeaderStatus.error.collectAsStateWithLifecycle()
-    val scrobblesStuck by dev.citali.lunartune.utils.HeaderStatus.scrobblesStuck.collectAsStateWithLifecycle()
-    val togetherConnected by dev.citali.lunartune.utils.HeaderStatus.togetherConnected.collectAsStateWithLifecycle()
-    val aiMixesRunning by dev.citali.lunartune.utils.HeaderStatus.aiMixesRunning.collectAsStateWithLifecycle()
-    val aiMixesError by dev.citali.lunartune.utils.HeaderStatus.aiMixesError.collectAsStateWithLifecycle()
-
-    // The stamp leads: when the header comes up the connection ring holds this spot for a
-    // full 30 seconds, then the avatar gets its 30 seconds, and the two take turns. Updates
-    // and errors are carried by the dots inside the ring, so no badge floats over the avatar.
-    var showStatus by remember { mutableStateOf(true) }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            showStatus = true
-            delay(30_000L)
-            showStatus = false
-            delay(30_000L)
+    BadgedBox(badge = {
+        if (updateAvailable) {
+            Badge()
         }
-    }
-
-    Box(
-        modifier =
-            Modifier
+    }) {
+        Box(
+            modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
                 .clickable { onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.60f)),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedContent(
-                targetState = showStatus,
-                transitionSpec = {
-                    (
-                        fadeIn(animationSpec = tween(220)) +
-                            scaleIn(
-                                initialScale = 0.7f,
-                                animationSpec =
-                                    spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
-                            )
-                        ).togetherWith(
-                        fadeOut(animationSpec = tween(150)) +
-                            scaleOut(targetScale = 0.7f, animationSpec = tween(150)),
-                    )
-                },
-                label = "headerTriggerMorph",
-            ) { status ->
-                if (status) {
-                    ConnectionStatusRing(
-                        kind = connectionKind,
-                        updateAvailable = updateAvailable,
-                        hasError = headerError != null,
-                        bluetoothAudio = bluetoothAudioConnected,
-                        wiredAudio = wiredAudioConnected,
-                        isPlaying = isPlaying,
-                        scrobblesStuck = scrobblesStuck,
-                        charging = isCharging,
-                        togetherConnected = togetherConnected,
-                        aiMixWorking = aiMixesRunning,
-                        aiMixError = aiMixesError,
-                        size = 42.dp,
-                    )
-                } else {
-                    // Both faces are the same circle: the stamp is a 34dp ring centred in the
-                    // 42dp slot (its dots live on the ring's own path), so the avatar is drawn
-                    // at that exact size and centre. Swapping between the two no longer looks
-                    // like a big circle turning into a small one.
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (!accountImageUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = accountImageUrl,
-                                contentDescription =
-                                    accountName.ifBlank { stringResource(R.string.account) },
-                                modifier = Modifier.size(34.dp).clip(CircleShape),
-                                contentScale = ContentScale.Crop,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(R.drawable.account),
-                                contentDescription =
-                                    accountName.ifBlank { stringResource(R.string.account) },
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+            Box(
+                modifier = Modifier.size(42.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.60f)),
+                contentAlignment = Alignment.Center,
+            ) {
+            if (!accountImageUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = accountImageUrl,
+                    contentDescription = accountName.ifBlank { stringResource(R.string.account) },
+                    modifier = Modifier.size(32.dp).clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.account),
+                    contentDescription = accountName.ifBlank { stringResource(R.string.account) },
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             }
         }
     }

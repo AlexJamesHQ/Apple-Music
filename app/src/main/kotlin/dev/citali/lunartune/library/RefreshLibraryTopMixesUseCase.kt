@@ -1,7 +1,6 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -31,7 +30,6 @@ import moe.rukamori.archivetune.innertube.models.SongItem
 import dev.citali.lunartune.models.MediaMetadata
 import dev.citali.lunartune.models.toMediaMetadata
 import dev.citali.lunartune.repository.LibraryTopMixRepository
-import dev.citali.lunartune.utils.HeaderStatus
 import dev.citali.lunartune.utils.dataStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -50,17 +48,6 @@ class RefreshLibraryTopMixesUseCase
         private val repository: LibraryTopMixRepository,
     ) {
         suspend operator fun invoke(): RefreshLibraryTopMixesResult {
-            // The stamp has a dot for a running AI pass, so the run announces itself here and
-            // clears itself however the pass ends - success, an early exit, or a crash.
-            HeaderStatus.setAiMixesRunning(true)
-            return try {
-                generate()
-            } finally {
-                HeaderStatus.setAiMixesRunning(false)
-            }
-        }
-
-        private suspend fun generate(): RefreshLibraryTopMixesResult {
             val config = readAiConfig()
             if (!config.canCallApi || isAiValidationFailed()) {
                 return RefreshLibraryTopMixesResult.Failure(TopMixGenerationFailure.AI_NOT_CONFIGURED)
@@ -84,7 +71,6 @@ class RefreshLibraryTopMixesUseCase
                     RefreshLibraryTopMixesResult.Success
                 }
             }.getOrElse { throwable ->
-                HeaderStatus.flashAiMixesError()
                 RefreshLibraryTopMixesResult.Failure(
                     reason = TopMixGenerationFailure.AI_REQUEST_FAILED,
                     cause = throwable,
@@ -136,7 +122,7 @@ class RefreshLibraryTopMixesUseCase
                     config = config,
                     systemPrompt =
                         """
-                        You are a music curator for Apple-Music.
+                        You are a music curator for LunarTune.
                         Analyze the provided candidate list of songs (representing the user's recent listening history), focusing on artists, titles, and album names to infer genres, styles, eras, and moods.
                         Build up to $TopMixCountLimit personal mixes based on this history.
                         Each mix should have a distinct musical identity, style, mood, or theme.

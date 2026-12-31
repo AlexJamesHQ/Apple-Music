@@ -1,13 +1,13 @@
 /*
- * Apple-Music (2026)
+ * LunarTune (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
- * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
 
 package dev.citali.lunartune.constants
 
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -20,9 +20,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
-
-/** The launcher icon the user picked, kept beside the component state so it survives an update. */
-val AppIconSelectionKey = stringPreferencesKey("appIconSelection")
 val CustomThemeColorKey = stringPreferencesKey("customThemeColor")
 val RandomThemeOnStartupKey = booleanPreferencesKey("randomThemeOnStartup")
 val DarkModeKey = stringPreferencesKey("darkMode")
@@ -42,14 +39,10 @@ val PlayerDesignStyleKey = stringPreferencesKey("playerDesignStyle")
 val PlayerDesignStyleOverridesKey = stringPreferencesKey("playerDesignStyleOverrides")
 val PerSongAlbumArtOverridesKey = stringPreferencesKey("perSongAlbumArtOverrides")
 val PerSongTagsKey = stringPreferencesKey("perSongTags")
-
-/** Per-song lyric offset, song id to milliseconds. A lyric file that is a second off is a
- *  property of that one song, so the correction belongs beside the song and not in the session. */
-val PerSongLyricsSyncOffsetKey = stringPreferencesKey("perSongLyricsSyncOffset")
 val NeverRecommendSongIdsKey = stringPreferencesKey("neverRecommendSongIds")
 val ShowPlayerVolumeBarKey = booleanPreferencesKey("showPlayerVolumeBar")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
-val AppleMusicCanvasKey = booleanPreferencesKey("archiveTuneCanvas")
+val LunarTuneCanvasKey = booleanPreferencesKey("archiveTuneCanvas")
 val ThumbnailCornerRadiusKey = floatPreferencesKey("thumbnailCornerRadius")
 val CropThumbnailToSquareKey = booleanPreferencesKey("cropThumbnailToSquare")
 
@@ -279,9 +272,6 @@ enum class AiApiValidationStatus {
 
 // Last.fm scrobbling
 val LastFMSessionKey = stringPreferencesKey("lastfmSession")
-val LegacyLastFMSessionIdKey = stringPreferencesKey("lastfmLegacySessionId")
-val LegacyLastFmNowPlayingUrlKey = stringPreferencesKey("lastfmLegacyNowPlayingUrl")
-val LegacyLastFmSubmissionUrlKey = stringPreferencesKey("lastfmLegacySubmissionUrl")
 val LastFMUsernameKey = stringPreferencesKey("lastfmUsername")
 val LastFMProviderKey = stringPreferencesKey("lastfmProvider")
 val LastFMCustomEndpointKey = stringPreferencesKey("lastfmCustomEndpoint")
@@ -379,6 +369,88 @@ val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
+
+/**
+ * Whether the audio eases in when a song starts and eases out when the player stops,
+ * instead of switching on and off in one step.
+ */
+val SmoothFadeEnabledKey = booleanPreferencesKey("smoothFadeEnabled")
+
+/**
+ * The room the music plays in.
+ *
+ * The presets are the rooms to start from; the numbers behind them are what the
+ * sliders move.
+ */
+val ReverbEnabledKey = booleanPreferencesKey("reverbEnabled")
+val ReverbPresetKey = stringPreferencesKey("reverbPreset")
+val ReverbMixKey = floatPreferencesKey("reverbMix")
+val ReverbRoomSizeKey = floatPreferencesKey("reverbRoomSize")
+val ReverbDampingKey = floatPreferencesKey("reverbDamping")
+val ReverbWetKey = floatPreferencesKey("reverbWet")
+val ReverbDryKey = floatPreferencesKey("reverbDry")
+val ReverbWidthKey = floatPreferencesKey("reverbWidth")
+val ReverbPreDelayKey = floatPreferencesKey("reverbPreDelayMs")
+val ReverbLowCutKey = floatPreferencesKey("reverbLowCutHz")
+
+/**
+ * A reverb slider and the range it lives in.
+ *
+ * The sliders were whole numbers before they became the floats they are
+ * today: mix, room size, damping, wet, dry and width were percentages, the
+ * pre-delay was in milliseconds and the low cut in hertz.
+ */
+class ReverbField(
+    val key: Preferences.Key<Float>,
+    val min: Float,
+    val max: Float,
+    val wasPercent: Boolean,
+) {
+    /** The name the value is stored under. */
+    val name: String get() = key.name
+
+    /** The number the slider holds today, read from the whole number of before. */
+    fun fromLegacy(stored: Int): Float =
+        (if (wasPercent) stored / 100f else stored.toFloat()).coerceIn(min, max)
+}
+
+/** Every reverb slider that is stored as a float. */
+val REVERB_FIELDS =
+    listOf(
+        ReverbField(ReverbMixKey, 0f, 1f, wasPercent = true),
+        ReverbField(ReverbRoomSizeKey, 0f, 1f, wasPercent = true),
+        ReverbField(ReverbDampingKey, 0f, 1f, wasPercent = true),
+        ReverbField(ReverbWetKey, 0f, 1f, wasPercent = true),
+        ReverbField(ReverbDryKey, 0f, 1f, wasPercent = true),
+        ReverbField(ReverbWidthKey, 0f, 1f, wasPercent = true),
+        ReverbField(ReverbPreDelayKey, 0f, 120f, wasPercent = false),
+        ReverbField(ReverbLowCutKey, 20f, 1000f, wasPercent = false),
+    )
+
+/**
+ * Sound stage / stereo wideness. Spreads the stereo image wider so the music
+ * does not sit pinned between the ears.
+ */
+val SoundStageEnabledKey = booleanPreferencesKey("soundStageEnabled")
+val SoundStageWidthKey = floatPreferencesKey("soundStageWidth")
+
+/**
+ * Crossfeed for headphone listening. Blends a little of each channel into the
+ * other so the sound feels like it is coming from speakers in front of you
+ * instead of from inside your head.
+ */
+val CrossfeedEnabledKey = booleanPreferencesKey("crossfeedEnabled")
+val CrossfeedStrengthKey = floatPreferencesKey("crossfeedStrength")
+
+/**
+ * Virtual room effect. Places the music in a simulated space — a room, a hall,
+ * a club — inspired by JamesDSP / RootlessJamesDSP virtualizer presets.
+ */
+val VirtualRoomEnabledKey = booleanPreferencesKey("virtualRoomEnabled")
+val VirtualRoomPresetKey = stringPreferencesKey("virtualRoomPreset")
+val VirtualRoomSizeKey = floatPreferencesKey("virtualRoomSize")
+val VirtualRoomDampingKey = floatPreferencesKey("virtualRoomDamping")
+val VirtualRoomMixKey = floatPreferencesKey("virtualRoomMix")
 
 /**
  * Shape of the volume ramp used while crossfading between two tracks.
@@ -826,7 +898,14 @@ const val HISTORY_DURATION_DEFAULT = 30
 const val HISTORY_DURATION_MIN = 5
 const val HISTORY_DURATION_MAX = 60
 val HISTORY_DURATION_RANGE = HISTORY_DURATION_MIN.toFloat()..HISTORY_DURATION_MAX.toFloat()
-val HISTORY_DURATION_LEGACY_FLOAT_KEY = floatPreferencesKey("historyDuration")
+
+/**
+ * The length of the playback history in seconds.
+ *
+ * The length used to be a float under this very name, so a file that still
+ * holds one is repaired by the migration in DataStore.kt before anything
+ * reads it.
+ */
 val HistoryDuration = intPreferencesKey("historyDuration")
 
 val PlayerButtonsStyleKey = stringPreferencesKey("player_buttons_style")
@@ -882,12 +961,6 @@ val DataSyncIdKey = stringPreferencesKey("dataSyncId")
 val InnerTubeCookieKey = stringPreferencesKey("innerTubeCookie")
 val PoTokenKey = stringPreferencesKey("poToken")
 val AccountNameKey = stringPreferencesKey("accountName")
-
-/**
- * The signed-in account's picture, kept so the avatar is there before - and without - a network.
- * Coil already holds the bytes on disk; it only ever lacked the url to look them up by.
- */
-val AccountAvatarUrlKey = stringPreferencesKey("accountAvatarUrl")
 val AccountEmailKey = stringPreferencesKey("accountEmail")
 val AccountChannelHandleKey = stringPreferencesKey("accountChannelHandle")
 val AccountRowIdentityEnabledKey = booleanPreferencesKey("accountRowIdentityEnabled")
@@ -905,7 +978,6 @@ val SpotifyAccessTokenExpiresAtKey = longPreferencesKey("spotify_access_token_ex
 val SpotifyAccountNameKey = stringPreferencesKey("spotify_account_name")
 val SpotifyAccountAvatarUrlKey = stringPreferencesKey("spotify_account_avatar_url")
 val ShowSpotifyPlaylistsKey = booleanPreferencesKey("show_spotify_playlists")
-
 val ShowSoundCloudPlaylistsKey = booleanPreferencesKey("show_soundcloud_playlists")
 val SpotifyLibraryPlaylistsCacheKey = stringPreferencesKey("spotify_library_playlists_cache")
 
@@ -1017,21 +1089,14 @@ val GitHubContributorsLastCheckedAtKey = longPreferencesKey("github_contributors
 val GitHubTranslationContributorsJsonKey = stringPreferencesKey("github_translation_contributors_json")
 val GitHubTranslationContributorsLastCheckedAtKey = longPreferencesKey("github_translation_contributors_last_checked_at")
 
-val GitHubReleasesEtagKey = stringPreferencesKey("github_releases_etag_v2")
-val GitHubReleasesJsonKey = stringPreferencesKey("github_releases_json_v2")
+val GitHubReleasesEtagKey = stringPreferencesKey("github_releases_etag")
+val GitHubReleasesJsonKey = stringPreferencesKey("github_releases_json")
 
-/**
- * Which shape of cached release list is in the store. Bumped when the repository changes
- * identity, so a cache written before the change (with releases that no longer exist, and
- * compare links to the old name) is thrown away instead of being shown to the user.
- */
-val GitHubReleasesCacheVersionKey = intPreferencesKey("github_releases_cache_version")
+val GitHubReleasesLastCheckedAtKey = longPreferencesKey("github_releases_last_checked_at")
+val GitHubReleasesFingerprintKey = stringPreferencesKey("github_releases_fingerprint")
 
-val GitHubReleasesLastCheckedAtKey = longPreferencesKey("github_releases_last_checked_at_v2")
-val GitHubReleasesFingerprintKey = stringPreferencesKey("github_releases_fingerprint_v2")
-
-val CanaryReleasesEtagKey = stringPreferencesKey("daily_nightly_releases_etag_v2")
-val CanaryReleasesJsonKey = stringPreferencesKey("daily_nightly_releases_json_v2")
+val CanaryReleasesEtagKey = stringPreferencesKey("daily_nightly_releases_etag")
+val CanaryReleasesJsonKey = stringPreferencesKey("daily_nightly_releases_json")
 val CanaryReleasesLastCheckedAtKey = longPreferencesKey("daily_nightly_releases_last_checked_at")
 val CanaryReleasesFingerprintKey = stringPreferencesKey("daily_nightly_releases_fingerprint")
 
@@ -1105,16 +1170,12 @@ val HideStatusBarKey = booleanPreferencesKey("hideStatusBar")
  * turning modules off is one action, and turning them back on restores exactly
  * the arrangement that was there before.
  */
-val ModulesEnabledKey = booleanPreferencesKey("modulesPlaybackEnabled")
 
 /** Stream source modules (beta): priority order as comma-separated module ids. */
-val StreamSourceOrderKey = stringPreferencesKey("streamSourceOrder")
 
 /** Per-module enabled flag. */
-fun ModuleEnabledKey(moduleId: String) = booleanPreferencesKey("module_enabled_$moduleId")
 
 /** Per-module choice picks, encoded as "choiceId=optionId;..." */
-fun ModulePicksKey(moduleId: String) = stringPreferencesKey("module_picks_$moduleId")
 
 /**
  * Set once the user ticks "Don't show again" in the remove-translation
@@ -1124,7 +1185,6 @@ val LyricsRemoveTranslationSkipConfirmKey =
     booleanPreferencesKey("lyricsRemoveTranslationSkipConfirm")
 
 /** How far a catalog track's length may drift from the song's, in seconds. */
-val ModuleMatchToleranceKey = intPreferencesKey("moduleMatchToleranceSeconds")
 
 /**
  * Per-style customisation. A blank value means "use the global key", so styles
@@ -1137,14 +1197,4 @@ fun PlayerButtonsStyleKeyFor(designStyle: String) =
 
 fun PlayerBackgroundStyleKeyFor(designStyle: String) =
     stringPreferencesKey("playerBackgroundStyle_$designStyle")
-val SleepTimerFinishSongKey = booleanPreferencesKey("sleepTimerFinishSong")
-val SleepTimerFadeOutKey = booleanPreferencesKey("sleepTimerFadeOut")
 
-/**
- * Artists the endless queue is cooling down, and until when.
- *
- * "artist|epochMillis" pairs, semicolon separated. Kept in DataStore rather than the database so the
- * recommendation layer can be added without a schema migration: the worst case of a corrupt value is
- * one forgotten cooldown, never a failed database upgrade.
- */
-val InfiniteSkipMemoryKey = stringPreferencesKey("infiniteSkipMemory")
