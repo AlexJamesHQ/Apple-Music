@@ -49,17 +49,22 @@ class ScTrack(
 
     companion object {
         fun from(json: JSONObject): ScTrack? {
-            val id = json.optLong("id", 0L)
-            if (id <= 0L) return null
+            // the mobile API answers with a urn (soundcloud:tracks:123) and no numeric id
+            val id = json.optLong("id", 0L).takeIf { it > 0L }
+                ?: json.optString("urn", "").substringAfterLast(':').toLongOrNull()
+                ?: return null
             val title = json.optString("title", "").ifBlank { return null }
             val user = json.optJSONObject("user")
+            val artist = user?.optString("username", "").orEmpty().ifBlank {
+                json.optJSONObject("publisher_metadata")?.optString("artist", "").orEmpty()
+            }
             val media = json.optJSONObject("media")
             val transcodings =
                 media?.optJSONArray("transcodings")?.let(::parseTranscodings).orEmpty()
             return ScTrack(
                 id = id,
                 title = title,
-                artistName = user?.optString("username", "").orEmpty(),
+                artistName = artist,
                 userId = user?.optLong("id", 0L) ?: 0L,
                 artworkUrl = hiResArtwork(json.optString("artwork_url", "").ifBlank { null }),
                 durationMs = json.optLong("duration", 0L),
@@ -67,7 +72,8 @@ class ScTrack(
                 permalinkUrl = json.optString("permalink_url", "").ifBlank { null },
                 policy = json.optString("policy", "").ifBlank { null },
                 monetizationModel = json.optString("monetization_model", "").ifBlank { null },
-                streamable = json.optBoolean("streamable", false),
+                // the mobile answer leaves streamable out: a track is streamable unless marked Go+
+                streamable = json.optBoolean("streamable", !json.optBoolean("go-plus", false)),
                 secretToken = json.optString("secret_token", "").ifBlank { null },
                 transcodings = transcodings,
             )

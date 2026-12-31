@@ -56,7 +56,7 @@ object StreamSourceManager {
             .writeTimeout(6, TimeUnit.SECONDS)
             // the whole call, not just each read: a module that hangs must give up while the
             // song is still about to start, not after the fallback has been waited for twice
-            .callTimeout(5, TimeUnit.SECONDS)
+            .callTimeout(10, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
