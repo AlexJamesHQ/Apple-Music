@@ -108,7 +108,8 @@ object StreamSourceManager {
     fun isEnabled(id: String): Boolean =
         PreferenceStore.get(ModuleEnabledKey(id)) ?: defaultEnabled(id)
 
-    private fun defaultEnabled(id: String): Boolean = false
+    /** every built-in source is on until the user switches it off, like LunarTune dev */
+    private fun defaultEnabled(id: String): Boolean = true
 
     /**
      * Whether modules are consulted at all.
