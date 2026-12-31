@@ -876,6 +876,28 @@ object YTPlayerUtils {
         }
 
     /**
+     * Makes the next resolution for [videoId] go through a different InnerTube client than the one
+     * that produced the URL that just stalled. The client that last worked is put behind the same
+     * backoff a failed request gets, and the NewPipe shortcut is dropped so the client order is
+     * really walked again instead of the same single source being asked twice.
+     */
+    fun forceStreamClientRotation(videoId: String) {
+        unthrottledResolutionVideoIds.remove(videoId)
+        val stalledClientKey = lastSuccessfulClientKey
+        lastSuccessfulClientKey = null
+        if (stalledClientKey != null) {
+            markStreamClientFailed(videoId, stalledClientKey, httpStatusCode = null)
+            Timber.tag(logTag).w(
+                "Stream client %s stalled on %s; the next resolve uses another client",
+                stalledClientKey,
+                videoId,
+            )
+        } else {
+            Timber.tag(logTag).w("No known stream client for %s; re-resolving the client order", videoId)
+        }
+    }
+
+    /**
      * Mark a video so the next resolution goes through [NewPipeStreamResolver] first.
      */
     fun requestUnthrottledResolution(videoId: String) {

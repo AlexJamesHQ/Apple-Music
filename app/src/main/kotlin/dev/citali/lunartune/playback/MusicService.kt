@@ -3106,7 +3106,13 @@ class MusicService :
         }
 
         val hasRetried = bufferingStallRecoveryTracker.hasAttemptedRecovery(mediaId)
-        val timeoutMs = if (hasRetried) STALL_RECOVERY_RETRY_TIMEOUT_MS else STALL_RECOVERY_TIMEOUT_MS
+        val hasRotatedClient = bufferingStallRecoveryTracker.hasAttemptedCrossClientRecovery(mediaId)
+        val timeoutMs =
+            when {
+                hasRotatedClient -> STALL_RECOVERY_CROSS_CLIENT_TIMEOUT_MS
+                hasRetried -> STALL_RECOVERY_RETRY_TIMEOUT_MS
+                else -> STALL_RECOVERY_TIMEOUT_MS
+            }
         val now = SystemClock.elapsedRealtime()
         if (bufferingSinceMs == 0L) {
             bufferingSinceMs = now
@@ -3118,6 +3124,21 @@ class MusicService :
         val recoverySnapshot = capturePlaybackRecoverySnapshot()
 
         if (hasRetried) {
+            // One last chance before the song is given up on: both attempts so far went through the
+            // same InnerTube client, and a URL that only one client throttles is the ordinary case.
+            // Asking a different client costs a few seconds; stopping playback costs the listener
+            // the rest of the track, which is the complaint this whole watchdog exists for.
+            if (bufferingStallRecoveryTracker.registerCrossClientAttempt(mediaId)) {
+                Timber.tag(TAG).w(
+                    "Stream for %s is still buffering after the unthrottled retry; trying another InnerTube client",
+                    mediaId,
+                )
+                playbackUrlCache.remove(mediaId)
+                YTPlayerUtils.invalidateCachedStreamUrls(mediaId)
+                YTPlayerUtils.forceStreamClientRotation(mediaId)
+                if (preparePlaybackFromSnapshot(recoverySnapshot, forceReload = true)) return
+            }
+
             Timber.tag(TAG).e(
                 "Stream for %s is still buffering after the unthrottled retry (%dms); stopping recovery",
                 mediaId,
@@ -11082,7 +11103,10 @@ class MusicService :
         private const val TOGETHER_HOST_INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000L
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 1024 * 1024L
-        const val PLAYER_CACHE_FRAGMENT_SIZE = 128 * 1024L
+        // The cache sink wrote in 128 KiB spans, so a throttled stream opened a new request at
+        // every span boundary - and every one of those is a place the stream can stall or be cut
+        // off. Two megabyte spans keep a download in one continuous write instead.
+        const val PLAYER_CACHE_FRAGMENT_SIZE = 2 * 1024 * 1024L
         private const val PLAYBACK_FORMAT_ID_METADATA_KEY = "applemusic_itag"
         val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
@@ -11158,6 +11182,9 @@ class MusicService :
         // Give the alternate resolution one bounded window. If the player still has no
         // audio after this, stop/skip instead of leaving the track buffering forever.
         const val STALL_RECOVERY_RETRY_TIMEOUT_MS = 45_000L
+        // The cross-client attempt asks a different InnerTube client for the same track, so it gets
+        // the same bounded window as any other resolution before playback is stopped.
+        const val STALL_RECOVERY_CROSS_CLIENT_TIMEOUT_MS = 20_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
