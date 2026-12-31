@@ -122,5 +122,10 @@ private fun Long.rateLimitWindowEnd(): Long =
         this + RATE_LIMIT_WINDOW_MILLIS
     }
 
-internal const val MAX_MANUAL_REFRESHES = 3
+/**
+ * Manual refreshes allowed per [RATE_LIMIT_WINDOW_MILLIS]. Six a day covers the situations the
+ * automatic six-hourly check cannot - a configuration that breaks between two of them - while still
+ * leaving the endpoint alone the rest of the time.
+ */
+internal const val MAX_MANUAL_REFRESHES = 6
 internal const val RATE_LIMIT_WINDOW_MILLIS = 24L * 60L * 60L * 1000L

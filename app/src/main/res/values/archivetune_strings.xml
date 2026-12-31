@@ -785,7 +785,9 @@
     <string name="mori_cipher_refresh_remaining">%1$d manual refreshes remaining</string>
     <string name="mori_cipher_rate_limit_countdown">Available again in %1$s</string>
     <string name="mori_cipher_automatic_updates">Automatic updates</string>
-    <string name="mori_cipher_automatic_updates_description">Apple Music refreshes the current YouTube player configuration every six hours and after decryption failures.</string>
+    <string name="mori_cipher_automatic_updates_description">The YouTube player configuration is checked for an update every %1$d hours, and skipped while music is playing so playback is never interrupted.</string>
+    <string name="mori_cipher_keep_cached">Keep the cached configuration</string>
+    <string name="mori_cipher_keep_cached_description">If an update fails, the last configuration that worked stays in use and the next attempt waits for the following check instead of retrying straight away.</string>
     <string name="mori_cipher_refresh_success">Player configuration updated</string>
     <string name="mori_cipher_refresh_failed">Player configuration could not be updated</string>
     <string name="mori_cipher_rate_limited">Manual refresh limit reached</string>

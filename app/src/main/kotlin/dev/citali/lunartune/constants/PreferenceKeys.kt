@@ -1011,6 +1011,15 @@ val EnableUpdateNotificationKey = booleanPreferencesKey("enableUpdateNotificatio
 val UpdateChannelKey = stringPreferencesKey("updateChannel")
 val LastUpdateCheckKey = longPreferencesKey("lastUpdateCheck")
 val MoriCipherManualRefreshHistoryKey = stringSetPreferencesKey("moriCipherManualRefreshHistory")
+
+/** Whether the player configuration is checked for an update every six hours. */
+val CipherAutoRefreshEnabledKey = booleanPreferencesKey("cipherAutoRefreshEnabled")
+
+/** Whether a failed refresh keeps the last working configuration instead of retrying at once. */
+val CipherKeepCachedConfigKey = booleanPreferencesKey("cipherKeepCachedConfig")
+
+/** When the last automatic refresh succeeded, used to keep two of them a full interval apart. */
+val CipherLastAutoRefreshAtKey = longPreferencesKey("cipherLastAutoRefreshAt")
 val LastNotifiedVersionKey = stringPreferencesKey("lastNotifiedVersion")
 
 val GitHubContributorsEtagKey = stringPreferencesKey("github_contributors_etag")
