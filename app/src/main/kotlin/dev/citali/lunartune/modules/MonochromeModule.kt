@@ -312,7 +312,7 @@ class MonochromeModule : SourceModule {
     companion object {
         const val Id = "monochrome"
         private const val ServerField = "server"
-        private const val DefaultServer = "https://tracks.monochrome.st"
+        private const val DefaultServer = "https://apiv2.monochrome.st/default"
         private const val LastQualityKey = "last_quality"
         private const val DownKey = "unreachable"
         private const val DownAtKey = "unreachable_at"

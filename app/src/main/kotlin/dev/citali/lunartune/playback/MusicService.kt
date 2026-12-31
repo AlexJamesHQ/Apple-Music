@@ -9820,14 +9820,35 @@ class MusicService :
         mediaId: String,
         storedFormat: FormatEntity?,
     ): SourceStream? {
-        if (StreamSourceManager.activeModules().isEmpty()) return null
-        val song = runBlocking(Dispatchers.IO) { database.song(mediaId).first() } ?: return null
-        val query = TrackQuery(
-            title = song.song.title,
-            artists = song.artists.map { it.name },
-            album = song.album?.title,
-            durationMs = song.song.duration.takeIf { it > 0 }?.toLong()?.times(1000L),
-        )
+        if (StreamSourceManager.activeModules().isEmpty()) {
+            Timber.tag("StreamSource").w("no active stream modules for %s", mediaId)
+            return null
+        }
+        val query = runBlocking(Dispatchers.IO) {
+            val song = database.song(mediaId).first()
+            if (song != null) {
+                TrackQuery(
+                    title = song.song.title,
+                    artists = song.artists.map { it.name },
+                    album = song.album?.title,
+                    durationMs = song.song.duration.takeIf { it > 0 }?.toLong()?.times(1000L),
+                )
+            } else {
+                // SoundCloud items are not in the song table: ask SoundCloud for the title and artist
+                val trackId = SoundCloudConverter.trackIdOf(mediaId) ?: return@runBlocking null
+                val track = SoundCloudClient.trackByIdMobile(trackId) ?: return@runBlocking null
+                TrackQuery(
+                    title = track.title,
+                    artists = listOfNotNull(track.artistName.takeIf { it.isNotBlank() }),
+                    album = null,
+                    durationMs = track.durationMs.takeIf { it > 0L },
+                )
+            }
+        }
+        if (query == null) {
+            Timber.tag("StreamSource").w("no track details for %s; modules skipped", mediaId)
+            return null
+        }
         return runBlocking(Dispatchers.IO) {
             withTimeoutOrNull(MODULE_RESOLUTION_TIMEOUT_MS) {
                 StreamSourceManager.resolve(query, mediaId)
@@ -11130,7 +11151,7 @@ class MusicService :
         const val STALL_RECOVERY_RETRY_TIMEOUT_MS = 45_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
-        const val MODULE_RESOLUTION_TIMEOUT_MS = 3_000L
+        const val MODULE_RESOLUTION_TIMEOUT_MS = 4_500L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L

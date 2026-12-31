@@ -249,13 +249,13 @@ object StreamSourceManager {
                     )
                     return stream
                 }
-                is ResolveResult.NotFound -> Timber.tag("StreamSource").d(
+                is ResolveResult.NotFound -> Timber.tag("StreamSource").i(
                     "Module %s: %s", module.info.id, result.reason,
                 )
-                is ResolveResult.Unavailable -> Timber.tag("StreamSource").d(
+                is ResolveResult.Unavailable -> Timber.tag("StreamSource").w(
                     "Module %s unavailable: %s", module.info.id, result.reason,
                 )
-                null -> Timber.tag("StreamSource").d("Module %s did not answer in time", module.info.id)
+                null -> Timber.tag("StreamSource").w("Module %s did not answer in time", module.info.id)
             }
         }
         return null
@@ -363,7 +363,7 @@ object StreamSourceManager {
     private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** the longest a song waits for any module before YouTube Music takes over */
-    private const val MODULE_BUDGET_MS = 2_400L
+    private const val MODULE_BUDGET_MS = 4_000L
 
     /** how long a higher-priority module may take to overtake an answer that already arrived */
     private const val PRIORITY_GRACE_MS = 300L
