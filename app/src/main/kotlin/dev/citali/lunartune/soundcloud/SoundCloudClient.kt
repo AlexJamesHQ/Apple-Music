@@ -372,7 +372,15 @@ object SoundCloudClient {
                 val license = response.header("x-sc-license-auth-token")
                 return ResolvedScStream(resolved, license, isHls = resolved.contains(".m3u8"))
             }
-            if (!response.isSuccessful) throw SoundCloudException("media failed: HTTP ${response.code}")
+            if (!response.isSuccessful) {
+                // log the answer so a 404 or 401 can be read: no token value, no query string
+                val peek = runCatching { response.peekBody(300).string() }.getOrDefault("").replace('\n', ' ')
+                Timber.tag("SoundCloud").w(
+                    "media %d at %s (token %s): %s",
+                    response.code, joined.substringBefore('?'), if (token.isNullOrEmpty()) "absent" else "present", peek,
+                )
+                throw SoundCloudException("media failed: HTTP ${response.code}")
+            }
             val body = response.body?.string().orEmpty().trim()
             if (body.startsWith("{")) {
                 val json = JSONObject(body)

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+import timber.log.Timber
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
@@ -297,7 +298,14 @@ class MonochromeModule : SourceModule {
 
     private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
-    private fun ModuleHost.httpOrNull(request: HttpRequest): HttpResponse? = runCatching { http(request) }.getOrNull()
+    private fun ModuleHost.httpOrNull(request: HttpRequest): HttpResponse? =
+        runCatching { http(request) }
+            .onFailure { e ->
+                // host and path only: the query can carry the search text
+                val where = request.url.substringBefore('?')
+                Timber.tag("Monochrome").w(e, "request to %s failed: %s", where, e.javaClass.simpleName)
+            }
+            .getOrNull()
 
     private fun enc(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
 
