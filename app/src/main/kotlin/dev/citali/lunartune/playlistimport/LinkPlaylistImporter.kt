@@ -33,8 +33,8 @@ import javax.inject.Singleton
 
 /**
  * Reads a public playlist, album or track straight out of a share link, the way the paste-a-link
- * screens in other players do: Spotify and Apple Music from their public embed/page data, Deezer
- * from its open API and YouTube Music through the app's own innertube client.
+ * screens in other players do: Spotify and Apple Music from their public embed/page data, and
+ * YouTube Music through the app's own innertube client.
  *
  * Only metadata is read here; the matching against playable songs stays in ImportSongResolver.
  */
@@ -44,7 +44,6 @@ enum class LinkService(
     SPOTIFY("Spotify"),
     APPLE_MUSIC("Apple Music"),
     YOUTUBE_MUSIC("YouTube Music"),
-    DEEZER("Deezer"),
 }
 
 internal data class LinkTrack(
@@ -102,7 +101,6 @@ class LinkPlaylistImporter
                 lower.contains("music.youtube.com") ||
                     lower.contains("youtube.com") ||
                     lower.contains("youtu.be") -> LinkService.YOUTUBE_MUSIC
-                lower.contains("deezer.com") || lower.contains("deezer.page.link") -> LinkService.DEEZER
                 else -> null
             }
         }
@@ -111,13 +109,12 @@ class LinkPlaylistImporter
             text: String,
             appleMusic: AppleMusicPlaylistRepository,
         ): LinkPlaylist {
-            val service = detect(text) ?: throw LinkImportException("That link isn't from Spotify, Apple Music, YouTube Music or Deezer.")
+            val service = detect(text) ?: throw LinkImportException("That link isn't from Spotify, Apple Music or YouTube Music.")
             val link = extractUrl(text) ?: throw LinkImportException("Paste a playlist or album link first.")
             return when (service) {
                 LinkService.APPLE_MUSIC -> fetchApple(link, appleMusic)
 
                 LinkService.SPOTIFY -> fetchSpotify(link)
-                LinkService.DEEZER -> fetchDeezer(link)
                 LinkService.YOUTUBE_MUSIC -> fetchYouTube(link)
             }
         }
@@ -307,85 +304,6 @@ class LinkPlaylistImporter
             return null
         }
 
-        // ---- Deezer: open, keyless api ----------------------------------------------------------
-
-        private suspend fun fetchDeezer(link: String): LinkPlaylist {
-            val match = DEEZER_REGEX.find(link) ?: throw LinkImportException("Paste a Deezer playlist, album or track link.")
-            val type = match.groupValues[1].lowercase(Locale.ROOT)
-            val id = match.groupValues[2]
-            val info = deezerJson("https://api.deezer.com/$type/$id")
-
-            if (type == "track") {
-                val title = info.string("title") ?: throw LinkImportException("Deezer sent something unreadable.")
-                return LinkPlaylist(
-                    title = title,
-                    service = LinkService.DEEZER,
-                    tracks =
-                        listOf(
-                            LinkTrack(
-                                title = title,
-                                artists = listOfNotNull(info["artist"]?.obj()?.string("name")),
-                                album = info["album"]?.obj()?.string("title"),
-                                durationSeconds = (info.long("duration") ?: 0L).toInt(),
-                                thumbnailUrl = info["album"]?.obj()?.string("cover_xl"),
-                            ),
-                        ),
-                )
-            }
-
-            val name = info.string("title") ?: "Deezer $type"
-            val albumName = name.takeIf { type == "album" }
-            val cover = info.string("cover_xl") ?: info.string("picture_xl")
-            val tracks = mutableListOf<LinkTrack>()
-            var next: String? = "https://api.deezer.com/$type/$id/tracks?limit=100"
-            var guard = 0
-            while (next != null && guard < 20) {
-                guard += 1
-                val page = deezerJson(next)
-                (page["data"] as? JsonArray).orEmpty().forEach { element ->
-                    val obj = element as? JsonObject ?: return@forEach
-                    val title = obj.string("title") ?: return@forEach
-                    tracks +=
-                        LinkTrack(
-                            title = title,
-                            artists =
-                                listOfNotNull(
-                                    obj["artist"]?.obj()?.string("name") ?: info["artist"]?.obj()?.string("name"),
-                                ),
-                            album = albumName ?: obj["album"]?.obj()?.string("title"),
-                            durationSeconds = (obj.long("duration") ?: 0L).toInt(),
-                            thumbnailUrl = cover,
-                        )
-                }
-                next = page.string("next")?.takeIf { it.startsWith("https://api.deezer.com/") }
-            }
-            if (tracks.isEmpty()) throw LinkImportException("That Deezer $type has no readable songs.")
-            return LinkPlaylist(title = name, service = LinkService.DEEZER, tracks = tracks)
-        }
-
-        private suspend fun deezerJson(url: String): JsonObject {
-            repeat(4) { attempt ->
-                val body = getText(url, "Deezer")
-                val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-                    ?: throw LinkImportException("Deezer sent something unreadable.")
-                val error = obj["error"] as? JsonObject
-                if (error == null) return obj
-                val code = (error["code"] as? JsonPrimitive)?.intOrNull
-                if (code == 4 && attempt < 3) {
-                    kotlinx.coroutines.delay((attempt + 1) * 1500L)
-                    return@repeat
-                }
-                throw LinkImportException(
-                    if ((error.string("message") ?: "").contains("no data", ignoreCase = true)) {
-                        "That Deezer link is private or doesn't exist."
-                    } else {
-                        "Deezer: ${error.string("message") ?: "unknown error"}"
-                    },
-                )
-            }
-            throw LinkImportException("Deezer is rate limiting right now. Try again in a moment.")
-        }
-
         // ---- YouTube Music: the app's own innertube client --------------------------------------
 
         private suspend fun fetchYouTube(link: String): LinkPlaylist {
@@ -461,12 +379,11 @@ class LinkPlaylistImporter
 
         // ---- http helpers -----------------------------------------------------------------------
 
-        /** spotify.link and deezer.page.link hand out a redirect page; the target is inside it */
+        /** spotify.link hands out a redirect page; the target is inside it */
         private suspend fun resolveShortLink(url: String): String {
             if (SPOTIFY_REGEX.containsMatchIn(url)) return url
             val body = runCatching { getText(url, "Short link") }.getOrNull() ?: return url
             SPOTIFY_REGEX.find(body)?.let { return "https://open.spotify.com/${it.groupValues[1]}/${it.groupValues[2]}" }
-            DEEZER_REGEX.find(body)?.let { return "https://www.deezer.com/${it.groupValues[1]}/${it.groupValues[2]}" }
             return url
         }
 
@@ -497,7 +414,6 @@ class LinkPlaylistImporter
                 "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
             val SPOTIFY_REGEX = Regex("""open\.spotify\.com/(?:intl-[a-z-]+/)?(playlist|album|track)/([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE)
-            val DEEZER_REGEX = Regex("""deezer\.com/(?:[a-z]{2}/)?(playlist|album|track)/(\d+)""", RegexOption.IGNORE_CASE)
             val YT_LIST_REGEX = Regex("""[?&]list=([A-Za-z0-9_-]+)""")
             val YT_BROWSE_REGEX = Regex("""music\.youtube\.com/(?:browse|playlist)/((?:VL|MPREb_)?[A-Za-z0-9_-]+)""")
             val YT_VIDEO_REGEX = Regex("""(?:youtu\.be/|[?&]v=|music\.youtube\.com/watch\?v=)([A-Za-z0-9_-]{11})""")
