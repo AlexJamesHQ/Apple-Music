@@ -642,7 +642,10 @@ class HomeViewModel
                                                     .filterBlockedArtists(blockedArtistIds),
                                                 aiContentFilterPolicy,
                                             )
-                                        sectionSummary += "${section.title}:${section.items.size}->${keptItems.size}"
+                                        // The strapline ("STATION", "MUSIC TO RING IN THE NEW YEAR!") is
+                                        // what tells a station shelf apart from an ordinary one in a log.
+                                        val label = section.label?.let { " [$it]" }.orEmpty()
+                                        sectionSummary += "${section.title}$label:${section.items.size}->${keptItems.size}"
                                         // A shelf that lost every item is dropped instead of being
                                         // drawn as a title with an empty row underneath it.
                                         section.copy(items = keptItems).takeIf { keptItems.isNotEmpty() }
@@ -912,6 +915,13 @@ class HomeViewModel
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val nextSections = YouTube.home(continuation).getOrNull() ?: return@launch
+                    // Only the first page was ever logged, so everything YouTube Music sent later
+                    // in the scroll - a good half of its shelves - was invisible in a log.
+                    Timber.tag(HOME_LOG_TAG).i(
+                        "home more sections=%d kept=%s",
+                        nextSections.sections.size,
+                        nextSections.sections.joinToString(separator = " | ") { it.title },
+                    )
                     val mergedSections = homePage.value?.sections.orEmpty() + nextSections.sections
                     val mergedPage =
                         nextSections.copy(

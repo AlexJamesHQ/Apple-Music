@@ -42,7 +42,9 @@ class YouTubeBrowseViewModel
         private val filterAiContent: FilterAiContentUseCase,
     ) : ViewModel() {
         private val browseId = savedStateHandle.get<String>("browseId")!!
-        private val params = savedStateHandle.get<String>("params")
+        // The route always carries the key, and an empty one means "no params": sending ""
+        // to the server asks for a different page than sending nothing at all.
+        private val params = savedStateHandle.get<String>("params")?.takeIf { it.isNotBlank() }
 
         val result = MutableStateFlow<BrowseResult?>(null)
 

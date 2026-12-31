@@ -112,6 +112,7 @@ import moe.rukamori.archivetune.innertube.models.AlbumItem
 import moe.rukamori.archivetune.innertube.models.ArtistItem
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.SongItem
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.pages.HomePage
 import dev.citali.lunartune.models.MediaMetadata
@@ -1263,6 +1264,7 @@ private fun YouTubeGridItemWrapper(
                                     is SongItem -> "radio"
                                     is AlbumItem -> "album"
                                     is ArtistItem -> "artist"
+                                    is PlaylistItem -> if (item.isStation()) "station" else "online_playlist"
                                     else -> "online_playlist"
                                 },
                             )
@@ -1282,7 +1284,16 @@ private fun YouTubeGridItemWrapper(
                             }
 
                             is PlaylistItem -> {
-                                navController.navigate("online_playlist/${item.id}")
+                                // A station ("RD…") is a radio, not a playlist: its playlist page is a
+                                // header with no songs, so the screen it opened looked like a tap that
+                                // did nothing. YouTube Music starts playback on tap; do the same.
+                                val stationEndpoint =
+                                    item.playEndpoint ?: item.radioEndpoint ?: WatchEndpoint(playlistId = item.id)
+                                if (item.isStation()) {
+                                    playerConnection.playQueue(YouTubeQueue(stationEndpoint))
+                                } else {
+                                    navController.navigate("online_playlist/${item.id}")
+                                }
                             }
                         }
                     },
@@ -1326,6 +1337,15 @@ private fun YouTubeGridItemWrapper(
                 ),
     )
 }
+
+/**
+ * Stations, mixes and radios all carry a playlist id that starts with "RD"
+ * ("RDTMAK5uy_…", "RDAMVM…", "RDCLAK5uy_…"). YouTube Music never opens one as a playlist,
+ * because there is no song list behind it - it simply starts playing. Home shelves such as
+ * "Listen together" hold nothing but stations, so every card in them was a dead tap.
+ */
+private fun PlaylistItem.isStation(): Boolean =
+    id.startsWith("RD") || playEndpoint?.playlistId?.startsWith("RD") == true
 
 /**
  * Local item grid item for songs, albums, artists
@@ -1569,10 +1589,24 @@ fun HomePageSectionTitle(
         onClick =
             section.endpoint?.browseId?.let { browseId ->
                 {
-                    if (browseId == "FEmusic_moods_and_genres") {
-                        navController.navigate(Screens.MoodAndGenres.route)
-                    } else {
-                        navController.navigate("browse/$browseId")
+                    // A shelf's "more" endpoint carries params, and the server answers a page
+                    // without them with nothing at all - which is why the arrow of a shelf such as
+                    // "New releases" opened an empty screen. The params now travel with the tap,
+                    // and the pages the app already has a screen for go to that screen.
+                    val params = section.endpoint?.params
+                    timber.log.Timber
+                        .tag("Home")
+                        .i(
+                            "home shelf tap \"%s\" -> %s (params=%s)",
+                            section.title,
+                            browseId,
+                            params != null,
+                        )
+                    when (browseId) {
+                        "FEmusic_moods_and_genres" -> navController.navigate(Screens.MoodAndGenres.route)
+                        "FEmusic_new_releases" -> navController.navigate("new_release")
+                        "FEmusic_charts" -> navController.navigate("charts_screen")
+                        else -> navController.navigate("youtube_browse/$browseId?params=${params ?: ""}")
                     }
                 }
             },
