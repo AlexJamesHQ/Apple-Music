@@ -210,6 +210,7 @@ import dev.citali.lunartune.constants.ScrobbleDelayPercentKey
 import dev.citali.lunartune.constants.ScrobbleDelaySecondsKey
 import dev.citali.lunartune.constants.ScrobbleMinSongDurationKey
 import dev.citali.lunartune.constants.ShowLyricsKey
+import dev.citali.lunartune.constants.RecentlyOfferedIdsKey
 import dev.citali.lunartune.constants.SkipSilenceKey
 import dev.citali.lunartune.constants.SmoothFadeKey
 import dev.citali.lunartune.constants.SmartTrimmerKey
@@ -283,6 +284,7 @@ import dev.citali.lunartune.utils.StreamClientUtils
 import dev.citali.lunartune.utils.SyncUtils
 import dev.citali.lunartune.utils.YTPlayerUtils
 import dev.citali.lunartune.utils.PreferenceStore
+import dev.citali.lunartune.utils.RecentlyOffered
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.preference
 import dev.citali.lunartune.utils.enumPreference
@@ -5627,10 +5629,34 @@ class MusicService :
                 queueTitle = initialStatus.title
             }
 
-            val radioItems =
+            val candidates =
                 initialStatus.items.filter { item ->
                     item.mediaId != currentMediaId
                 }
+            // The same seed makes YouTube answer with the same radio almost note for note, and the
+            // server has no memory of what this device heard. The local memory does: a song played
+            // or offered in the last day is dropped, and a radio that would come back nearly empty
+            // is left whole instead - something to listen to beats an empty queue.
+            val offeredIds = recentlyOfferedIds()
+            val recentIds =
+                withContext(Dispatchers.IO) {
+                    database.songIdsPlayedSince(
+                        since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
+                    )
+                }.toHashSet()
+            val freshRadio =
+                candidates.filterNot { item ->
+                    item.mediaId in recentIds || item.mediaId in offeredIds
+                }
+            val radioItems = if (freshRadio.size >= 3) freshRadio else candidates
+            if (candidates.isNotEmpty()) {
+                Timber.d(
+                    "Start radio: %d from YouTube, %d kept (%d played or offered in 24h)",
+                    candidates.size,
+                    radioItems.size,
+                    candidates.size - freshRadio.size,
+                )
+            }
 
             if (radioItems.isNotEmpty()) {
                 val itemCount = player.mediaItemCount
@@ -5640,6 +5666,7 @@ class MusicService :
                 }
 
                 player.addMediaItems(currentIndex + 1, radioItems)
+                markRecentlyOffered(radioItems.map { it.mediaId })
             }
 
             currentQueue = radioQueue
@@ -5797,6 +5824,22 @@ class MusicService :
             capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
         }.getOrDefault(true)
 
+    /** What YouTube has already offered the queue in the last day - see [RecentlyOffered]. */
+    private fun recentlyOfferedIds(): Set<String> = RecentlyOffered.ids(PreferenceStore.get(RecentlyOfferedIdsKey))
+
+    /**
+     * Remembers what the queue was just given, so the next radio pass does not offer it again.
+     *
+     * An offer is written down at the moment the song reaches the queue, which is the whole point:
+     * the play history only knows about songs that were listened to past the history threshold, so
+     * a song that was offered and skipped left nothing behind.
+     */
+    private fun markRecentlyOffered(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val merged = RecentlyOffered.merge(PreferenceStore.get(RecentlyOfferedIdsKey), ids)
+        PreferenceStore.launchEdit(dataStore) { this[RecentlyOfferedIdsKey] = merged }
+    }
+
     /**
      * Fills the queue from the device when YouTube is not an option.
      *
@@ -5826,6 +5869,7 @@ class MusicService :
                     val knownIds =
                         (0 until player.mediaItemCount)
                             .mapTo(mutableSetOf()) { player.getMediaItemAt(it).mediaId }
+                    val offeredIds = recentlyOfferedIds()
 
                     val pool =
                         withContext(Dispatchers.IO) {
@@ -5846,7 +5890,7 @@ class MusicService :
                                 .filter { song ->
                                     val item = song.song
                                     when {
-                                        item.id in knownIds || item.id in recentIds -> false
+                                        item.id in knownIds || item.id in recentIds || item.id in offeredIds -> false
                                         hideVideo && item.isMusicVideo -> false
                                         hideExplicit && item.explicit -> false
                                         !item.isLocal && item.id !in offlinePlayableIds -> false
@@ -5873,6 +5917,7 @@ class MusicService :
                     Timber.d("Offline queue: added %d songs from the library", chosen.size)
                     player.addMediaItems(chosen)
                     chosen.forEach { autoAddedMediaIds.add(it.mediaId) }
+                    markRecentlyOffered(chosen.map { it.mediaId })
 
                     if (player.playbackState == Player.STATE_ENDED ||
                         player.mediaItemCount == player.currentMediaItemIndex + 1
@@ -6031,7 +6076,14 @@ class MusicService :
                                     since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
                                 )
                             }.toHashSet()
-                        val freshItems = newItems.filterNot { item -> item.mediaId in recentIds }
+                        val offeredIds = recentlyOfferedIds()
+                        val freshItems =
+                            newItems.filterNot { item ->
+                                item.mediaId in recentIds || item.mediaId in offeredIds
+                            }
+                        val droppedRecent = newItems.count { item -> item.mediaId in recentIds }
+                        val droppedOffered =
+                            newItems.count { item -> item.mediaId !in recentIds && item.mediaId in offeredIds }
                         val priorCounts = artistCountsInQueueTail()
                         val pool = freshItems.toMutableList()
                         val cooled = cooledArtistsNow()
@@ -6044,7 +6096,6 @@ class MusicService :
                         var refillPages = 0
                         while (
                             ordered.size < INFINITE_QUEUE_MIN_APPEND &&
-                            filter == QueueFilter.ALL &&
                             activeQueue.hasNextPage() &&
                             refillPages < INFINITE_QUEUE_REFILL_PAGES
                         ) {
@@ -6057,7 +6108,9 @@ class MusicService :
                                 }
                             val added =
                                 page.filter { item ->
-                                    item.mediaId !in knownIds && item.mediaId !in recentIds
+                                    item.mediaId !in knownIds &&
+                                        item.mediaId !in recentIds &&
+                                        item.mediaId !in offeredIds
                                 }
                             if (added.isEmpty()) break
                             knownIds.addAll(added.map { it.mediaId })
@@ -6078,6 +6131,12 @@ class MusicService :
                         }
                         if (ordered.isEmpty()) {
                             ordered = freshItems
+                        }
+                        if (ordered.isEmpty()) {
+                            // Every song YouTube offered has been played or offered in the last day.
+                            // A quiet queue is worse than one repeated song: let the offer rule go
+                            // for this pass and keep the music playing.
+                            ordered = newItems.filterNot { item -> item.mediaId == currentMeta.id }
                         }
                         // Ranking is the last thing that happens before the songs reach the queue:
                         // the radio decides what is *near* this song, the profile decides what comes
@@ -6102,15 +6161,17 @@ class MusicService :
                         ordered = diversifyAlbumsAndDiscovery(ordered, profile).toMutableList()
 
                         Timber.d(
-                            "Endless queue: %d of %d songs kept (%d recent dropped, artist cap %d)",
+                            "Endless queue: %d of %d songs kept (%d played in 24h, %d offered in 24h, artist cap %d)",
                             ordered.size,
                             newItems.size,
-                            newItems.size - freshItems.size,
+                            droppedRecent,
+                            droppedOffered,
                             INFINITE_QUEUE_ARTIST_CAP,
                         )
                         if (ordered.isNotEmpty()) {
                             player.addMediaItems(ordered)
                             ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
+                            markRecentlyOffered(ordered.map { it.mediaId })
                         }
                     }
 
@@ -8541,13 +8602,19 @@ class MusicService :
             player.repeatMode == REPEAT_MODE_OFF
         ) {
             scope.launch(SilentHandler) {
-                val mediaItems =
+                val pageItems =
                     currentQueue
                         .nextPage()
                         .filterPlaybackContent(
                             hideExplicit = dataStore.get(HideExplicitKey, false),
                             hideVideo = dataStore.get(HideVideoKey, false),
                         )
+                // A page of the same radio is often the same page: drop what was already offered
+                // today, but not to the point of adding nothing at all.
+                val offeredIds = recentlyOfferedIds()
+                val fresh = pageItems.filterNot { item -> item.mediaId in offeredIds }
+                val mediaItems = if (fresh.size >= 3) fresh else pageItems
+                markRecentlyOffered(mediaItems.map { it.mediaId })
                 if (player.playbackState != STATE_IDLE) {
                     player.addMediaItems(mediaItems.drop(1))
                 } else {
@@ -10915,8 +10982,11 @@ class MusicService :
         /** Ramp resolution. 16 ms matches a frame on a 60 Hz device. */
         const val SMOOTH_FADE_STEP_MS = 16L
 
-        /** How far back the endless queue looks when deciding a song is "just played". */
-        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L
+        /**
+         * How far back the endless queue looks when deciding a song is "just played". A day, not
+         * four hours: something heard this morning is still "that again?" by ear.
+         */
+        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 24L * 60L * 60L * 1000L
 
         /** Songs by one artist allowed in the queue's tail before the rest are dropped. */
         const val INFINITE_QUEUE_ARTIST_CAP = 2
@@ -10928,7 +10998,7 @@ class MusicService :
         const val INFINITE_QUEUE_MIN_APPEND = 5
 
         /** How many extra pages one endless-queue pass may pull. */
-        const val INFINITE_QUEUE_REFILL_PAGES = 2
+        const val INFINITE_QUEUE_REFILL_PAGES = 5
 
         /** A song left sooner than this counts as skipped. */
         const val INFINITE_QUEUE_SKIP_WINDOW_MS = 30_000L
@@ -10983,7 +11053,7 @@ class MusicService :
         private const val CROSSFADE_SETTLE_TIMEOUT_MS = 15_000L
         private const val AUDIO_EFFECT_INITIALIZATION_MAX_ATTEMPTS = 4
         private const val AUDIO_EFFECT_INITIALIZATION_RETRY_DELAY_MS = 250L
-        private const val INFINITE_QUEUE_MAX_BOOTSTRAP_PAGES = 3
+        private const val INFINITE_QUEUE_MAX_BOOTSTRAP_PAGES = 6
         private const val DISCORD_SYNC_TAG = "DiscordSync"
         private const val DISCORD_HOLD_TIMEOUT_MS = 7_000L
         private const val DISCORD_KEEP_ALIVE_MS = 3 * 60 * 1000L

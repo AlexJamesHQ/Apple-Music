@@ -47,6 +47,9 @@ val PerSongTagsKey = stringPreferencesKey("perSongTags")
  *  property of that one song, so the correction belongs beside the song and not in the session. */
 val PerSongLyricsSyncOffsetKey = stringPreferencesKey("perSongLyricsSyncOffset")
 val NeverRecommendSongIdsKey = stringPreferencesKey("neverRecommendSongIds")
+
+/** What YouTube offered the queue in the last day, whether or not it was played. */
+val RecentlyOfferedIdsKey = stringPreferencesKey("recentlyOfferedIds")
 val ShowPlayerVolumeBarKey = booleanPreferencesKey("showPlayerVolumeBar")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
 val AppleMusicCanvasKey = booleanPreferencesKey("archiveTuneCanvas")
