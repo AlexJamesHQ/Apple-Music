@@ -9582,8 +9582,17 @@ class MusicService :
         val mediaId = dataSpec.key ?: return dataSpec
         // A native SoundCloud item (sc_ media id) has no YouTube equivalent: resolve it
         // through SoundCloud before anything else touches the id.
+        // SoundCloud first; when it cannot serve the track the stream source modules get
+        // their turn (as in LunarTune), and YouTube Music is skipped below because an
+        // sc_ id can never be a YouTube id
+        var soundCloudFailure: Throwable? = null
         if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
-            return resolveSoundCloudDataSpec(dataSpec = dataSpec, mediaId = mediaId)
+            try {
+                return resolveSoundCloudDataSpec(dataSpec = dataSpec, mediaId = mediaId)
+            } catch (throwable: Throwable) {
+                Timber.tag("SoundCloud").w(throwable, "native resolution failed for %s; trying modules", mediaId)
+                soundCloudFailure = throwable
+            }
         }
         val storedFormat =
             runBlocking(Dispatchers.IO) {
@@ -9645,6 +9654,14 @@ class MusicService :
                 .withUri(moduleStream.url.toUri())
                 .withKnownStreamLength(moduleLength)
         }
+        if (SoundCloudConverter.isSoundCloudMediaId(mediaId)) {
+            throw soundCloudFailure ?: PlaybackException(
+                getString(R.string.soundcloud_stream_unavailable),
+                null,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            )
+        }
+
         // no module could serve it, so YouTube's own format describes the stream again
         clearModulePlayback(mediaId)
 
