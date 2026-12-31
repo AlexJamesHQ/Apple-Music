@@ -1065,7 +1065,8 @@ object YouTube {
                     .mapNotNull(::homeSection)
                     .toMutableList()
             val chips =
-                sectionListRender.header
+                sectionListRender
+                    ?.header
                     ?.chipCloudRenderer
                     ?.chips
                     ?.mapNotNull { HomePage.Chip.fromChipCloudChipRenderer(it) }
