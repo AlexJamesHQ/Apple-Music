@@ -67,6 +67,13 @@ private const val NEW_RELEASE_LOG_TAG = "NewRelease"
 private const val NEW_RELEASE_TIMEOUT_MS = 15_000L
 
 /**
+ * How long a list that already loaded stays good enough to show without asking YouTube again.
+ * Re-opening the page inside this window shows the cached list and does nothing else - the point
+ * is that a second visit is not a refresh.
+ */
+private const val NEW_RELEASE_MIN_REFRESH_MS = 10 * 60 * 1000L
+
+/**
  * How long the whole-library "order by play time" query may hold the list back. The list itself
  * is already on screen by then; this only decides the order of it.
  */
@@ -88,17 +95,22 @@ class NewReleaseViewModel
             load()
         }
 
+        /** A retry is a deliberate act, so it always asks YouTube, throttle or not. */
         fun retry() {
-            load()
+            load(force = true)
         }
 
-        private fun load() {
+        private fun load(force: Boolean = false) {
             viewModelScope.launch(Dispatchers.IO) {
                 // What was last loaded is shown at once, so opening the page again is instant
                 // while the network fills in anything new behind it.
                 val remembered = lastContent
                 if (remembered != null) {
                     _uiState.value = NewReleaseUiState.Success(remembered)
+                    if (!force && System.currentTimeMillis() - lastFetchAtMs < NEW_RELEASE_MIN_REFRESH_MS) {
+                        // Fresh enough: the page is not a refresh, nothing is requested.
+                        return@launch
+                    }
                 } else {
                     _uiState.value = NewReleaseUiState.Loading
                 }
@@ -133,6 +145,7 @@ class NewReleaseViewModel
                         albums.size,
                         System.currentTimeMillis() - fetchStartedAt,
                     )
+                    lastFetchAtMs = System.currentTimeMillis()
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val baseFiltered =
@@ -146,7 +159,11 @@ class NewReleaseViewModel
                         filterAiContent(baseFiltered, aiContentFilterPolicy)
                             .distinctBy { it.id }
                             .toNewReleaseContent()
-                    if (!unrankedContent.isEmpty) {
+                    // Only the first load shows the unranked list straight away: it is the one
+                    // case where there is nothing on screen yet. On a later visit the remembered
+                    // list stays put and only the final order is published once, so the grid is
+                    // never re-shuffled twice in front of the listener.
+                    if (!unrankedContent.isEmpty && remembered == null) {
                         lastContent = unrankedContent
                         _uiState.value = NewReleaseUiState.Success(unrankedContent)
                     }
@@ -202,6 +219,9 @@ class NewReleaseViewModel
         private companion object {
             /** the last list that loaded, kept for the life of the process */
             private var lastContent: NewReleaseContent? = null
+
+            /** when that list was last fetched, so a quick second visit does not refetch it */
+            private var lastFetchAtMs = 0L
         }
 
         private fun List<AlbumItem>.toNewReleaseContent(): NewReleaseContent =

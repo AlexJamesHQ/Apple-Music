@@ -138,6 +138,10 @@ fun NewReleaseScreen(
             transitionSpec = {
                 fadeIn(tween(300)) togetherWith fadeOut(tween(150))
             },
+            // One Success state replacing another is a refresh of the list, not a screen change:
+            // without this the whole grid fades out and back in every time the ranking lands, which
+            // reads as the page stepping through a refresh. Items move in place instead.
+            contentKey = { state -> state::class },
             modifier = Modifier.fillMaxSize(),
             label = "NewReleaseContent",
         ) { state ->
