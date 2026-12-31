@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,9 +22,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,10 +35,6 @@ import androidx.navigation.NavController
 import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.ArtistSeparatorsKey
-import dev.citali.lunartune.constants.PreferredStreamSource
-import dev.citali.lunartune.constants.StreamSourcePriorityKey
-import dev.citali.lunartune.constants.deserializeStreamSourcePriority
-import dev.citali.lunartune.constants.toStreamSourcePriority
 import dev.citali.lunartune.constants.AudioNormalizationKey
 import dev.citali.lunartune.constants.AudioOffload
 import dev.citali.lunartune.constants.AudioQuality
@@ -44,7 +42,12 @@ import dev.citali.lunartune.constants.AudioQualityKey
 import dev.citali.lunartune.constants.AutoDownloadOnLikeKey
 import dev.citali.lunartune.constants.AutoSkipNextOnErrorKey
 import dev.citali.lunartune.constants.AutoStartOnBluetoothKey
+import dev.citali.lunartune.constants.CrossfadeCurve
+import dev.citali.lunartune.constants.CrossfadeCurveKey
+import dev.citali.lunartune.constants.CrossfadeDurationKey
 import dev.citali.lunartune.constants.CrossfadeEnabledKey
+import dev.citali.lunartune.constants.CrossfadeGaplessKey
+import dev.citali.lunartune.constants.CrossfadeManualSkipKey
 import dev.citali.lunartune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import dev.citali.lunartune.constants.ExternalDownloaderEnabledKey
 import dev.citali.lunartune.constants.ExternalDownloaderPackageKey
@@ -56,12 +59,14 @@ import dev.citali.lunartune.constants.PermanentShuffleKey
 import dev.citali.lunartune.constants.PersistentQueueKey
 import dev.citali.lunartune.constants.PreloadNextSongKey
 import dev.citali.lunartune.constants.PreloadQueueSongsCountKey
-import dev.citali.lunartune.constants.ReverbEnabledKey
 import dev.citali.lunartune.constants.SeekExtraSeconds
 import dev.citali.lunartune.constants.SkipSilenceKey
 import dev.citali.lunartune.constants.StopMusicOnTaskClearKey
 import dev.citali.lunartune.constants.WakelockKey
+import dev.citali.lunartune.modules.StreamSourceManager
 import dev.citali.lunartune.ui.component.ArtistSeparatorsDialog
+import dev.citali.lunartune.ui.component.CrossfadeCurvePreview
+import dev.citali.lunartune.ui.component.CrossfadeSliderPreference
 import dev.citali.lunartune.ui.component.EnumListPreference
 import dev.citali.lunartune.ui.component.IconButton
 import dev.citali.lunartune.ui.component.NumberPickerPreference
@@ -77,19 +82,11 @@ import dev.citali.lunartune.utils.rememberPreference
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettings(navController: NavController) {
-    val (streamPriorityRaw, onStreamPriorityRawChange) = rememberPreference(StreamSourcePriorityKey, defaultValue = "")
-    val streamPriority = remember(streamPriorityRaw) { deserializeStreamSourcePriority(streamPriorityRaw) }
     var showStreamSourceOrderDialog by rememberSaveable { mutableStateOf(false) }
     if (showStreamSourceOrderDialog) {
-        StreamSourceOrderDialog(
-            initialOrder = streamPriority,
-            onDismiss = { showStreamSourceOrderDialog = false },
-            onConfirm = { newOrder ->
-                onStreamPriorityRawChange(newOrder.toStreamSourcePriority())
-                showStreamSourceOrderDialog = false
-            },
-        )
+        StreamSourceOrderDialog(onDismiss = { showStreamSourceOrderDialog = false })
     }
+
     val (audioQuality, onAudioQualityChange) =
         rememberEnumPreference(
             AudioQualityKey,
@@ -108,7 +105,9 @@ fun PlayerSettings(navController: NavController) {
     val (preloadQueueSongsCount, onPreloadQueueSongsCountChange) =
         rememberPreference(
             PreloadQueueSongsCountKey,
-            defaultValue = 1,
+            // Matches MusicService.DEFAULT_PRELOAD_QUEUE_COUNT: three warm songs is what keeps a
+            // skip instant on a connection where one stream takes about a second to resolve.
+            defaultValue = 3,
         )
     val (persistentQueue, onPersistentQueueChange) =
         rememberPreference(
@@ -133,11 +132,6 @@ fun PlayerSettings(navController: NavController) {
     val (audioOffload, onAudioOffloadChange) =
         rememberPreference(
             AudioOffload,
-            defaultValue = false,
-        )
-    val (_, onReverbEnabledChange) =
-        rememberPreference(
-            ReverbEnabledKey,
             defaultValue = false,
         )
 
@@ -186,10 +180,30 @@ fun PlayerSettings(navController: NavController) {
             defaultValue = HISTORY_DURATION_DEFAULT,
         )
 
-    val (_, onCrossfadeEnabledChange) =
+    val (crossfadeEnabled, onCrossfadeEnabledChange) =
         rememberPreference(
             CrossfadeEnabledKey,
             defaultValue = false,
+        )
+    val (crossfadeDurationSeconds, onCrossfadeDurationSecondsChange) =
+        rememberPreference(
+            CrossfadeDurationKey,
+            defaultValue = 5f,
+        )
+    val (crossfadeGapless, onCrossfadeGaplessChange) =
+        rememberPreference(
+            CrossfadeGaplessKey,
+            defaultValue = true,
+        )
+    val (crossfadeManualSkip, onCrossfadeManualSkipChange) =
+        rememberPreference(
+            CrossfadeManualSkipKey,
+            defaultValue = false,
+        )
+    val (crossfadeCurve, onCrossfadeCurveChange) =
+        rememberEnumPreference(
+            CrossfadeCurveKey,
+            defaultValue = CrossfadeCurve.EQUAL_POWER,
         )
 
     val (artistSeparators, onArtistSeparatorsChange) =
@@ -265,10 +279,13 @@ fun PlayerSettings(navController: NavController) {
 
         Column(
             Modifier
-                .padding(top = topPadding)
-                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal))
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = SettingsDimensions.ScreenBottomPadding),
+                .padding(
+                    top = topPadding,
+                    bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                        SettingsDimensions.ScreenBottomPadding,
+                ),
         ) {
             PreferenceGroup(title = stringResource(R.string.player)) {
                 item {
@@ -292,7 +309,9 @@ fun PlayerSettings(navController: NavController) {
                     PreferenceEntry(
                         title = { Text(stringResource(R.string.settings_player_sources)) },
                         description =
-                            streamPriority.firstOrNull()?.displayName
+                            StreamSourceManager.priorityOrder()
+                                .firstOrNull()
+                                ?.let { id -> StreamSourceManager.module(id)?.info?.name }
                                 ?: stringResource(R.string.settings_player_sources_desc),
                         icon = { Icon(painterResource(R.drawable.link), null) },
                         onClick = { showStreamSourceOrderDialog = true },
@@ -363,6 +382,82 @@ fun PlayerSettings(navController: NavController) {
                 }
             }
 
+            PreferenceGroup(title = stringResource(R.string.crossfade_section_title)) {
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.audio_crossfade_title)) },
+                        description = stringResource(R.string.audio_crossfade_description),
+                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        checked = crossfadeEnabled,
+                        onCheckedChange = { enabled ->
+                            if (enabled) {
+                                onAudioOffloadChange(false)
+                            }
+                            onCrossfadeEnabledChange(enabled)
+                        },
+                    )
+                }
+
+                item {
+                    CrossfadeSliderPreference(
+                        valueSeconds = crossfadeDurationSeconds,
+                        onValueChange = onCrossfadeDurationSecondsChange,
+                        isEnabled = crossfadeEnabled,
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.crossfade_gapless_title)) },
+                        description = stringResource(R.string.crossfade_gapless_description),
+                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
+                        checked = crossfadeGapless,
+                        onCheckedChange = onCrossfadeGaplessChange,
+                        isEnabled = crossfadeEnabled,
+                    )
+                }
+
+                item {
+                    EnumListPreference(
+                        title = { Text(stringResource(R.string.crossfade_curve_title)) },
+                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        selectedValue = crossfadeCurve,
+                        onValueSelected = onCrossfadeCurveChange,
+                        valueText = {
+                            when (it) {
+                                CrossfadeCurve.EQUAL_POWER ->
+                                    stringResource(R.string.crossfade_curve_entry_equal_power)
+                                CrossfadeCurve.EASE_OUT_QUAD ->
+                                    stringResource(R.string.crossfade_curve_entry_ease_out_quad)
+                                CrossfadeCurve.EASE_OUT_CUBIC ->
+                                    stringResource(R.string.crossfade_curve_entry_ease_out_cubic)
+                                CrossfadeCurve.SMOOTHSTEP ->
+                                    stringResource(R.string.crossfade_curve_entry_smoothstep)
+                            }
+                        },
+                        isEnabled = crossfadeEnabled,
+                    )
+                }
+
+                item {
+                    CrossfadeCurvePreview(
+                        curve = crossfadeCurve,
+                        durationSeconds = crossfadeDurationSeconds,
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.crossfade_manual_skip_title)) },
+                        description = stringResource(R.string.crossfade_manual_skip_description),
+                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
+                        checked = crossfadeManualSkip,
+                        onCheckedChange = onCrossfadeManualSkipChange,
+                        isEnabled = crossfadeEnabled,
+                    )
+                }
+            }
+
             PreferenceGroup(title = stringResource(R.string.settings_playback_title)) {
                 item {
                     SwitchPreference(
@@ -384,15 +479,6 @@ fun PlayerSettings(navController: NavController) {
                 }
 
                 item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.audio_fx_entry_title)) },
-                        description = stringResource(R.string.audio_fx_entry_description),
-                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-                        onClick = { navController.navigate("settings/player/audio_fx") },
-                    )
-                }
-
-                item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.audio_offload)) },
                         description = stringResource(R.string.audio_offload_desc),
@@ -403,9 +489,6 @@ fun PlayerSettings(navController: NavController) {
                             if (enabled) {
                                 onSkipSilenceChange(false)
                                 onCrossfadeEnabledChange(false)
-                                // The room is built into the sound, which the phone
-                                // plays on its own when the sound is handed over.
-                                onReverbEnabledChange(false)
                             }
                         },
                     )

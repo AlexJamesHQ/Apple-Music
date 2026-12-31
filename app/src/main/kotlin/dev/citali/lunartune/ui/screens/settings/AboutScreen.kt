@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -9,7 +10,6 @@
 
 package dev.citali.lunartune.ui.screens.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -186,7 +187,7 @@ private fun AboutScreenContent(
     ) { innerPadding ->
         val playerAwareInsets =
             LocalPlayerAwareWindowInsets.current.only(
-                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                WindowInsetsSides.Horizontal,
             )
 
         when (state) {
@@ -235,7 +236,8 @@ private fun AboutScreenContent(
                     contentPadding =
                         PaddingValues(
                             top = innerPadding.calculateTopPadding() + AboutSpacing.xs,
-                            bottom = SettingsDimensions.ScreenBottomPadding,
+                            bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                                SettingsDimensions.ScreenBottomPadding,
                         ),
                     listState = listState,
                 )
@@ -587,22 +589,14 @@ private fun AboutSuccessContent(
             }
         }
 
-        item(key = "respecters", contentType = "about_team_section") {
-            AboutContentContainer {
-                TeamMemberSection(
-                    title = stringResource(R.string.about_respecter),
-                    members = model.respecters,
-                    onOpenUri = onOpenUri,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
+        // The notice was written but never wired into the list, so About simply never showed
+        // it. It sits last, where a legal block belongs.
         item(key = "legal_notice", contentType = "about_legal_notice") {
             AboutContentContainer {
                 LegalNoticeCard(modifier = Modifier.fillMaxWidth())
             }
         }
+
     }
 }
 
@@ -723,7 +717,7 @@ private fun AboutIdentity(
             horizontalArrangement = Arrangement.spacedBy(AboutSpacing.xs, horizontalAlignment),
             verticalArrangement = Arrangement.spacedBy(AboutSpacing.xs),
         ) {
-            AboutMetadataBadge(text = model.versionName)
+            AboutMetadataBadge(text = "v${model.versionName}")
             model.buildHash?.let { buildHash ->
                 AboutMetadataBadge(text = buildHash)
             }
@@ -739,13 +733,16 @@ private fun SurfaceAppIcon(modifier: Modifier = Modifier) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
     ) {
-        Image(
-            painter = painterResource(R.drawable.about_splash),
+        // The original Apple mark, drawn as a vector so it stays crisp and picks up the
+        // theme colour instead of washing out on a light background.
+        Icon(
+            painter = painterResource(R.drawable.apple_logo),
             contentDescription = stringResource(R.string.app_name),
+            tint = MaterialTheme.colorScheme.primary,
             modifier =
                 Modifier
-                    .padding(AboutSpacing.xs)
-                    .size(68.dp),
+                    .padding(AboutSpacing.sm)
+                    .size(56.dp),
         )
     }
 }
@@ -888,7 +885,7 @@ private fun TeamMemberSection(
 }
 
 @Composable
-fun LegalNoticeCard(modifier: Modifier = Modifier) {
+private fun LegalNoticeCard(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val badgeShape = settingsIconShape("about")
     Card(
@@ -991,20 +988,37 @@ private fun TeamMemberListItem(
                     .size(avatarSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-            // Projects get a packaged mark; people get their GitHub portrait.
-            if (member.avatarResId != null && member.avatarUrl.isBlank()) {
-                Image(
-                    painter = painterResource(member.avatarResId),
-                    contentDescription = member.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = portraitModifier,
-                )
-            } else {
-                AsyncImage(
-                    model = member.avatarUrl,
-                    contentDescription = member.name,
-                    modifier = portraitModifier,
-                )
+            // Every entry now carries a portrait - the maintainer's, the fork's and the
+            // upstream project's - and the initial stays painted underneath while the picture
+            // downloads, so the row never shows an empty circle on a slow connection.
+            when {
+                member.name.isBlank() -> Unit
+                member.avatarResId != null ->
+                    Image(
+                        painter = painterResource(member.avatarResId),
+                        contentDescription = member.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = portraitModifier,
+                    )
+                else ->
+                    Box(
+                        modifier = portraitModifier,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = member.name.trim().take(1).uppercase(),
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        if (member.avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = member.avatarUrl,
+                                contentDescription = member.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
             }
         },
         supportingContent = {

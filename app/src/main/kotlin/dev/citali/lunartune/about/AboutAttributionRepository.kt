@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -210,7 +211,7 @@ class AboutAttributionRepository
                 client.get(GitHubCommitsUrl) {
                     headers {
                         append("Accept", "application/vnd.github+json")
-                        append("User-Agent", "Apple Music")
+                        append("User-Agent", "Apple-Music")
                     }
                     parameter("path", path)
                     parameter("per_page", GitHubCommitsPageSize)
@@ -227,7 +228,7 @@ class AboutAttributionRepository
                 client.get(GitHubTranslationResourceUrl) {
                     headers {
                         append("Accept", "application/vnd.github+json")
-                        append("User-Agent", "Apple Music")
+                        append("User-Agent", "Apple-Music")
                     }
                 }
             if (response.status.value !in SuccessStatusCodes) {
@@ -471,9 +472,9 @@ class AboutAttributionRepository
         )
 
         private companion object {
-            const val GitHubCommitsUrl = "https://api.github.com/repos/cognitiveshadows03/LunarTune/commits"
+            const val GitHubCommitsUrl = "https://api.github.com/repos/AlexJamesHQ/Apple-Music/commits"
             const val GitHubTranslationResourceUrl =
-                "https://api.github.com/repos/cognitiveshadows03/LunarTune/contents/app/src/main/res"
+                "https://api.github.com/repos/AlexJamesHQ/Apple-Music/contents/app/src/main/res"
             const val TranslationResourceRoot = "app/src/main/res"
             const val TranslationResourcePrefix = "values-"
             const val TranslationCommitMessagePrefix = "Translated using Weblate"

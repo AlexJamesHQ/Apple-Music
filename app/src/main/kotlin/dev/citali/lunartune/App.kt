@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -24,8 +25,13 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.allowHardware
 import coil3.request.crossfade
+import dev.citali.lunartune.appicon.LoadAppIconsUseCase
 import dev.citali.lunartune.utils.isLowRamDevice
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +44,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import dev.citali.lunartune.canvas.LunarTuneCanvas
+import dev.citali.lunartune.canvas.AppleMusicCanvas
+import dev.citali.lunartune.canvas.CanvasLog
 import dev.citali.lunartune.constants.*
 import dev.citali.lunartune.discord.DiscordOAuthRepository
 import dev.citali.lunartune.extensions.*
@@ -48,6 +55,7 @@ import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeLocale
 import moe.rukamori.archivetune.kugou.KuGou
 import dev.citali.lunartune.lastfm.LastFM
+import dev.citali.lunartune.lastfm.LegacyScrobbler
 import dev.citali.lunartune.lyrics.BetterLyricsClient
 import dev.citali.lunartune.lyrics.JapaneseLanguagePackManager
 import moe.rukamori.archivetune.morideobfuscator.MoriCipherConfig
@@ -114,6 +122,7 @@ class App :
     override fun onCreate() {
         super.onCreate()
         instance = this
+        dev.citali.lunartune.soundcloud.SoundCloudAuth.attach(this)
         if (currentProcessName()?.endsWith(":crash") == true) {
             Timber.plant(Timber.DebugTree())
             return
@@ -121,8 +130,9 @@ class App :
         JapaneseLanguagePackManager.initialize(this)
         BotGuardTokenGenerator.initialize(this)
         PreferenceStore.start(this)
-        // SoundCloud source: the auth layer needs an application context before anything runs
-        dev.citali.lunartune.soundcloud.SoundCloudAuth.attach(this)
+        restoreLauncherIcon()
+        // stream source modules (beta): attach inbuilt modules with their hosts
+        dev.citali.lunartune.modules.StreamSourceManager.attachAll(this)
         // Start-up no longer blocks on the data store.
         //
         // This used to be a runBlocking that awaited preferences - with a 1.5s
@@ -150,6 +160,26 @@ class App :
         initializeGatekeeper()
         initializeCriticalSync()
         initializeDeferredAsync()
+    }
+
+    /**
+     * Puts the picked launcher icon back at start-up.
+     *
+     * The pick lives in PackageManager as an enabled activity-alias, and that survives a reboot -
+     * but not an update that drops the alias it named: the component vanishes, nothing is left
+     * enabled, and the launcher shows the default icon while the choice sits forgotten in the
+     * preference store. Reading the catalogue on every start is what closes that gap, and it is
+     * cheap: one small asset, no network, and no work at all when the alias is already right.
+     */
+    private fun restoreLauncherIcon() {
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                EntryPointAccessors
+                    .fromApplication(this@App, AppIconEntryPoint::class.java)
+                    .loadAppIcons()
+                    .invoke()
+            }
+        }
     }
 
     /**
@@ -240,8 +270,17 @@ class App :
         )
         MoriCipherUpdateScheduler.schedule(this)
         CanvasArtworkPlaybackCache.init(this)
-        LunarTuneCanvas.initialize(BuildConfig.CANVAS_BEARER_TOKEN)
-        PaxsenixLyrics.setUserAgent("Apple Music", BuildConfig.VERSION_NAME)
+        AppleMusicCanvas.initialize(BuildConfig.CANVAS_BEARER_TOKEN)
+        // The canvas module is plain JVM and cannot log to logcat on its own; without this
+        // sink a dead host, a 401 and a track with no canvas all looked the same in a capture.
+        CanvasLog.sink = { level, message, error ->
+            when (level) {
+                CanvasLog.Level.DEBUG -> Timber.tag("AppleMusicCanvas").d(message)
+                CanvasLog.Level.WARN -> Timber.tag("AppleMusicCanvas").w(message)
+                CanvasLog.Level.ERROR -> Timber.tag("AppleMusicCanvas").e(error, message)
+            }
+        }
+        PaxsenixLyrics.setUserAgent("Apple-Music", BuildConfig.VERSION_NAME)
 
         val locale = Locale.getDefault()
         val languageTag = locale.toLanguageTag().replace("-Hant", "")
@@ -426,10 +465,21 @@ class App :
         applicationScope.launch(Dispatchers.IO) {
             dataStore.data
                 .map { prefs ->
-                    LastFmServiceConfig.fromPreferences(prefs) to prefs[LastFMSessionKey]
+                    Triple(
+                        LastFmServiceConfig.fromPreferences(prefs),
+                        prefs[LastFMSessionKey],
+                        prefs[LegacyLastFMSessionIdKey]?.takeIf { it.isNotBlank() }?.let { id ->
+                            LegacyScrobbler.Session(
+                                sessionId = id,
+                                nowPlayingUrl = prefs[LegacyLastFmNowPlayingUrlKey].orEmpty(),
+                                submissionUrl = prefs[LegacyLastFmSubmissionUrlKey].orEmpty(),
+                            )
+                        },
+                    )
                 }.distinctUntilChanged()
-                .collect { (serviceConfig, sessionKey) ->
+                .collect { (serviceConfig, sessionKey, legacySession) ->
                     serviceConfig.apply(sessionKey)
+                    LegacyScrobbler.restore(legacySession)
                 }
         }
     }
@@ -535,6 +585,12 @@ class App :
             }
         }
     }
+}
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AppIconEntryPoint {
+    fun loadAppIcons(): LoadAppIconsUseCase
 }
 
 internal data class ImageDiskCacheConfig(

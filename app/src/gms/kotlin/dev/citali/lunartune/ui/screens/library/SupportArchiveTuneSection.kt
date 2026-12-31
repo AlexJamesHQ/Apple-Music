@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -38,31 +39,31 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.citali.lunartune.R
-import dev.citali.lunartune.ads.presentation.SupportLunarTuneScreenState
-import dev.citali.lunartune.ads.presentation.SupportLunarTuneUiEvent
-import dev.citali.lunartune.ads.presentation.SupportLunarTuneViewModel
+import dev.citali.lunartune.ads.presentation.SupportAppleMusicScreenState
+import dev.citali.lunartune.ads.presentation.SupportAppleMusicUiEvent
+import dev.citali.lunartune.ads.presentation.SupportAppleMusicViewModel
 
-internal const val supportLunarTuneAvailable = true
+internal const val supportAppleMusicAvailable = true
 
 @Composable
-internal fun SupportLunarTuneSection(
+internal fun SupportAppleMusicSection(
     modifier: Modifier = Modifier,
     onMessage: (String) -> Unit,
-    viewModel: SupportLunarTuneViewModel = hiltViewModel(),
+    viewModel: SupportAppleMusicViewModel = hiltViewModel(),
 ) {
     val state by viewModel.screenState.collectAsStateWithLifecycle()
-    val failureMessage = stringResource(R.string.support_lunartune_failed)
-    val openSupportPage = remember(viewModel) { viewModel::onSupportLunarTuneClick }
+    val failureMessage = stringResource(R.string.support_applemusic_failed)
+    val openSupportPage = remember(viewModel) { viewModel::onSupportAppleMusicClick }
 
     LaunchedEffect(viewModel, onMessage, failureMessage) {
         viewModel.events.collect { event ->
             when (event) {
-                SupportLunarTuneUiEvent.OpenFailed -> onMessage(failureMessage)
+                SupportAppleMusicUiEvent.OpenFailed -> onMessage(failureMessage)
             }
         }
     }
 
-    SupportLunarTuneCard(
+    SupportAppleMusicCard(
         state = state,
         onClick = openSupportPage,
         modifier = modifier,
@@ -70,8 +71,8 @@ internal fun SupportLunarTuneSection(
 }
 
 @Composable
-private fun SupportLunarTuneCard(
-    state: SupportLunarTuneScreenState,
+private fun SupportAppleMusicCard(
+    state: SupportAppleMusicScreenState,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,28 +88,28 @@ private fun SupportLunarTuneCard(
         }
     val description =
         when (state) {
-            is SupportLunarTuneScreenState.Loading -> {
-                stringResource(R.string.support_lunartune_preparing)
+            is SupportAppleMusicScreenState.Loading -> {
+                stringResource(R.string.support_applemusic_preparing)
             }
 
-            is SupportLunarTuneScreenState.Success -> {
-                stringResource(R.string.support_lunartune_description)
+            is SupportAppleMusicScreenState.Success -> {
+                stringResource(R.string.support_applemusic_description)
             }
 
-            is SupportLunarTuneScreenState.Empty -> {
-                stringResource(R.string.support_lunartune_unavailable)
+            is SupportAppleMusicScreenState.Empty -> {
+                stringResource(R.string.support_applemusic_unavailable)
             }
 
-            is SupportLunarTuneScreenState.Error -> {
-                stringResource(R.string.support_lunartune_retry)
+            is SupportAppleMusicScreenState.Error -> {
+                stringResource(R.string.support_applemusic_retry)
             }
         }
 
     Card(
         onClick = onClick,
         enabled =
-            state !is SupportLunarTuneScreenState.Loading &&
-                state !is SupportLunarTuneScreenState.Empty,
+            state !is SupportAppleMusicScreenState.Loading &&
+                state !is SupportAppleMusicScreenState.Empty,
         shape = MaterialTheme.shapes.extraLarge,
         colors =
             CardDefaults.cardColors(
@@ -147,7 +148,7 @@ private fun SupportLunarTuneCard(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = stringResource(R.string.support_lunartune_title),
+                    text = stringResource(R.string.support_applemusic_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -165,7 +166,7 @@ private fun SupportLunarTuneCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(64.dp),
             ) {
-                if (state is SupportLunarTuneScreenState.Loading) {
+                if (state is SupportAppleMusicScreenState.Loading) {
                     CircularProgressIndicator(
                         color = contentColor,
                         strokeWidth = 3.dp,

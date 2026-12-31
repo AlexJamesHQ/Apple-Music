@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -142,7 +143,7 @@ class AboutContributorsRepository
                 client.get("https://api.github.com/repos/$owner/$repo/contributors?per_page=$perPage") {
                     headers {
                         append("Accept", "application/vnd.github+json")
-                        append("User-Agent", "Apple Music")
+                        append("User-Agent", "Apple-Music")
                     }
                 }
             return ContributorsNetworkResult(
@@ -194,7 +195,7 @@ class AboutContributorsRepository
 
         private companion object {
             const val ContributorsLimit = 20
-            const val GitHubOwner = "cognitiveshadows03"
-            const val GitHubRepo = "Apple Music"
+            const val GitHubOwner = "AlexJamesHQ"
+            const val GitHubRepo = "Apple-Music"
         }
     }

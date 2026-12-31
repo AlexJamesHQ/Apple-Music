@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -74,7 +75,9 @@ class LogcatRepository
             withContext(Dispatchers.IO) {
                 require(content.isNotBlank())
 
-                val exportDirectory = File(context.cacheDir, "shared_logs")
+                // filesDir keeps the file alive until the target app has read it; the system is free
+                // to sweep cacheDir at any moment, including between write and share.
+                val exportDirectory = File(context.filesDir, "shared_logs")
                 if (!exportDirectory.exists() && !exportDirectory.mkdirs()) {
                     throw IOException("Unable to create log export directory")
                 }
@@ -82,7 +85,7 @@ class LogcatRepository
                 val exportFile =
                     File(
                         exportDirectory,
-                        "lunartune-log-${System.currentTimeMillis()}.txt",
+                        "Apple-Music-log-${System.currentTimeMillis()}-${(1000..9999).random()}.txt",
                     )
                 exportFile.bufferedWriter(Charsets.UTF_8).use { writer ->
                     writer.write(content)

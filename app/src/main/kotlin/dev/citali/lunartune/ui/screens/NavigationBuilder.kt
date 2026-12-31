@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -55,16 +56,10 @@ import dev.citali.lunartune.ui.screens.search.OnlineSearchResult
 import dev.citali.lunartune.ui.screens.search.OnlineSearchResultArgument
 import dev.citali.lunartune.ui.screens.search.OnlineSearchResultRoute
 import dev.citali.lunartune.ui.screens.search.OnlineSearchResultRoutePrefix
-import dev.citali.lunartune.ui.screens.search.SoundCloudSearchArgument
-import dev.citali.lunartune.ui.screens.search.SoundCloudSearchRoute
-import dev.citali.lunartune.ui.screens.search.SoundCloudSearchScreen
-import dev.citali.lunartune.ui.screens.library.SoundCloudCollectionScreen
 import dev.citali.lunartune.ui.screens.settings.AboutScreen
 import dev.citali.lunartune.ui.screens.settings.AccountSettings
 import dev.citali.lunartune.ui.screens.settings.AiIntegrationSettings
 import dev.citali.lunartune.ui.screens.settings.AodCustomizedScreen
-import dev.citali.lunartune.ui.menu.EqualizerSettingsScreen
-import dev.citali.lunartune.ui.screens.settings.AudioFxSettings
 import dev.citali.lunartune.ui.screens.settings.AppearanceSettings
 import dev.citali.lunartune.ui.screens.settings.BackupAndRestore
 import dev.citali.lunartune.ui.screens.settings.ChangelogScreen
@@ -88,6 +83,11 @@ import dev.citali.lunartune.ui.screens.settings.PalettePickerScreen
 import dev.citali.lunartune.ui.screens.settings.PlayerSettings
 import dev.citali.lunartune.ui.screens.settings.PrivacySettings
 import dev.citali.lunartune.ui.screens.settings.SettingsScreen
+import dev.citali.lunartune.ui.screens.library.SoundCloudCollectionScreen
+import dev.citali.lunartune.ui.screens.search.SoundCloudSearchArgument
+import dev.citali.lunartune.ui.screens.search.SoundCloudSearchRoutePrefix
+import dev.citali.lunartune.ui.screens.search.SoundCloudSearchScreen
+import dev.citali.lunartune.ui.screens.settings.SourcesSettings
 import dev.citali.lunartune.ui.screens.settings.StorageSettings
 import dev.citali.lunartune.ui.screens.settings.StreamSourcesSettings
 import dev.citali.lunartune.ui.screens.settings.ThemeCreatorScreen
@@ -300,58 +300,6 @@ fun NavGraphBuilder.navigationBuilder(
                 navController = navController,
                 searchSort = onlineSearchSort,
             )
-        }
-    }
-    composable(
-        route = SoundCloudSearchRoute,
-        arguments =
-            listOf(
-                navArgument(SoundCloudSearchArgument) {
-                    type = NavType.StringType
-                },
-            ),
-        enterTransition = {
-            if (disableAnimations) fadeIn(tween(0)) else LunarMotion.depthPageEnter()
-        },
-        exitTransition = {
-            if (disableAnimations) fadeOut(tween(0)) else LunarMotion.depthPageExit()
-        },
-        popEnterTransition = {
-            if (disableAnimations) fadeIn(tween(0)) else LunarMotion.depthPagePopEnter()
-        },
-        popExitTransition = {
-            if (disableAnimations) fadeOut(tween(0)) else LunarMotion.depthPagePopExit()
-        },
-    ) { backStackEntry ->
-        DrillPageContainer(pureBlack) {
-            SoundCloudSearchScreen(
-                navController = navController,
-                encodedQuery = backStackEntry.arguments?.getString(SoundCloudSearchArgument),
-            )
-        }
-    }
-    composable(
-        route = "soundcloud_collection/{kind}/{collectionId}",
-        arguments =
-            listOf(
-                navArgument("kind") { type = NavType.StringType },
-                navArgument("collectionId") { type = NavType.StringType },
-            ),
-        enterTransition = {
-            if (disableAnimations) fadeIn(tween(0)) else LunarMotion.depthPageEnter()
-        },
-        exitTransition = {
-            if (disableAnimations) fadeOut(tween(0)) else LunarMotion.depthPageExit()
-        },
-        popEnterTransition = {
-            if (disableAnimations) fadeIn(tween(0)) else LunarMotion.depthPagePopEnter()
-        },
-        popExitTransition = {
-            if (disableAnimations) fadeOut(tween(0)) else LunarMotion.depthPagePopExit()
-        },
-    ) {
-        DrillPageContainer(pureBlack) {
-            SoundCloudCollectionScreen(navController = navController)
         }
     }
     composable(
@@ -609,6 +557,37 @@ fun NavGraphBuilder.navigationBuilder(
             PlayerSettings(navController)
         }
     }
+    composable(
+        route = "$SoundCloudSearchRoutePrefix{$SoundCloudSearchArgument}",
+        arguments = listOf(
+            navArgument(SoundCloudSearchArgument) { type = NavType.StringType },
+        ),
+    ) { entry ->
+        DrillPageContainer(pureBlack) {
+            SoundCloudSearchScreen(
+                navController = navController,
+                encodedQuery = entry.arguments?.getString(SoundCloudSearchArgument),
+            )
+        }
+    }
+
+    composable(
+        route = "soundcloud_collection/{kind}/{collectionId}",
+        arguments = listOf(
+            navArgument("kind") { type = NavType.StringType },
+            navArgument("collectionId") { type = NavType.StringType },
+        ),
+    ) {
+        DrillPageContainer(pureBlack) {
+            SoundCloudCollectionScreen(navController = navController)
+        }
+    }
+
+    composable("settings/player/sources") {
+        DrillPageContainer(pureBlack) {
+            SourcesSettings(navController)
+        }
+    }
     composable("settings/player/stream_sources") {
         DrillPageContainer(pureBlack) {
             StreamSourcesSettings(navController)
@@ -617,16 +596,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/player/chiper") {
         DrillPageContainer(pureBlack) {
             ChiperSettings(navController)
-        }
-    }
-    composable("settings/player/audio_fx") {
-        DrillPageContainer(pureBlack) {
-            AudioFxSettings(navController)
-        }
-    }
-    composable("settings/player/equalizer") {
-        DrillPageContainer(pureBlack) {
-            EqualizerSettingsScreen(navController)
         }
     }
     composable("settings/storage") {

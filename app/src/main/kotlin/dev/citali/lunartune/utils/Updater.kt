@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -15,12 +16,16 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import dev.citali.lunartune.about.Owner
 import dev.citali.lunartune.App
 import dev.citali.lunartune.BuildConfig
 import dev.citali.lunartune.constants.CanaryReleasesEtagKey
 import dev.citali.lunartune.constants.CanaryReleasesFingerprintKey
 import dev.citali.lunartune.constants.CanaryReleasesJsonKey
 import dev.citali.lunartune.constants.CanaryReleasesLastCheckedAtKey
+import dev.citali.lunartune.constants.GitHubReleasesCacheVersionKey
 import dev.citali.lunartune.constants.GitHubReleasesEtagKey
 import dev.citali.lunartune.constants.GitHubReleasesFingerprintKey
 import dev.citali.lunartune.constants.GitHubReleasesJsonKey
@@ -53,13 +58,35 @@ private data class ReleasesNetworkResult(
 )
 
 object Updater {
+    private const val ArtifactBaseName = "Apple-Music"
+
+    /**
+     * The changelog that ships in the APK.
+     *
+     * The notes have always come from GitHub, which leaves a phone with no connection looking at
+     * the version it runs and no word about it. The same text is inside the package, so the
+     * screens read it when the network cannot answer.
+     */
+    private const val BundledReleaseNotesAsset = "dev_release_notes.md"
     private val client = HttpClient()
     private const val ReleaseCacheCheckIntervalMs: Long = 6 * 60 * 60 * 1000L
-    private const val StableReleaseBaseUrl = "https://github.com/cognitiveshadows03/LunarTune/releases"
+
+    /**
+     * Version of the cached release list. Bumped when the repository moved to its new name, so
+     * every install drops the list it cached before the move - which still had the deleted
+     * releases on it and pointed its compare links at the old address.
+     */
+    private const val ReleasesCacheVersion = 2
+    /**
+     * The one repository this build ships from. Nothing else may offer an update.
+     * Keep in sync with [dev.citali.lunartune.about.Owner.RepositoryUrl].
+     */
+    private const val OwnRepositoryUrl = "https://github.com/AlexJamesHQ/Apple-Music"
+    private const val StableReleaseBaseUrl = "$OwnRepositoryUrl/releases"
     private const val CanaryReleaseBaseUrl =
-        "https://github.com/cognitiveshadows03/canary/releases"
+        "https://github.com/AlexJamesHQ/Apple-Music/releases"
     private const val CanaryWorkflowRunsUrl =
-        "https://api.github.com/repos/cognitiveshadows03/LunarTune/actions/workflows/build.yml/runs" +
+        "https://api.github.com/repos/AlexJamesHQ/Apple-Music/actions/workflows/build.yml/runs" +
             "?branch=main&status=success&per_page=1&exclude_pull_requests=true"
     var lastCheckTime = -1L
         private set
@@ -87,18 +114,27 @@ object Updater {
                 else -> ""
             }
 
-    private fun stableReleaseArtifactName(): String =
-        "app-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release.apk"
+    /**
+     * Older releases carried the variant in the name; the asset is `Apple-Music.apk` now, so
+     * this suffix is only a preference when several APKs hang off one release.
+     */
+    private fun stableArtifactSuffix(): String =
+        "-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release.apk"
 
-    private fun canaryReleaseArtifactName(): String =
-        "app-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-nightly.apk"
+    private fun canaryArtifactSuffix(): String =
+        "-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-nightly.apk"
 
-    private fun workflowArtifactName(): String =
-        "app-$releaseArtifactPrefix${BuildConfig.DEVICE}-${BuildConfig.ARCHITECTURE}-release"
+    // One file name for the APK, with no version in it: the release it hangs off already says
+    // which version it is, and a name that never changes cannot be half-copied by a link.
+    private fun stableReleaseArtifactName(): String = "$ArtifactBaseName.apk"
+
+    private fun canaryReleaseArtifactName(): String = "$ArtifactBaseName-nightly.apk"
+
+    private fun workflowArtifactName(): String = ArtifactBaseName
 
     private fun workflowArtifactDownloadUrl(): String {
         val artifactUrl =
-            "https://nightly.link/cognitiveshadows03/LunarTune/workflows/build/main/${workflowArtifactName()}"
+            "https://nightly.link/AlexJamesHQ/Apple-Music/workflows/build/main/${workflowArtifactName()}"
         return if (canDownloadUpdatesDirectly) "$artifactUrl.zip" else artifactUrl
     }
 
@@ -195,12 +231,50 @@ object Updater {
     private fun parseReleaseSemVerOrNull(release: ReleaseInfo): SemVer? =
         parseSemVerOrNull(release.tagName) ?: parseSemVerOrNull(release.name)
 
+    /**
+     * This build's own version is written short (`2.1`), while a GitHub tag comes back padded
+     * (`v2.1` -> `2.1.0`). Compared as plain strings those never match, which is why an app
+     * that had already installed the newest release still kept asking for an update. Every
+     * comparison now goes through this lenient reader, where a missing minor or patch part
+     * simply counts as zero.
+     */
+    private fun parseVersionOrNull(text: String): SemVer? {
+        parseSemVerOrNull(text)?.let { return it }
+        val cleaned = text.trim().removePrefix("v").removePrefix("V")
+        if (cleaned.isEmpty()) return null
+        val dash = cleaned.indexOf('-')
+        val core = (if (dash >= 0) cleaned.substring(0, dash) else cleaned).trim()
+        val preReleaseText = if (dash >= 0) cleaned.substring(dash + 1) else ""
+        val parts = core.split('.')
+        if (parts.isEmpty() || parts.size > 3) return null
+        if (parts.any { part -> part.isEmpty() || part.any { !it.isDigit() } }) return null
+        val numbers = parts.mapNotNull { it.toIntOrNull() }
+        if (numbers.size != parts.size) return null
+        val preRelease =
+            preReleaseText
+                .split('.')
+                .filter { it.isNotBlank() }
+                .map { identifier ->
+                    if (identifier.all { it.isDigit() }) {
+                        NumericIdentifier(raw = identifier, value = identifier.toLongOrNull() ?: 0L)
+                    } else {
+                        AlphaIdentifier(raw = identifier)
+                    }
+                }
+        return SemVer(
+            major = numbers.getOrElse(0) { 0 },
+            minor = numbers.getOrElse(1) { 0 },
+            patch = numbers.getOrElse(2) { 0 },
+            preRelease = preRelease,
+        )
+    }
+
     internal fun isSameVersion(
         a: String,
         b: String,
     ): Boolean {
-        val aSemVer = parseSemVerOrNull(a)
-        val bSemVer = parseSemVerOrNull(b)
+        val aSemVer = parseVersionOrNull(a)
+        val bSemVer = parseVersionOrNull(b)
         return if (aSemVer != null && bSemVer != null) {
             aSemVer.major == bSemVer.major &&
                 aSemVer.minor == bSemVer.minor &&
@@ -211,12 +285,36 @@ object Updater {
         }
     }
 
+    /** True only for releases whose page belongs to this fork's repository. */
+    internal fun isOwnRelease(release: ReleaseInfo): Boolean =
+        release.htmlUrl.startsWith(OwnRepositoryUrl, ignoreCase = true)
+
+    /**
+     * The version the update and changelog screens print as "the newest build known".
+     *
+     * A dev build carries the next version number while the newest published release is still the
+     * older one, so printing the release number there told the reader that a screen of the app was
+     * on 2.3 while every other screen said 2.3.1. When nothing newer has been published, the build
+     * in hand is the newest thing known and that is what gets printed.
+     */
+    internal fun displayVersion(
+        latestVersion: String?,
+        currentVersion: String,
+    ): String =
+        when {
+            latestVersion.isNullOrBlank() -> currentVersion
+            isUpdateAvailable(latestVersion, currentVersion) -> latestVersion
+            else -> currentVersion
+        }
+
     internal fun isUpdateAvailable(
         latestVersion: String,
         currentVersion: String,
     ): Boolean {
-        val latestSemVer = parseSemVerOrNull(latestVersion)
-        val currentSemVer = parseSemVerOrNull(currentVersion)
+        // A dev test build never asks for an update, but the Updates screen and changelog stay as they are.
+        if (BuildConfig.SHOW_BUILD_HASH) return false
+        val latestSemVer = parseVersionOrNull(latestVersion)
+        val currentSemVer = parseVersionOrNull(currentVersion)
         return if (latestSemVer != null && currentSemVer != null) {
             latestSemVer > currentSemVer
         } else {
@@ -226,12 +324,16 @@ object Updater {
 
     internal fun findLatestRelease(releases: List<ReleaseInfo>): ReleaseInfo? {
         if (releases.isEmpty()) return null
+        // Only releases that actually live in our own repository are candidates. Anything
+        // pointing at another account is dropped, so a foreign build can never be offered.
+        val ownReleases = releases.filter { release -> isOwnRelease(release) }
+        if (ownReleases.isEmpty()) return null
         val parsed =
-            releases.mapNotNull { release ->
+            ownReleases.mapNotNull { release ->
                 parseReleaseSemVerOrNull(release)?.let { version -> version to release }
             }
 
-        if (parsed.isEmpty()) return releases.firstOrNull()
+        if (parsed.isEmpty()) return ownReleases.firstOrNull()
 
         val stable = parsed.filter { it.first.preRelease.isEmpty() }
         val candidates = stable.ifEmpty { parsed }
@@ -239,22 +341,91 @@ object Updater {
     }
 
     internal fun findLatestCanaryRelease(releases: List<ReleaseInfo>): ReleaseInfo? {
-        if (releases.isEmpty()) return null
-        return releases.maxByOrNull { release ->
+        val ownReleases = releases.filter { release -> isOwnRelease(release) }
+        if (ownReleases.isEmpty()) return null
+        return ownReleases.maxByOrNull { release ->
             val dateTag = release.tagName.removePrefix("N").takeWhile { it.isDigit() }
             dateTag.toLongOrNull() ?: 0L
         }
     }
 
-    private fun preferredReleaseVersionNameOrNull(release: ReleaseInfo): String? =
-        parseReleaseSemVerOrNull(release)?.normalizedName()
+    /** Matches a date written the way the release notes write it: `December 20, 2026`. */
+    private val noteDateFormat =
+        Regex(
+            "\\b(January|February|March|April|May|June|July|August|September|October|" +
+                "November|December) \\d{1,2}, \\d{4}\\b",
+        )
 
-    internal fun getReleaseVersionName(release: ReleaseInfo): String =
-        preferredReleaseVersionNameOrNull(release) ?: release.name.ifBlank { release.tagName }
+    private val versionNumber = Regex("\\d+(?:\\.\\d+)*")
+
+    /**
+     * The version as the app should say it - `2.3`.
+     *
+     * A tag such as `v2.3-build230-colours` is a git address, not something to put in front of
+     * a reader, so only the number part survives.
+     */
+    /** The name every release is published under, so the screens never show a tag. */
+    private const val ReleaseDisplayName = "Apple Music"
+
+    /** The one name the update screens print, without a version. */
+    internal fun releaseDisplayName(): String = ReleaseDisplayName
+
+    /** `Apple Music v2.3` - the one label the update screens print. */
+    internal fun withReleaseName(version: String?): String =
+        listOfNotNull(
+            ReleaseDisplayName,
+            version?.trim()?.takeIf { it.isNotEmpty() }?.let { "v$it" },
+        ).joinToString(" ")
+
+    internal fun versionLabel(release: ReleaseInfo): String =
+        versionNumber.find(getReleaseVersionName(release))?.value.orEmpty()
+
+    /** The date the release notes carry, if they carry one. */
+    internal fun noteDateOrNull(body: String?): String? =
+        body
+            ?.lineSequence()
+            ?.map { it.replace("*", "").trim() }
+            ?.firstOrNull { noteDateFormat.matches(it) }
+
+    /**
+     * The notes as the app should print them.
+     *
+     * GitHub's page wants a heading naming the tag and a compare link between two tags; the
+     * screen prints its own heading and a reader holding the app has no use for a link full of
+     * version numbers. Both are dropped, along with the date line, which the card shows on its
+     * own. Old releases written the old way come out clean through the same door.
+     */
+    internal fun cleanReleaseNotes(body: String?): String? {
+        val text = body ?: return null
+        val kept =
+            text
+                .lineSequence()
+                .filterNot { line ->
+                    val trimmed = line.replace("*", "").trim().trimStart('#').trim()
+                    trimmed.startsWith("What changed in", ignoreCase = true) ||
+                        trimmed.startsWith("Full changelog", ignoreCase = true) ||
+                        noteDateFormat.matches(trimmed)
+                }.joinToString("\n")
+                .trim()
+        return kept.ifBlank { null }
+    }
+
+    internal fun getReleaseVersionName(release: ReleaseInfo): String {
+        // A canary tag carries the date and nothing else, so it is shown as it is.
+        if (canaryTagRegex.containsMatchIn(release.tagName)) {
+            return release.name.ifBlank { release.tagName }
+        }
+        // Otherwise the number part wins, from the tag first: `v2.3-build230-r2` is version 2.3,
+        // and the build suffix must never be read as part of the version - an update check that
+        // compares `Apple-Music` against `2.3` offers the same build forever.
+        return versionNumber.find(release.tagName)?.value
+            ?: versionNumber.find(release.name)?.value
+            ?: release.name.ifBlank { release.tagName }
+    }
 
     private fun parseReleasesJson(
         json: String,
-        expectedArtifactName: String,
+        expectedArtifactSuffix: String,
     ): List<ReleaseInfo> {
         val jsonArray = JSONArray(json)
         val releases = ArrayList<ReleaseInfo>(jsonArray.length())
@@ -263,10 +434,17 @@ object Updater {
             val assets = item.optJSONArray("assets")
             val assetDownloadUrl =
                 assets?.let { releaseAssets ->
-                    (0 until releaseAssets.length())
-                        .asSequence()
-                        .mapNotNull(releaseAssets::optJSONObject)
-                        .firstOrNull { asset -> asset.optString("name") == expectedArtifactName }
+                    val apkObjects =
+                        (0 until releaseAssets.length())
+                            .asSequence()
+                            .mapNotNull(releaseAssets::optJSONObject)
+                            // The release asset is called AppleMusic.apk now, so the exact
+                            // per-device suffix is only a preference; any APK will do.
+                            .filter { asset -> asset.optString("name").endsWith(".apk", ignoreCase = true) }
+                            .toList()
+                    val preferred = apkObjects.firstOrNull { it.optString("name").endsWith(expectedArtifactSuffix) }
+                    listOfNotNull(preferred).plus(apkObjects)
+                        .firstOrNull()
                         ?.optString("browser_download_url")
                         ?.takeIf { it.isNotBlank() }
                 }
@@ -322,10 +500,10 @@ object Updater {
         cachedEtag: String?,
     ): ReleasesNetworkResult {
         val response: HttpResponse =
-            client.get("https://api.github.com/repos/cognitiveshadows03/LunarTune/releases?per_page=$perPage") {
+            client.get("https://api.github.com/repos/AlexJamesHQ/Apple-Music/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "Apple Music")
+                    append("User-Agent", "Apple-Music")
                     if (!cachedEtag.isNullOrBlank()) {
                         append("If-None-Match", cachedEtag)
                     }
@@ -359,13 +537,53 @@ object Updater {
         val cachedJson = App.instance.dataStore.getAsync(GitHubReleasesJsonKey)
         return cachedJson
             ?.takeIf { it.isNotBlank() }
-            ?.let { runCatching { parseReleasesJson(it, stableReleaseArtifactName()) }.getOrNull() }
+            ?.let { runCatching { parseReleasesJson(it, stableArtifactSuffix()) }.getOrNull() }
             ?: emptyList()
     }
 
     suspend fun getLatestVersionName(): Result<String> = getLatestReleaseInfo().map(::getReleaseVersionName)
 
-    suspend fun getLatestReleaseNotes(): Result<String?> = getLatestReleaseInfo().map { it.body }
+    /** The notes written into the APK, or null when the package somehow carries none. */
+    suspend fun getBundledReleaseNotes(): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                    App.instance.assets.open(BundledReleaseNotesAsset).bufferedReader().use { it.readText() }
+                }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+        }
+
+    /**
+     * A stand-in release built from the notes inside the APK, so a screen with nothing from the
+     * network still has the changelog of the version the reader is holding.
+     */
+    suspend fun getBundledReleaseInfo(): ReleaseInfo? {
+        val notes = getBundledReleaseNotes() ?: return null
+        return ReleaseInfo(
+            tagName = "$ArtifactBaseName-v${BuildConfig.VERSION_NAME}",
+            name = releaseDisplayName(),
+            body = notes,
+            publishedAt = "",
+            htmlUrl = StableReleaseBaseUrl,
+        )
+    }
+
+    /**
+     * The notes as the screens should print them: GitHub's when it answers, the bundled copy when
+     * it cannot, and the original failure only when neither exists.
+     */
+    suspend fun getLatestReleaseNotes(): Result<String?> {
+        val remote = getLatestReleaseInfo()
+        val body = remote.getOrNull()?.body?.takeIf { it.isNotBlank() }
+        if (body != null) {
+            return Result.success(body)
+        }
+        val bundled = getBundledReleaseNotes()
+        if (bundled != null) {
+            return Result.success(bundled)
+        }
+        return remote.map { it.body }
+    }
 
     suspend fun getLatestReleaseInfo(forceRefresh: Boolean = false): Result<ReleaseInfo> =
         runCatchingCancellable {
@@ -392,30 +610,86 @@ object Updater {
                 return@runCatchingCancellable emptyList()
             }
 
-            val response =
-                client
-                    .get("https://api.github.com/repos/cognitiveshadows03/LunarTune/commits?sha=$branch&per_page=$count")
-                    .bodyAsText()
-            val jsonArray = JSONArray(response)
-            val commits = mutableListOf<GitCommit>()
-            for (i in 0 until jsonArray.length()) {
-                val commitObj = jsonArray.getJSONObject(i)
-                val commit = commitObj.getJSONObject("commit")
-                val authorObj = commit.optJSONObject("author")
-                val githubAuthorObj = commitObj.optJSONObject("author")
-                commits.add(
-                    GitCommit(
-                        sha = commitObj.optString("sha", "").take(7),
-                        message = commit.optString("message", "").lines().firstOrNull() ?: "",
-                        author = authorObj?.optString("name", "Unknown") ?: "Unknown",
-                        date = authorObj?.optString("date", "") ?: "",
-                        url = commitObj.optString("html_url", ""),
-                        authorAvatarUrl = githubAuthorObj?.optString("avatar_url")?.takeIf { it.isNotBlank() },
-                    ),
-                )
+            // The commits API is rate-limited per address, and phones share carrier
+            // addresses, so a refusal is routine. The Atom feed GitHub serves for the web
+            // view of the branch has no such limit, so the list is never left empty.
+            val fromApi =
+                runCatching {
+                    val response =
+                        client
+                            .get("https://api.github.com/repos/AlexJamesHQ/Apple-Music/commits?sha=$branch&per_page=$count")
+                            .bodyAsText()
+                    val jsonArray = JSONArray(response)
+                    val commits = mutableListOf<GitCommit>()
+                    for (i in 0 until jsonArray.length()) {
+                        val commitObj = jsonArray.getJSONObject(i)
+                        val commit = commitObj.getJSONObject("commit")
+                        val authorObj = commit.optJSONObject("author")
+                        // One project, one account: every row carries the app's own name and
+                        // portrait. Some history was pushed from an address GitHub links to an
+                        // unrelated profile, and a row with a stranger's picture on it reads as
+                        // a stranger's commit - so the owner's identity is used for all of them.
+                        val authorName = Owner.Name
+                        val authorAvatarUrl = Owner.AvatarUrl
+                        commits.add(
+                            GitCommit(
+                                sha = commitObj.optString("sha", "").take(7),
+                                message = commit.optString("message", "").lines().firstOrNull() ?: "",
+                                author = authorName,
+                                date = authorObj?.optString("date", "") ?: "",
+                                url = commitObj.optString("html_url", ""),
+                                authorAvatarUrl = authorAvatarUrl,
+                            ),
+                        )
+                    }
+                    commits
+                }.getOrNull()
+
+            if (!fromApi.isNullOrEmpty()) {
+                fromApi
+            } else {
+                fetchCommitFeed(branch = branch, count = count)
             }
-            commits
         }
+
+    /**
+     * Reads the Atom feed behind the repository's commit page. Same commits, no API quota.
+     *
+     * Every entry in this repository is ours, and the feed carries the old noreply login in
+     * its author block, so the portrait is the owner's rather than whatever the login maps to.
+     */
+    private suspend fun fetchCommitFeed(
+        branch: String,
+        count: Int,
+    ): List<GitCommit> {
+        val xml =
+            client
+                .get("${Owner.RepositoryUrl}/commits/$branch.atom")
+                .bodyAsText()
+        val entries = Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL).findAll(xml)
+            .map { it.groupValues[1] }
+            .take(count)
+        return entries.mapNotNull { entry ->
+            val sha =
+                Regex("<id>[^<]*Grit::Commit/([0-9a-f]{7,40})</id>").find(entry)
+                    ?.groupValues?.get(1)?.take(7) ?: return@mapNotNull null
+            val message =
+                Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(entry)
+                    ?.groupValues?.get(1)?.trim()?.lines()?.firstOrNull().orEmpty()
+            val date = Regex("<updated>(.*?)</updated>").find(entry)?.groupValues?.get(1).orEmpty()
+            val url =
+                Regex("<link[^>]*rel=\"alternate\"[^>]*href=\"([^\"]+)\"").find(entry)
+                    ?.groupValues?.get(1).orEmpty()
+            GitCommit(
+                sha = sha,
+                message = message,
+                author = Owner.Name,
+                date = date,
+                url = url,
+                authorAvatarUrl = Owner.AvatarUrl,
+            )
+        }.toList()
+    }
 
     fun getLatestDownloadUrl(): String {
         if (!isUpdaterDistribution) {
@@ -464,7 +738,7 @@ object Updater {
         val cachedJson = App.instance.dataStore.getAsync(CanaryReleasesJsonKey)
         return cachedJson
             ?.takeIf { it.isNotBlank() }
-            ?.let { runCatching { parseReleasesJson(it, canaryReleaseArtifactName()) }.getOrNull() }
+            ?.let { runCatching { parseReleasesJson(it, canaryArtifactSuffix()) }.getOrNull() }
             ?: emptyList()
     }
 
@@ -486,7 +760,7 @@ object Updater {
             val cachedReleases =
                 cachedJson
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { runCatching { parseReleasesJson(it, canaryReleaseArtifactName()) }.getOrNull() }
+                    ?.let { runCatching { parseReleasesJson(it, canaryArtifactSuffix()) }.getOrNull() }
 
             val shouldCheckNetwork =
                 forceRefresh || cachedJson.isNullOrBlank() || (now - lastCheckedAt) >= ReleaseCacheCheckIntervalMs
@@ -520,7 +794,7 @@ object Updater {
                     networkResult.status.value in 200..299 &&
                     !networkResult.body.isNullOrBlank() -> {
                     val networkBody = networkResult.body
-                    val releases = parseReleasesJson(networkBody, canaryReleaseArtifactName())
+                    val releases = parseReleasesJson(networkBody, canaryArtifactSuffix())
                     if (releases.isNotEmpty()) {
                         val newFingerprint = getCanaryTopReleaseFingerprint(releases)
                         val hasPayloadChanged = cachedJson != networkBody
@@ -588,7 +862,7 @@ object Updater {
         val response: HttpResponse =
             client.get("$CanaryReleaseBaseUrl/latest") {
                 headers {
-                    append("User-Agent", "Apple Music")
+                    append("User-Agent", "Apple-Music")
                 }
             }
         response.bodyAsText()
@@ -619,10 +893,10 @@ object Updater {
         cachedEtag: String?,
     ): ReleasesNetworkResult {
         val response: HttpResponse =
-            client.get("https://api.github.com/repos/cognitiveshadows03/canary/releases?per_page=$perPage") {
+            client.get("https://api.github.com/repos/AlexJamesHQ/Apple-Music/releases?per_page=$perPage") {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "Apple Music")
+                    append("User-Agent", "Apple-Music")
                     if (!cachedEtag.isNullOrBlank()) {
                         append("If-None-Match", cachedEtag)
                     }
@@ -653,7 +927,7 @@ object Updater {
             client.get(CanaryWorkflowRunsUrl) {
                 headers {
                     append("Accept", "application/vnd.github+json")
-                    append("User-Agent", "Apple Music")
+                    append("User-Agent", "Apple-Music")
                 }
             }
         val responseBody = response.bodyAsText()
@@ -721,15 +995,22 @@ object Updater {
 
         return runCatchingCancellable {
             val now = System.currentTimeMillis()
-            val cachedJson = App.instance.dataStore.getAsync(GitHubReleasesJsonKey)
-            val cachedEtag = App.instance.dataStore.getAsync(GitHubReleasesEtagKey)
+            // A cache written by an older build can list releases that have since been deleted
+            // and compare links to a name the repository no longer has. When the stored version
+            // is not the current one, the cache is treated as absent and refetched.
+            val cacheIsCurrent =
+                App.instance.dataStore.getAsync(GitHubReleasesCacheVersionKey, 0) == ReleasesCacheVersion
+            val cachedJson =
+                if (cacheIsCurrent) App.instance.dataStore.getAsync(GitHubReleasesJsonKey) else null
+            val cachedEtag =
+                if (cacheIsCurrent) App.instance.dataStore.getAsync(GitHubReleasesEtagKey) else null
             val lastCheckedAt = App.instance.dataStore.getAsync(GitHubReleasesLastCheckedAtKey, 0L)
             val cachedFingerprint = App.instance.dataStore.getAsync(GitHubReleasesFingerprintKey)
 
             val cachedReleases =
                 cachedJson
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { runCatching { parseReleasesJson(it, stableReleaseArtifactName()) }.getOrNull() }
+                    ?.let { runCatching { parseReleasesJson(it, stableArtifactSuffix()) }.getOrNull() }
 
             val shouldCheckNetwork =
                 forceRefresh || cachedJson.isNullOrBlank() || (now - lastCheckedAt) >= ReleaseCacheCheckIntervalMs
@@ -776,7 +1057,7 @@ object Updater {
 
                 networkResult.status.value in 200..299 && !networkResult.body.isNullOrBlank() -> {
                     val networkBody = networkResult.body
-                    val releases = parseReleasesJson(networkBody, stableReleaseArtifactName())
+                    val releases = parseReleasesJson(networkBody, stableArtifactSuffix())
                     val newFingerprint = getTopReleaseFingerprint(releases)
                     val hasPayloadChanged = cachedJson != networkBody
                     val hasTopReleaseChanged = cachedFingerprint != newFingerprint
@@ -788,6 +1069,7 @@ object Updater {
                             settings[GitHubReleasesJsonKey] = networkBody
                             settings[GitHubReleasesFingerprintKey] = newFingerprint
                         }
+                        settings[GitHubReleasesCacheVersionKey] = ReleasesCacheVersion
                     }
                     lastCheckTime = now
                     releases

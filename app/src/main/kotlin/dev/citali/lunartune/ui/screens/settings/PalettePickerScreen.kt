@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -44,6 +45,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -1104,9 +1106,12 @@ fun PalettePickerScreen(navController: NavController) {
                 Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
-                    .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                    .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal))
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                            SettingsDimensions.ScreenBottomPadding,
+                    ),            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(modifier = Modifier.height(16.dp))
             SimpleThemePreview(
@@ -1296,7 +1301,7 @@ fun ThemeCreatorScreen(navController: NavController) {
                         val safeName =
                             themeName
                                 .trim()
-                                .ifBlank { "Apple Music Theme" }
+                                .ifBlank { "Apple-Music Theme" }
                                 .replace(Regex("[^a-zA-Z0-9 _\\-]"), "_")
                                 .take(64)
                         exportLauncher.launch("$safeName.json")
@@ -1314,8 +1319,12 @@ fun ThemeCreatorScreen(navController: NavController) {
                 Modifier
                     .fillMaxWidth()
                     .padding(paddingValues)
-                    .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .verticalScroll(rememberScrollState()),
+                    .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal))
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                            SettingsDimensions.ScreenBottomPadding,
+                    ),
         ) {
             SimpleThemePreview(
                 palette = currentPalette,

@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -21,7 +22,7 @@ class CatalogTrack(
 )
 
 /**
- * Finds the catalog song that is the same recording as the one LunarTune is playing,
+ * Finds the catalog song that is the same recording as the one Apple-Music is playing,
  * for any module. Titles are compared without the decorations sources add
  * ("feat.", "Remastered", "Official Video"), but the words that make it a different
  * recording (remix, live, acoustic, sped up...) count against it.
@@ -38,7 +39,7 @@ object TrackMatcher {
 
     /**
      * How far a candidate's length may drift from the song's before the length
-     * signal drops to nothing, in seconds. Callers matching against a catalog pick the
+     * signal drops to nothing, in seconds. Set by [StreamSourceManager] from the
      * user's choice on the Sources page; the scoring below is written around a
      * 10s tolerance, where a match is still perfect within 2s and dead by 15s.
      */

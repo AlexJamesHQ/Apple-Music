@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -17,6 +18,7 @@ import androidx.media3.common.Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM
 import androidx.media3.common.Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM
 import androidx.media3.common.Player.REPEAT_MODE_OFF
 import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -76,8 +79,19 @@ class PlayerConnection(
     private val scope: CoroutineScope,
 ) : Player.Listener {
     val service = binder.service
-    val player = service.player
-    val localPlayer = service.localPlayer
+
+    /**
+     * The player is looked up on every use instead of being captured once: a crossfade can leave
+     * the service on a different player, and every screen that reads through this connection has
+     * to see the one that is actually playing.
+     */
+    val player: Player
+        get() = service.player
+    val localPlayer: ExoPlayer
+        get() = service.localPlayer
+
+    /** The player this connection is currently a listener of. */
+    private var attachedPlayer: Player? = null
 
     /** Which auto-play filter the queue chips have selected. */
     val currentQueueFilter: StateFlow<QueueFilter> = service.currentQueueFilter
@@ -244,7 +258,23 @@ class PlayerConnection(
     private var metadataExtractionJob: Job? = null
 
     init {
-        player.addListener(this)
+        attachToPlayer(player)
+        scope.launch {
+            service.playerSwapTick.collect { attachToPlayer(service.player) }
+        }
+        // The published song is what the whole interface draws from, so an empty one is a blank
+        // screen. If it ever empties while a player still holds a song, put it straight back
+        // instead of waiting for the next swap to notice.
+        scope.launch {
+            service.currentMediaMetadata.collect { published ->
+                if (published != null) return@collect
+                val fallback = player.currentMetadata ?: return@collect
+                timber.log.Timber
+                    .tag("PlayerUi")
+                    .w("the published song went empty while one is playing; put it back from the player")
+                service.currentMediaMetadata.value = fallback
+            }
+        }
 
         _rawPlaybackState.value = player.playbackState
         _rawIsPlaying.value = player.isPlaying
@@ -364,6 +394,15 @@ class PlayerConnection(
         }
 
     fun playQueue(queue: Queue) {
+        // Proof that a tap reached the service, with what it carried. Without this line a
+        // card that plays nothing is indistinguishable from a card that was never clicked.
+        timber.log.Timber
+            .tag("PlayerConnection")
+            .i(
+                "playQueue tap: %s preload=%s",
+                queue.javaClass.simpleName,
+                queue.preloadItem?.title ?: "none",
+            )
         service.playQueue(queue)
     }
 
@@ -459,11 +498,9 @@ class PlayerConnection(
             return
         }
         if (service.manualSeekToIndexWithCrossfade(player.nextMediaItemIndex)) return
-        service.requestSongChange {
-            player.seekToNext()
-            player.prepare()
-            player.playWhenReady = true
-        }
+        player.seekToNext()
+        player.prepare()
+        player.playWhenReady = true
     }
 
     fun seekToPrevious() {
@@ -473,37 +510,9 @@ class PlayerConnection(
             return
         }
         if (service.manualSeekToIndexWithCrossfade(player.previousMediaItemIndex)) return
-        service.requestSongChange {
-            player.seekToPrevious()
-            player.prepare()
-            player.playWhenReady = true
-        }
-    }
-
-    /**
-     * Starts the song that is playing over again from the beginning.
-     *
-     * The song eases back in, the same way a song that is picked out of the queue does.
-     */
-    fun restartCurrentSong() {
-        service.requestSongChange {
-            player.seekTo(0, 0)
-            player.playWhenReady = true
-        }
-    }
-
-    /**
-     * Plays a song that was picked out of the queue.
-     *
-     * The crossfade takes over when it is wanted, and the sound eases out of the song
-     * that is playing otherwise.
-     */
-    fun playQueueIndex(index: Int) {
-        if (service.manualSeekToIndexWithCrossfade(index)) return
-        service.requestSongChange {
-            player.seekToDefaultPosition(index)
-            player.playWhenReady = true
-        }
+        player.seekToPrevious()
+        player.prepare()
+        player.playWhenReady = true
     }
 
     override fun onPlaybackStateChanged(state: Int) {
@@ -589,6 +598,38 @@ class PlayerConnection(
         } else {
             canSkipPrevious.value = false
             canSkipNext.value = false
+        }
+    }
+
+    /**
+     * Follows the service across a crossfade: the old player stops being listened to, the new one
+     * starts, and the state flows are refreshed from it so the UI does not keep showing the song
+     * that just faded out.
+     */
+    private fun attachToPlayer(target: Player) {
+        if (attachedPlayer === target) return
+        attachedPlayer?.let { previous -> runCatching { previous.removeListener(this) } }
+        attachedPlayer = target
+        target.addListener(this)
+        runCatching {
+            _rawPlaybackState.value = target.playbackState
+            _rawIsPlaying.value = target.isPlaying
+            _playbackSuppressionReason.value = target.playbackSuppressionReason
+            playbackParameters.value = target.playbackParameters
+            queueWindows.value = target.getQueueWindows()
+            currentWindowIndex.value = target.getCurrentQueueIndex()
+            currentMediaItemIndex.value = target.currentMediaItemIndex
+            shuffleModeEnabled.value = target.shuffleModeEnabled
+            repeatMode.value = target.repeatMode
+            // A player swap must not leave the service's published song empty: everything that
+            // draws the player reads this one value, and an empty one blanks the whole screen
+            // while the music it belongs to keeps playing.
+            if (target.mediaItemCount > 0 && service.currentMediaMetadata.value == null) {
+                service.currentMediaMetadata.value = target.currentMetadata
+                timber.log.Timber
+                    .tag("PlayerUi")
+                    .w("the published song was empty after a player swap; restored it from the player")
+            }
         }
     }
 

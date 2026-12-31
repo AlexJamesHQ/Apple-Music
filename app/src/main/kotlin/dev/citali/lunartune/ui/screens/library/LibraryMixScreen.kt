@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -1194,7 +1195,7 @@ private fun MostPlayedAlbumSpotlightCard(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = true)
+    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = false)
     val primaryColor = MaterialTheme.colorScheme.primary
     val isDark =
         MaterialTheme.colorScheme.surface.let {
@@ -1389,7 +1390,7 @@ fun ShortcutCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = true)
+    val (showWatermarks) = rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = false)
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.96f else 1.0f,

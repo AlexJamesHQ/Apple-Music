@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +47,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
@@ -163,10 +166,13 @@ private fun LastFmSettingsContent(
 ) {
     Column(
         Modifier
-            .padding(top = topPadding)
-            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal))
             .verticalScroll(rememberScrollState())
-            .padding(bottom = SettingsDimensions.ScreenBottomPadding),
+            .padding(
+                top = topPadding,
+                bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                    SettingsDimensions.ScreenBottomPadding,
+            ),
     ) {
         when (state) {
             LastFmSettingsScreenState.Loading -> {
@@ -297,10 +303,11 @@ private fun LastFmSettingsSuccess(
             PreferenceEntry(
                 title = { Text(stringResource(R.string.lastfm_api_credentials)) },
                 description =
-                    if (model.apiKeyOverride.isBlank() && model.secretOverride.isBlank()) {
-                        stringResource(R.string.lastfm_api_credentials_default)
-                    } else {
-                        stringResource(R.string.lastfm_api_credentials_custom)
+                    when {
+                        !model.serviceConfigured -> stringResource(R.string.lastfm_api_credentials_missing)
+                        model.apiKeyOverride.isBlank() && model.secretOverride.isBlank() ->
+                            stringResource(R.string.lastfm_api_credentials_default)
+                        else -> stringResource(R.string.lastfm_api_credentials_custom)
                     },
                 icon = { Icon(painterResource(R.drawable.token), null) },
                 onClick = onOpenServiceEditor,
@@ -317,17 +324,30 @@ private fun LastFmSettingsSuccess(
                         modifier = Modifier.alpha(if (model.isLoggedIn) 1f else 0.5f),
                     )
                 },
-                description = null,
+                description =
+                    if (model.serviceConfigured) {
+                        null
+                    } else {
+                        stringResource(R.string.lastfm_credentials_required_hint)
+                    },
                 icon = { Icon(painterResource(R.drawable.token), null) },
                 trailingContent = {
                     if (model.isLoggedIn) {
                         OutlinedButton(onClick = onLogout, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.action_logout))
                         }
+                    } else if (!model.canLogin) {
+                        // Without an API key Last.fm cannot authenticate at all, so send the user
+                        // straight to the credential editor instead of a dead login button.
+                        OutlinedButton(
+                            onClick = onOpenServiceEditor,
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
+                            Text(stringResource(R.string.lastfm_api_credentials))
+                        }
                     } else {
                         OutlinedButton(
                             onClick = onOpenLoginDialog,
-                            enabled = model.canLogin,
                             shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(R.string.action_login))
@@ -339,10 +359,20 @@ private fun LastFmSettingsSuccess(
     }
 
     PreferenceGroup(title = stringResource(R.string.options)) {
+        if (!model.canEnableScrobbling) {
+            item {
+                InfoLabel(text = stringResource(R.string.lastfm_login_required_hint))
+            }
+        } else if (model.credentialsMissing) {
+            item {
+                InfoLabel(text = stringResource(R.string.lastfm_credentials_missing_warning))
+            }
+        }
+
         item {
             SwitchPreference(
                 title = { Text(stringResource(R.string.enable_scrobbling)) },
-                checked = model.scrobblingEnabled,
+                checked = model.scrobblingEnabled && model.canEnableScrobbling,
                 onCheckedChange = onScrobblingChange,
                 isEnabled = model.canEnableScrobbling,
             )
@@ -351,7 +381,7 @@ private fun LastFmSettingsSuccess(
         item {
             SwitchPreference(
                 title = { Text(stringResource(R.string.lastfm_now_playing)) },
-                checked = model.nowPlayingEnabled,
+                checked = model.nowPlayingEnabled && model.canEnableScrobbling && model.scrobblingEnabled,
                 onCheckedChange = onNowPlayingChange,
                 isEnabled = model.canEnableScrobbling && model.scrobblingEnabled,
             )
@@ -361,7 +391,7 @@ private fun LastFmSettingsSuccess(
             SwitchPreference(
                 title = { Text(stringResource(R.string.lastfm_scrobble_backup)) },
                 description = stringResource(R.string.lastfm_scrobble_backup_desc),
-                checked = backupEnabled,
+                checked = backupEnabled && model.canEnableScrobbling && model.scrobblingEnabled,
                 onCheckedChange = onBackupEnabledChange,
                 isEnabled = model.canEnableScrobbling && model.scrobblingEnabled,
             )
@@ -578,6 +608,16 @@ private fun LastFmServiceEditorDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     InfoLabel(text = stringResource(R.string.lastfm_api_credentials_hint))
+                    val uriHandler = LocalUriHandler.current
+                    TextButton(
+                        onClick = {
+                            runCatching { uriHandler.openUri("https://www.last.fm/api/account/create") }
+                        },
+                        enabled = !editor.isSaving,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(R.string.lastfm_api_key_create))
+                    }
                 }
 
                 editor.errorMessageResId?.let { messageResId ->

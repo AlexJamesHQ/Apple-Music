@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -11,7 +12,11 @@ import android.content.Context
 import android.os.Build
 import androidx.datastore.preferences.core.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -27,6 +32,7 @@ import dev.citali.lunartune.constants.TogetherLastJoinLinkKey
 import dev.citali.lunartune.constants.TogetherRequireHostApprovalToJoinKey
 import dev.citali.lunartune.constants.TogetherWelcomeShownKey
 import dev.citali.lunartune.playback.MusicService
+import dev.citali.lunartune.utils.HeaderStatus
 import dev.citali.lunartune.utils.dataStore
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -81,6 +87,16 @@ class MusicTogetherRepository
             serviceFlow.flatMapLatest { service ->
                 service?.togetherSessionState ?: flowOf(TogetherSessionState.Idle)
             }
+
+        init {
+            // The stamp has a dot for Music Together, so the session state is mirrored into the
+            // header's one-way channel rather than pulled from a screen that may not exist.
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+                sessionState.collect { state ->
+                    HeaderStatus.setTogetherConnected(state.isConnectedToSession)
+                }
+            }
+        }
 
         fun attachService(service: MusicService?) {
             serviceFlow.value = service

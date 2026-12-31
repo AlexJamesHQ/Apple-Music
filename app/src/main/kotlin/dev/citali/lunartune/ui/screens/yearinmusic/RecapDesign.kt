@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -410,7 +411,7 @@ internal fun RecapArtwork(
         // one silhouette; `Image` keeps the art and takes the alpha through a
         // colour filter instead.
         Image(
-            painter = painterResource(R.drawable.lunartune_mark),
+            painter = painterResource(R.drawable.apple_music_mark),
             contentDescription = null,
             colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.5f)),
             contentScale = ContentScale.Fit,
@@ -488,12 +489,14 @@ internal fun RecapSignature(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
+        // The Apple mark, not the old moon tile: the signature reads "🍎 Apple Music".
+        // The glyph is 814x1000, so it is sized by height and takes its true width.
         Image(
-            painter = painterResource(R.drawable.lunartune_brand_round),
+            painter = painterResource(R.drawable.apple_logo),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             colorFilter = ColorFilter.tint(tone.ink().copy(alpha = 0.82f)),
-            modifier = Modifier.size(markSize),
+            modifier = Modifier.height(markSize).width(markSize * 0.814f),
         )
         Text(
             text = text,

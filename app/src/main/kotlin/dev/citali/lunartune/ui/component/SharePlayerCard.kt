@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -36,7 +37,7 @@ private val shareCardScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.i
 
 /**
  * One-tap export of the stock 9:16 player card: blurred artwork backdrop and
- * the adaptive translucent card. It is saved straight into Pictures/LunarTune
+ * the adaptive translucent card. It is saved straight into Pictures/Apple-Music
  * (where the lyrics card goes too) and that saved image is handed to the share
  * sheet; if MediaStore refuses the insert we fall back to a cache copy so the
  * share still works.
@@ -109,7 +110,7 @@ fun sharePlayerCard(
     }
 }
 
-private fun shareCardFileName(): String = "LunarTune-card-${System.currentTimeMillis()}"
+private fun shareCardFileName(): String = "Apple-Music-card-${System.currentTimeMillis()}"
 
 private fun writeShareCardToCache(
     context: Context,

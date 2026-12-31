@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -76,7 +78,7 @@ import kotlinx.coroutines.launch
 import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.AppFontPreference
-import dev.citali.lunartune.constants.LunarTuneCanvasKey
+import dev.citali.lunartune.constants.AppleMusicCanvasKey
 import dev.citali.lunartune.constants.BackdropBlurAmountKey
 import dev.citali.lunartune.constants.BackdropEnabledKey
 import dev.citali.lunartune.constants.BlurRadiusKey
@@ -199,9 +201,9 @@ fun AppearanceSettings(navController: NavController) {
             HidePlayerThumbnailKey,
             defaultValue = false,
         )
-    val (archiveTuneCanvasEnabled, onLunarTuneCanvasEnabledChange) =
+    val (archiveTuneCanvasEnabled, onAppleMusicCanvasEnabledChange) =
         rememberPreference(
-            LunarTuneCanvasKey,
+            AppleMusicCanvasKey,
             defaultValue = false,
         )
     val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
@@ -299,7 +301,7 @@ fun AppearanceSettings(navController: NavController) {
     val (showLibraryCardMyTop, onShowLibraryCardMyTopChange) =
         rememberPreference(ShowLibraryCardMyTopKey, defaultValue = true)
     val (showLibraryCardWatermarks, onShowLibraryCardWatermarksChange) =
-        rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = true)
+        rememberPreference(ShowLibraryCardWatermarksKey, defaultValue = false)
     val (showHomeCategoryChips, onShowHomeCategoryChipsChange) =
         rememberPreference(
             ShowHomeCategoryChipsKey,
@@ -559,10 +561,13 @@ fun AppearanceSettings(navController: NavController) {
 
         Column(
             Modifier
-                .padding(top = topPadding)
-                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .windowInsetsPadding(LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal))
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = SettingsDimensions.ScreenBottomPadding),
+                .padding(
+                    top = topPadding,
+                    bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                        SettingsDimensions.ScreenBottomPadding,
+                ),
         ) {
             PreferenceGroup(title = stringResource(R.string.theme)) {
                 item {
@@ -768,7 +773,7 @@ fun AppearanceSettings(navController: NavController) {
                                 PlayerDesignStyle.V8 -> stringResource(R.string.player_design_v8)
                                 PlayerDesignStyle.V9 -> stringResource(R.string.player_design_v9)
                                 PlayerDesignStyle.V10 -> stringResource(R.string.player_design_v10)
-                                                    }
+                            }
                         },
                     )
                 }
@@ -884,11 +889,11 @@ fun AppearanceSettings(navController: NavController) {
 
                 item {
                     SwitchPreference(
-                        title = { Text(stringResource(R.string.lunartune_canvas)) },
-                        description = stringResource(R.string.lunartune_canvas_desc),
+                        title = { Text(stringResource(R.string.applemusic_canvas)) },
+                        description = stringResource(R.string.applemusic_canvas_desc),
                         icon = { Icon(painterResource(R.drawable.motion_photos_on), null) },
                         checked = archiveTuneCanvasEnabled,
-                        onCheckedChange = onLunarTuneCanvasEnabledChange,
+                        onCheckedChange = onAppleMusicCanvasEnabledChange,
                     )
                 }
 
@@ -1549,7 +1554,7 @@ private fun sliderStyleLabel(sliderStyle: SliderStyle): String =
 @Composable
 private fun AppIconRowMark() {
     Icon(
-        painter = painterResource(R.drawable.lunartune_mark_tintable),
+        painter = painterResource(R.drawable.apple_music_mark_tintable),
         contentDescription = null,
         modifier = Modifier.size(24.dp),
     )

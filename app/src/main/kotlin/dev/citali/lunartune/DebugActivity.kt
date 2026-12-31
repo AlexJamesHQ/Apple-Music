@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -64,11 +65,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import dev.citali.lunartune.ui.theme.LunarTuneTheme
+import dev.citali.lunartune.ui.theme.AppleMusicTheme
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import timber.log.Timber
 
 class DebugActivity : ComponentActivity() {
     companion object {
@@ -92,7 +94,7 @@ class DebugActivity : ComponentActivity() {
         val deviceInfo = buildDeviceInfo(this)
 
         setContent {
-            LunarTuneTheme {
+            AppleMusicTheme {
                 CrashReportScreen(
                     previewText = previewText,
                     timestampText = timestampText,
@@ -115,6 +117,16 @@ class DebugActivity : ComponentActivity() {
         }
     }
 
+    /** Last resort: no file, no provider, just the report as text. */
+    private fun shareAsPlainText(reportText: String) {
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, reportText)
+            }
+        startActivity(Intent.createChooser(intent, getString(R.string.share_logs)))
+    }
+
     private fun shareCrashReport(reportText: String) {
         if (shareJob?.isActive == true) return
 
@@ -123,7 +135,10 @@ class DebugActivity : ComponentActivity() {
                 try {
                     val crashLogUri =
                         withContext(Dispatchers.IO) {
-                            val shareDirectory = File(cacheDir, SHARED_CRASH_LOG_DIRECTORY)
+                            // filesDir, not cacheDir: the system may clear the cache between
+                            // writing this file and the target app reading it, which is one of the
+                            // ways a share can fail with nothing to show for it.
+                            val shareDirectory = File(filesDir, SHARED_CRASH_LOG_DIRECTORY)
                             check(shareDirectory.exists() || shareDirectory.mkdirs())
                             val crashLogFile = File(shareDirectory, CRASH_LOG_FILE_NAME)
                             crashLogFile.writeText(reportText, Charsets.UTF_8)
@@ -144,8 +159,18 @@ class DebugActivity : ComponentActivity() {
                     startActivity(Intent.createChooser(shareIntent, getString(R.string.share_logs)))
                 } catch (error: CancellationException) {
                     throw error
-                } catch (_: Exception) {
-                    Toast.makeText(this@DebugActivity, R.string.error_unknown, Toast.LENGTH_SHORT).show()
+                } catch (error: Exception) {
+                    // This used to swallow the reason, which meant the one path a listener has for
+                    // sending us a log could fail silently forever. Say what happened, in the app log
+                    // and on screen, and fall back to plain text so the report still leaves the phone.
+                    Timber.tag("DebugShare").e(error, "Sharing the crash report failed")
+                    Toast.makeText(
+                        this@DebugActivity,
+                        getString(R.string.error_unknown) + ": " + (error.message ?: error.javaClass.simpleName),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    runCatching { shareAsPlainText(reportText) }
+                        .onFailure { Timber.tag("DebugShare").e(it, "Plain-text fallback failed too") }
                 }
             }
     }
@@ -428,7 +453,7 @@ private fun buildCrashReport(
 
     val header =
         buildString {
-            appendLine("Apple Music crash report")
+            appendLine("Apple-Music crash report")
             if (timestampText.isNotBlank()) appendLine("Time: $timestampText")
             val appVersionLabel =
                 when {

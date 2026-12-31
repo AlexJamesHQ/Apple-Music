@@ -58,7 +58,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="false"
-        android:theme="@style/Theme.LunarTune"
+        android:theme="@style/Theme.AppleMusic"
         tools:targetApi="tiramisu">
         <uses-library
             android:name="org.apache.http.legacy"
@@ -75,7 +75,7 @@
             android:enabled="true"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.LunarTune"
+            android:theme="@style/Theme.AppleMusic"
             android:windowSoftInputMode="adjustResize">
             <!-- Launcher entry is provided by generated activity-aliases (see GenerateIconPackTask). -->
             <intent-filter>
@@ -94,10 +94,14 @@
 
                 <data
                     android:host="together"
+                    android:scheme="applemusic" />
+                <!-- Legacy scheme kept for links shared by older builds. -->
+                <data
+                    android:host="together"
                     android:scheme="lunartune" />
             </intent-filter>
 
-            <!-- SoundCloud login redirect (official app's reserved scheme) -->
+            <!-- SoundCloud login redirect (sc://auth?code=...) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
@@ -214,12 +218,12 @@
             android:name=".musicrecognition.MusicRecognitionTileActionActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:theme="@style/Theme.LunarTune.Transparent" />
+            android:theme="@style/Theme.AppleMusic.Transparent" />
 
         <activity
             android:name=".RestoreBackupFileActivity"
             android:exported="true"
-            android:theme="@style/Theme.LunarTune"
+            android:theme="@style/Theme.AppleMusic"
             android:noHistory="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -410,19 +414,19 @@
             android:name=".DebugActivity"
             android:exported="true"
             android:process=":crash"
-            android:theme="@style/Theme.LunarTune">
+            android:theme="@style/Theme.AppleMusic">
         </activity>
 
         <activity
             android:name=".ui.screens.settings.PoTokenExtractionActivity"
             android:exported="false"
-            android:theme="@style/Theme.LunarTune" />
+            android:theme="@style/Theme.AppleMusic" />
 
         <activity
             android:name=".discord.DiscordOAuthCallbackActivity"
             android:exported="true"
             android:noHistory="true"
-            android:theme="@style/Theme.LunarTune">
+            android:theme="@style/Theme.AppleMusic">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 

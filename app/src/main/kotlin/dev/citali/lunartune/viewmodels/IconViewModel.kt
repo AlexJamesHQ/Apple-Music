@@ -194,7 +194,10 @@ class IconViewModel
                     AppIconUiModel(
                         id = icon.id,
                         name = icon.name,
-                        nameResId = if (icon.isDefault) R.string.app_icon_default else null,
+                        // The built-in icon is the app's own, so it is named after the app
+                        // rather than called "Default": the row reads Apple Music on the
+                        // released build and Apple Music DEV on the dev one.
+                        nameResId = if (icon.isDefault) R.string.app_name else null,
                         author = icon.author,
                         githubAuthorUrl = icon.githubAuthorUrl,
                         previewDrawableResId = icon.previewDrawableResId,

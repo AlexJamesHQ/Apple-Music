@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -173,7 +174,7 @@ abstract class InternalDatabase : RoomDatabase() {
          * Room wipes any database whose `user_version` is *higher* than this build's
          * schema version ("downgrade"), which is exactly what happens with backups
          * from ArchiveTune (same layout, newer version number) or from a newer
-         * LunarTune build. When [foreign] is `true`, or the stored version is higher
+         * Apple-Music build. When [foreign] is `true`, or the stored version is higher
          * than ours, the file is reconciled in place: columns unknown to this build
          * are dropped, missing ones are added with their defaults, and the version
          * plus Room identity hash are stamped. Rows are preserved.

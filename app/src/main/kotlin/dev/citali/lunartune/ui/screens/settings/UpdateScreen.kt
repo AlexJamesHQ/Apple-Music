@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -214,7 +216,7 @@ fun UpdateScreen(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(
-                text = updateSheetVersion ?: "",
+                text = Updater.withReleaseName(updateSheetVersion),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -302,8 +304,11 @@ fun UpdateScreen(
                                 updateSheetState.show(updateSheetContent)
                             }
                         }.onFailure { error ->
-                            updateSheetError = error.message ?: context.getString(R.string.error_unknown)
+                            // The raw exception ("Failed to fetch releases: HTTP 403") is noise
+                            // for a user; GitHub rate-limits per address and phones share them.
+                            updateSheetError = context.getString(R.string.update_check_failed_body)
                             showUpdateErrorDialog = true
+                            dev.citali.lunartune.utils.reportException(error)
                         }
                 }
         }
@@ -517,7 +522,7 @@ fun UpdateScreen(
                     .padding(paddingValues)
                     .windowInsetsPadding(
                         LocalPlayerAwareWindowInsets.current.only(
-                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                            WindowInsetsSides.Horizontal,
                         ),
                     ),
             contentPadding =
@@ -525,7 +530,8 @@ fun UpdateScreen(
                     start = 16.dp,
                     top = 12.dp,
                     end = 16.dp,
-                    bottom = SettingsDimensions.ScreenBottomPadding,
+                    bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                        SettingsDimensions.ScreenBottomPadding,
                 ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -721,8 +727,11 @@ fun UpdateScreen(
                 )
             },
             text = {
+                // The app and the version, nothing else: a dev hash here reads like a build
+                // number to the person holding the phone, and the About screen already carries
+                // the hash for anyone who wants to prove which install this is.
                 Text(
-                    text = updateSheetVersion ?: BuildConfig.VERSION_NAME,
+                    text = Updater.withReleaseName(BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
@@ -750,7 +759,7 @@ fun UpdateScreen(
             },
             title = {
                 Text(
-                    text = stringResource(R.string.error_loading_changelog),
+                    text = stringResource(R.string.header_status_update_check_failed),
                     style = MaterialTheme.typography.headlineSmall,
                 )
             },
@@ -848,11 +857,15 @@ private fun UpdateStatusPanel(
             UpdateChannel.STABLE -> stringResource(R.string.channel_stable)
             UpdateChannel.CANARY -> stringResource(R.string.channel_canary)
         }
+    val newestKnownVersion = Updater.displayVersion(latestVersion, currentVersion)
     val supportingText =
         when {
             latestVersion == null -> stringResource(R.string.updates_status_checking)
-            isUpdateAvailable -> stringResource(R.string.latest_version_format, latestVersion)
-            else -> stringResource(R.string.updates_status_current)
+            else ->
+                stringResource(
+                    R.string.latest_version_format,
+                    Updater.withReleaseName(newestKnownVersion),
+                )
         }
     val statusContainerColor =
         if (isUpdateAvailable) {
@@ -939,11 +952,6 @@ private fun UpdateStatusPanel(
                             )
                         }
                     }
-                    Text(
-                        text = currentVersion,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
                     Text(
                         text = supportingText,
                         style = MaterialTheme.typography.bodyMedium,
@@ -1039,65 +1047,6 @@ private fun UpdatePreferencesPanel(
             },
         )
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FeatureIcon(
-                        iconRes = R.drawable.tune,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.update_channel),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = stringResource(R.string.update_channel_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = updateChannel == UpdateChannel.STABLE,
-                        onClick = onStableSelected,
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        icon = {},
-                    ) {
-                        Text(text = stringResource(R.string.channel_stable))
-                    }
-                    SegmentedButton(
-                        selected = updateChannel == UpdateChannel.CANARY,
-                        onClick = onCanarySelected,
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        icon = {},
-                    ) {
-                        Text(text = stringResource(R.string.channel_canary))
-                    }
-                }
-            }
-        }
     }
 }
 

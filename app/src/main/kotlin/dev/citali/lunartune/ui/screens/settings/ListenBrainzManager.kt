@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -22,6 +23,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 object ListenBrainzManager {
     private val logTag = "ListenBrainzManager"
+
+    /** what the last "now playing" announcement was, and when it went out */
+    private val playingNowLock = Any()
+    private var lastPlayingNowKey: String? = null
+    private var lastPlayingNowAtMs: Long = 0L
+
+    /** the same song is not announced twice inside this window */
+    private const val PLAYING_NOW_DEDUPE_MS = 10_000L
     private val started = AtomicBoolean(false)
     private var scope: CoroutineScope? = null
     private var job: Job? = null
@@ -88,11 +97,26 @@ object ListenBrainzManager {
     ): Boolean {
         if (token.isBlank()) return false
         if (song == null) return false
+        // One song announced is enough. The service asks again from several places (state
+        // changes, timeline jumps, focus gains) and each ask used to become its own request:
+        // the log had four identical playing_now calls for a single track.
+        val announcement = "$token|${song.id}|${song.title}"
+        val nowMs = System.currentTimeMillis()
+        synchronized(playingNowLock) {
+            if (announcement == lastPlayingNowKey && nowMs - lastPlayingNowAtMs < PLAYING_NOW_DEDUPE_MS) {
+                return true
+            }
+            lastPlayingNowKey = announcement
+            lastPlayingNowAtMs = nowMs
+        }
         return withContext(Dispatchers.IO) {
             try {
                 val listenedAt = System.currentTimeMillis() / 1000L
                 val duration = song.song.duration
-                val durationMs = (duration * 1000).toLong()
+                // ListenBrainz rejects the whole submission when the length is zero, which is
+                // what a station or a row without a duration would send; leave the field out
+                // instead of sending a number the server will refuse.
+                val durationPart = duration.takeIf { it > 0 }?.let { "\"duration_ms\":${it * 1000}," }.orEmpty()
                 val artistNames =
                     song.artists
                         .map { artist -> extractArtistName(artist) }
@@ -103,7 +127,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     song.title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"position_ms\":$positionMs,\"submission_client\":\"LunarTune\"}}}"
+                )}\",${releasePart}\"additional_info\":{$durationPart\"position_ms\":$positionMs,\"submission_client\":\"Apple-Music\"}}}"
                 val listensJson = "[$trackMetadata]"
                 val bodyJson = "{\"listen_type\":\"playing_now\",\"payload\":$listensJson}"
                 Timber.tag(logTag).d("submitPlayingNow JSON: %s", bodyJson)
@@ -154,7 +178,10 @@ object ListenBrainzManager {
             try {
                 val listenedAt = endMs / 1000L
                 val duration = song.song.duration
-                val durationMs = (duration * 1000).toLong()
+                // ListenBrainz rejects the whole submission when the length is zero, which is
+                // what a station or a row without a duration would send; leave the field out
+                // instead of sending a number the server will refuse.
+                val durationPart = duration.takeIf { it > 0 }?.let { "\"duration_ms\":${it * 1000}," }.orEmpty()
                 val artistNames =
                     song.artists
                         .map { artist -> extractArtistName(artist) }
@@ -171,7 +198,7 @@ object ListenBrainzManager {
                     artistNames,
                 )}\",\"track_name\":\"${escapeJson(
                     song.title,
-                )}\",${releasePart}\"additional_info\":{\"duration_ms\":$durationMs,\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"LunarTune\"}}}"
+                )}\",${releasePart}\"additional_info\":{$durationPart\"start_ms\":$startMs,\"end_ms\":$endMs,\"submission_client\":\"Apple-Music\"}}}"
                 val listensJson = "[$trackMetadataSingle]"
                 val bodyJson = "{\"listen_type\":\"single\",\"payload\":$listensJson}"
                 Timber.tag(logTag).d("submitFinished JSON: %s", bodyJson)

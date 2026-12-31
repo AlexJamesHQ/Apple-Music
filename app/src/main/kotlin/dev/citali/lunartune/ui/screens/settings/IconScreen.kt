@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
@@ -270,7 +271,8 @@ private fun IconScreenContent(
                             start = SettingsDimensions.ScreenHorizontalPadding,
                             top = innerPadding.calculateTopPadding() + 8.dp,
                             end = SettingsDimensions.ScreenHorizontalPadding,
-                            bottom = SettingsDimensions.ScreenBottomPadding,
+                            bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding() +
+                                SettingsDimensions.ScreenBottomPadding,
                         ),
                     onSelectIcon = onSelectIcon,
                     onOpenAuthorProfile = onOpenAuthorProfile,
@@ -646,6 +648,7 @@ private fun AppIconRow(
         overlineContent = {
             IconTypeBadge(
                 isDefault = icon.isDefault,
+                author = icon.author,
             )
         },
         supportingContent =
@@ -695,6 +698,7 @@ private fun AppIconRow(
 @Composable
 private fun IconTypeBadge(
     isDefault: Boolean,
+    author: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val containerColor =
@@ -735,13 +739,14 @@ private fun IconTypeBadge(
             )
             Text(
                 text =
-                    stringResource(
-                        if (isDefault) {
-                            R.string.app_icon_builtin
-                        } else {
-                            R.string.app_icon_community
-                        },
-                    ),
+                    if (isDefault) {
+                        stringResource(R.string.app_icon_builtin)
+                    } else {
+                        // The pack's author is this fork's owner, so the badge reads their
+                        // GitHub name and follows any rename of the account.
+                        author?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.app_icon_community)
+                    },
                 style = MaterialTheme.typography.labelMedium,
             )
         }
@@ -922,7 +927,7 @@ private fun IconScreenMessage(
 private fun Modifier.playerAwareInsets(): Modifier =
     windowInsetsPadding(
         LocalPlayerAwareWindowInsets.current.only(
-            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+            WindowInsetsSides.Horizontal,
         ),
     )
 

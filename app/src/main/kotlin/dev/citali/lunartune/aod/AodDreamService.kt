@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -49,7 +50,7 @@ import dev.citali.lunartune.models.MediaMetadata
 import dev.citali.lunartune.playback.MusicService
 import dev.citali.lunartune.playback.PlayerConnection
 import dev.citali.lunartune.ui.player.AodPlayerScreen
-import dev.citali.lunartune.ui.theme.LunarTuneTheme
+import dev.citali.lunartune.ui.theme.AppleMusicTheme
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.get
 
@@ -114,7 +115,7 @@ class AodDreamService :
             setViewTreeSavedStateRegistryOwner(this@AodDreamService)
             setViewTreeOnBackPressedDispatcherOwner(this@AodDreamService)
             setContent {
-                LunarTuneTheme {
+                AppleMusicTheme {
                     val conn = playerConnection
                     val fallbackMetadata = remember { MutableStateFlow<MediaMetadata?>(null) }
                     val fallbackPlaying = remember { MutableStateFlow(false) }
@@ -159,7 +160,7 @@ class AodDreamService :
                         canSkipPrevious = canSkipPrev,
                         canSkipNext = canSkipNxt,
                         thumbnailCornerRadius = 16f,
-                        onPlayPause = { conn?.togglePlayPause() },
+                        onPlayPause = { conn?.player?.togglePlayPause() },
                         onSkipPrevious = { conn?.seekToPrevious() },
                         onSkipNext = { conn?.seekToNext() },
                         onSeek = { sliderPos = it },

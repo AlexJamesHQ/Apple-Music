@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -21,6 +22,9 @@ import dev.citali.lunartune.constants.LastFMCustomEndpointKey
 import dev.citali.lunartune.constants.LastFMProviderKey
 import dev.citali.lunartune.constants.LastFMSecretOverrideKey
 import dev.citali.lunartune.constants.LastFMSessionKey
+import dev.citali.lunartune.constants.LegacyLastFMSessionIdKey
+import dev.citali.lunartune.constants.LegacyLastFmNowPlayingUrlKey
+import dev.citali.lunartune.constants.LegacyLastFmSubmissionUrlKey
 import dev.citali.lunartune.constants.LastFMUseNowPlaying
 import dev.citali.lunartune.constants.LastFMUsernameKey
 import dev.citali.lunartune.constants.LastFmProvider
@@ -29,6 +33,7 @@ import dev.citali.lunartune.constants.ScrobbleDelaySecondsKey
 import dev.citali.lunartune.constants.ScrobbleMinSongDurationKey
 import dev.citali.lunartune.extensions.toEnum
 import dev.citali.lunartune.lastfm.LastFM
+import dev.citali.lunartune.lastfm.LegacyScrobbler
 import dev.citali.lunartune.lastfm.models.Authentication
 import dev.citali.lunartune.utils.dataStore
 import javax.inject.Inject
@@ -38,6 +43,7 @@ data class LastFmSettingsData(
     val serviceConfig: LastFmServiceConfig,
     val username: String,
     val sessionKey: String,
+    val legacySessionId: String,
     val scrobblingEnabled: Boolean,
     val nowPlayingEnabled: Boolean,
     val minTrackDurationSeconds: Int,
@@ -45,7 +51,7 @@ data class LastFmSettingsData(
     val scrobbleDelaySeconds: Int,
 ) {
     val isLoggedIn: Boolean
-        get() = sessionKey.isNotBlank()
+        get() = sessionKey.isNotBlank() || legacySessionId.isNotBlank()
 }
 
 data class LastFmServiceConfig(
@@ -66,7 +72,8 @@ data class LastFmServiceConfig(
             endpoint = endpoint,
             apiKey = apiKey,
             secret = secret,
-            sessionKey = sessionKey.takeIf { endpointValid },
+            // Never hand a session to a client that has no key to sign with.
+            sessionKey = sessionKey.takeIf { initialized && endpointValid },
         )
     }
 
@@ -107,18 +114,19 @@ data class LastFmServiceConfig(
                     LastFmProvider.CUSTOM -> normalizedCustomEndpoint ?: LastFM.DEFAULT_API_ENDPOINT
                 }
             val endpointValid = provider != LastFmProvider.CUSTOM || normalizedCustomEndpoint != null
+            // A credential the user typed always wins, Last.fm included: builds that ship without
+            // LASTFM_API_KEY/LASTFM_SECRET would otherwise never be able to authenticate, because
+            // Last.fm has no "any key works" mode.
             val apiKey =
                 when (provider) {
-                    LastFmProvider.LASTFM -> defaultApiKey
-
+                    LastFmProvider.LASTFM -> apiKeyOverride.ifBlank { defaultApiKey }
                     LastFmProvider.LIBREFM,
                     LastFmProvider.CUSTOM,
                     -> apiKeyOverride.ifBlank { LastFM.FALLBACK_COMPAT_API_KEY }
                 }
             val secret =
                 when (provider) {
-                    LastFmProvider.LASTFM -> defaultSecret
-
+                    LastFmProvider.LASTFM -> secretOverride.ifBlank { defaultSecret }
                     LastFmProvider.LIBREFM,
                     LastFmProvider.CUSTOM,
                     -> secretOverride.ifBlank { LastFM.FALLBACK_COMPAT_SECRET }
@@ -155,7 +163,28 @@ class LastFmSettingsRepository
             val current = context.dataStore.data.first()
             val settings = settingsFromPreferences(current)
             if (!settings.serviceConfig.initialized) {
-                return Result.failure(LastFM.LastFmException(10, "Service is not configured"))
+                // No API key anywhere in this build: fall back to the keyless audioscrobbler
+                // handshake, which signs in with the account's own username and password.
+                return LegacyScrobbler
+                    .handshake(username.trim(), password)
+                    .onSuccess { legacy ->
+                        context.dataStore.edit { preferences ->
+                            preferences[LastFMUsernameKey] = username.trim()
+                            preferences[LegacyLastFMSessionIdKey] = legacy.sessionId
+                            preferences[LegacyLastFmNowPlayingUrlKey] = legacy.nowPlayingUrl
+                            preferences[LegacyLastFmSubmissionUrlKey] = legacy.submissionUrl
+                            preferences.remove(LastFMSessionKey)
+                        }
+                    }.map { legacy ->
+                        Authentication(
+                            session =
+                                Authentication.Session(
+                                    name = username.trim(),
+                                    key = legacy.sessionId,
+                                    subscriber = 0,
+                                ),
+                        )
+                    }
             }
 
             settings.serviceConfig.apply(sessionKey = null)
@@ -171,8 +200,11 @@ class LastFmSettingsRepository
         }
 
         suspend fun logout() {
+            LegacyScrobbler.clear()
             context.dataStore.edit { preferences ->
                 clearSession(preferences)
+                preferences[EnableLastFMScrobblingKey] = false
+                preferences[LastFMUseNowPlaying] = false
             }
             LastFM.sessionKey = null
         }
@@ -257,9 +289,18 @@ class LastFmSettingsRepository
             return LastFmSettingsData(
                 serviceConfig = serviceConfig,
                 username = preferences[LastFMUsernameKey].orEmpty(),
-                sessionKey = preferences[LastFMSessionKey].orEmpty(),
-                scrobblingEnabled = preferences[EnableLastFMScrobblingKey] ?: false,
-                nowPlayingEnabled = preferences[LastFMUseNowPlaying] ?: false,
+                // A session key from an older build is dead the moment the API credentials are
+                // gone: keeping it made the app look logged in while every scrobble came back
+                // "Invalid API key". Without credentials only the keyless session counts.
+                sessionKey =
+                    if (serviceConfig.initialized) {
+                        preferences[LastFMSessionKey].orEmpty()
+                    } else {
+                        ""
+                    },
+                legacySessionId = preferences[LegacyLastFMSessionIdKey].orEmpty(),
+                scrobblingEnabled = preferences[EnableLastFMScrobblingKey] ?: true,
+                nowPlayingEnabled = preferences[LastFMUseNowPlaying] ?: true,
                 minTrackDurationSeconds = preferences[ScrobbleMinSongDurationKey] ?: LastFM.DEFAULT_SCROBBLE_MIN_SONG_DURATION,
                 scrobbleDelayPercent = preferences[ScrobbleDelayPercentKey] ?: LastFM.DEFAULT_SCROBBLE_DELAY_PERCENT,
                 scrobbleDelaySeconds = preferences[ScrobbleDelaySecondsKey] ?: LastFM.DEFAULT_SCROBBLE_DELAY_SECONDS,
@@ -269,5 +310,8 @@ class LastFmSettingsRepository
         private fun clearSession(preferences: androidx.datastore.preferences.core.MutablePreferences) {
             preferences.remove(LastFMUsernameKey)
             preferences.remove(LastFMSessionKey)
+            preferences.remove(LegacyLastFMSessionIdKey)
+            preferences.remove(LegacyLastFmNowPlayingUrlKey)
+            preferences.remove(LegacyLastFmSubmissionUrlKey)
         }
     }

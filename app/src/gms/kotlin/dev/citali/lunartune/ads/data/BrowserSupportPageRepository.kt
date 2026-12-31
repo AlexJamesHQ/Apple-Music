@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -46,7 +47,7 @@ internal class BrowserSupportPageRepository
             }
 
         private fun supportPageUnavailable(exception: RuntimeException): SupportPageOpenResult {
-            Timber.w(exception, "Unable to open the LunarTune support page")
+            Timber.w(exception, "Unable to open the Apple-Music support page")
             return SupportPageOpenResult.Unavailable
         }
 

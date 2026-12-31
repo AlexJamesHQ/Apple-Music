@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -445,7 +446,6 @@ fun buildSettingsGroups(
             children = listOf(
                 SettingsChild("Logcat", "logcat", listOf("logcat", "log", "debug log")),
                 SettingsChild("Changelog", "changelog", listOf("changelog", "changes", "release notes", "what's new")),
-                SettingsChild("Update channel", "update_channel", listOf("update channel", "canary", "stable", "beta")),
                 SettingsChild("Enable update notification", "enable_update_notification", listOf("update notification", "notify update", "update alert")),
                 SettingsChild("Manual source login", "manual_source_login", listOf("manual source login", "manual login", "dev source login")),
                 SettingsChild("YTM sync", "ytm_sync", listOf("ytm sync", "youtube music sync", "sync library")),

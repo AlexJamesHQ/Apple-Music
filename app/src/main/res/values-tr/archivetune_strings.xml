@@ -109,7 +109,7 @@
     <string name="app_language">Uygulama dili</string>
     <string name="open_supported_links">Desteklenen bağlantıyı varsayılan olarak aç</string>
     <string name="set_first_lyrics_provider">Tercih edilen şarkı sözü sağlayıcısı</string>
-    <string name="audio_quality_max">Maksimum (beta)</string>
+    <string name="audio_quality_max">Maksimum</string>
     <string name="percentage_format">%d%%</string>
     <string name="import_online">\"m3u\" çalma listelerini içe aktar</string>
     <string name="import_csv">\"csv\" oynatma listelerini içe aktarın</string>

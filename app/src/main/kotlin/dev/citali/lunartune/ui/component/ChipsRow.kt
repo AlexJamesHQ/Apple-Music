@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -20,13 +21,23 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
@@ -39,17 +50,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.ui.screens.OptionStats
 import dev.citali.lunartune.ui.theme.LunarMotion
@@ -64,16 +78,41 @@ fun <E> ChipsRow(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     icons: Map<E, Int> = emptyMap(),
 ) {
-    Row(
+    // One row, like it always was - the chips scroll sideways rather than stacking into a
+    // block. What was missing was the edge: the row ran to the screen border with no room for
+    // the display cutout or the rounded corner, so the last chips sat under the glass. The
+    // horizontal insets are paid as content padding here, which means the row ends exactly at
+    // the last chip instead of ending at the screen edge, so everything can be scrolled into
+    // view - first chip clear of the left edge, last chip clear of the right.
+    val insets =
+        LocalPlayerAwareWindowInsets.current
+            .only(WindowInsetsSides.Horizontal)
+            .asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    val startPadding = insets.calculateStartPadding(layoutDirection) + 12.dp
+    val endPadding = insets.calculateEndPadding(layoutDirection) + 12.dp
+
+    val listState = rememberLazyListState()
+    // Choosing a filter that sits half off the edge should bring it into view, the way the
+    // system's own chip rows do. Without this the newer filters could be picked while only
+    // their left half was on screen, which reads as "All" and friends being cut off.
+    LaunchedEffect(currentValue, startPadding) {
+        val index = chips.indexOfFirst { (value, _) -> value == currentValue }
+        if (index >= 0) {
+            listState.animateScrollToItem(index)
+        }
+    }
+
+    LazyRow(
+        state = listState,
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .horizontalScroll(rememberScrollState()),
+                .padding(vertical = 8.dp),
+        contentPadding = PaddingValues(start = startPadding, end = endPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Spacer(Modifier.width(12.dp))
-
-        chips.forEach { (value, label) ->
+        items(items = chips) { (value, label) ->
             val isSelected = currentValue == value
             val iconRes = icons[value]
 
@@ -103,8 +142,6 @@ fun <E> ChipsRow(
                         containerColor = containerColor,
                     ),
             )
-
-            Spacer(Modifier.width(8.dp))
         }
     }
 }

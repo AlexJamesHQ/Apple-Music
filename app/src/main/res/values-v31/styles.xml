@@ -14,7 +14,7 @@
       icon's background, and the default zoom-out adds a beat between the splash
       and the first real frame of the app.
     -->
-    <style name="Theme.LunarTune" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.AppleMusic" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowMinWidthMinor">100%</item>

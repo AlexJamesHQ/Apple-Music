@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -198,14 +199,14 @@ class BuildOnboardingUiStateUseCase
                         titleResId = R.string.support_development_star,
                         descriptionResId = R.string.onboarding_community_github_desc,
                         iconResId = R.drawable.github,
-                        url = "https://github.com/cognitiveshadows03/LunarTune",
+                        url = "https://github.com/AlexJamesHQ/Apple-Music",
                     ),
                     OnboardingCommunityActionUiModel(
-                        id = "telegram",
-                        titleResId = R.string.onboarding_community_telegram_title,
-                        descriptionResId = R.string.onboarding_community_telegram_desc,
-                        iconResId = R.drawable.telegram,
-                        url = "https://t.me/LunarTuneGC",
+                        id = "website",
+                        titleResId = R.string.onboarding_community_website_title,
+                        descriptionResId = R.string.onboarding_community_website_desc,
+                        iconResId = R.drawable.website,
+                        url = "https://alexjameshq.github.io/Apple-Music/",
                     ),
                 )
         }

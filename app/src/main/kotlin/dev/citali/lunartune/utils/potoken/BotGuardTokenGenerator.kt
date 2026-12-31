@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -16,9 +17,13 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.collection.ArrayMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
@@ -82,6 +87,8 @@ object BotGuardTokenGenerator {
 
     /** Timeout for first call (cold start: WebView boot + BotGuard bootstrap). */
     private const val COLD_START_TIMEOUT_MS = 45_000L
+    private const val MINT_FAILURE_LIMIT = 3
+    private const val MINT_COOLDOWN_MS = 30 * 60 * 1000L
 
     /** Timeout for subsequent calls (warm: just mint a token). */
     private const val WARM_TIMEOUT_MS = 5_000L
@@ -115,7 +122,66 @@ object BotGuardTokenGenerator {
     @Volatile
     private var permanentlyBroken = false
 
+
+    // Playback no longer needs a PoToken to start, so a mint is only ever an opportunistic
+
+    // upgrade. Once WebView minting has failed [MINT_FAILURE_LIMIT] times in a row it is
+
+    // pointless to keep loading a WebView on every song change - the log filled up with nine
+
+    // timeouts in two minutes - so minting goes quiet for [MINT_COOLDOWN_MS] and tries again.
+
+    private val consecutiveMintFailures = AtomicInteger(0)
+
+    @Volatile private var mintCooldownUntilMs = 0L
+
+
+    private fun isMintCoolingDown(): Boolean = mintCooldownUntilMs > SystemClock.elapsedRealtime()
+
+
+    private fun recordMintSuccess() {
+
+        consecutiveMintFailures.set(0)
+
+        mintCooldownUntilMs = 0L
+
+    }
+
+
+    private fun recordMintFailure(reason: String) {
+
+        val failures = consecutiveMintFailures.incrementAndGet()
+
+        if (failures < MINT_FAILURE_LIMIT) return
+
+        consecutiveMintFailures.set(0)
+
+        mintCooldownUntilMs = SystemClock.elapsedRealtime() + MINT_COOLDOWN_MS
+
+        Timber.tag(TAG).w(
+
+            "PoToken minting paused for %d min after %d failures (last: %s); streams do not need it",
+
+            MINT_COOLDOWN_MS / 60_000L,
+
+            failures,
+
+            reason,
+
+        )
+
+    }
+
+
     private val mutex = Mutex()
+
+    /** Background minting, so a cold engine never sits inside a stream resolution. */
+    private val warmMintScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val warmMintJobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
+
+    /** How long a background mint may take before it gives up and waits for the next song. */
+    private const val WARM_MINT_BUDGET_MS = 8_000L
 
     @Volatile
     private var engine: BotGuardEngine? = null
@@ -166,6 +232,7 @@ object BotGuardTokenGenerator {
         val ctx = appContext ?: return
         if (permanentlyBroken) return
         if (sessionId.isBlank()) return
+        if (isMintCoolingDown()) return
 
         try {
             withTimeout(COLD_START_TIMEOUT_MS) {
@@ -194,6 +261,7 @@ object BotGuardTokenGenerator {
                 return null
             }
         if (permanentlyBroken) return null
+        if (isMintCoolingDown()) return null
 
         return mutex.withLock {
             mintTokenLocked(
@@ -230,6 +298,7 @@ object BotGuardTokenGenerator {
                 return null
             }
         if (permanentlyBroken) return null
+        if (isMintCoolingDown()) return null
 
         val deadline = SystemClock.elapsedRealtime() + maximumWaitMillis
         val acquired =
@@ -262,6 +331,43 @@ object BotGuardTokenGenerator {
         } finally {
             mutex.unlock()
         }
+    }
+
+    /**
+     * Policy for a jammed mint.
+     *
+     * A cold BotGuard engine cannot answer inside the few hundred milliseconds a stream
+     * resolution is willing to wait, and a timeout there was logged as an error with a full
+     * stack trace even though it is the expected outcome - the mint is an upgrade, not a
+     * requirement. The mint itself is not abandoned: the engine is warmed and the token is
+     * minted in the background, so the *next* resolution for the same video finds it in
+     * [playerTokenCache] and pays nothing.
+     */
+    fun requestWarmMint(
+        videoId: String,
+        sessionId: String,
+    ) {
+        if (permanentlyBroken || appContext == null) return
+        if (isMintCoolingDown()) return
+        if (videoId.isBlank() || sessionId.isBlank()) return
+        if (playerTokenCache[videoId] != null && isEngineReadyForSession(sessionId)) return
+        val existing = warmMintJobs[videoId]
+        if (existing?.isActive == true) return
+        warmMintJobs[videoId] =
+            warmMintScope.launch {
+                try {
+                    if (!isEngineReadyForSession(sessionId)) preWarm(sessionId)
+                    if (isEngineReadyForSession(sessionId)) {
+                        mintToken(videoId, sessionId, WARM_MINT_BUDGET_MS)
+                    }
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (failure: Exception) {
+                    Timber.tag(TAG).d("Background mint for %s did not finish (%s)", videoId, failure.message)
+                } finally {
+                    warmMintJobs.remove(videoId)
+                }
+            }
     }
 
     /**
@@ -320,11 +426,20 @@ object BotGuardTokenGenerator {
         maximumOperationMillis: Long? = null,
     ): PoTokenResult? =
         try {
-            mintTokenOrThrowLocked(ctx, videoId, sessionId, maximumOperationMillis)
+            mintTokenOrThrowLocked(ctx, videoId, sessionId, maximumOperationMillis).also {
+                recordMintSuccess()
+            }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
-            Timber.tag(TAG).e(failure, "Token generation failed")
+            if (failure is SocketTimeoutException) {
+                // The caller gave the mint a small budget on purpose; missing it is the normal
+                // outcome on a cold engine and is not an error to print a stack trace for.
+                Timber.tag(TAG).d("Token budget missed: %s", failure.message)
+            } else {
+                Timber.tag(TAG).e(failure, "Token generation failed")
+            }
+            recordMintFailure(failure.message ?: failure::class.java.simpleName)
             null
         }
 

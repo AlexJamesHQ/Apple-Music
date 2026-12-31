@@ -1,6 +1,7 @@
 /*
- * LunarTune (2026)
+ * Apple-Music (2026)
  * © cognitiveshadows03 — github.com/cognitiveshadows03
+ * © 2026 ΛLΞX JΛMΞS — github.com/AlexJamesHQ (fork modifications, GPL-3.0)
  * GPL-3.0 License | Contributors: see git history
  * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
  */
@@ -122,7 +123,7 @@ import dev.citali.lunartune.lyrics.WordTimestamp
 import dev.citali.lunartune.lyrics.toLyricsEntries
 import dev.citali.lunartune.ui.component.shimmer.ShimmerHost
 import dev.citali.lunartune.ui.component.shimmer.TextPlaceholder
-import dev.citali.lunartune.ui.theme.rememberLunarTuneLyricsFontFamily
+import dev.citali.lunartune.ui.theme.rememberAppleMusicLyricsFontFamily
 import dev.citali.lunartune.ui.utils.smoothFadingEdge
 import dev.citali.lunartune.utils.rememberEnumPreference
 import dev.citali.lunartune.viewmodels.LyricsRenderScreenState
@@ -194,7 +195,6 @@ fun LyricsV2(
     rememberedListState: LazyListState? = null,
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
     isActive: Boolean = true,
-    sourceLabel: String? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
@@ -217,7 +217,7 @@ fun LyricsV2(
     val glowFactor = preferences?.v2GlowFactor ?: 1f
     val fillTransitionWidth = preferences?.v2FillTransitionWidthDp ?: 8f
     val lrcBounceEnabled = preferences?.v2LrcBounceEnabled ?: true
-    val lyricsFontFamily = rememberLunarTuneLyricsFontFamily()
+    val lyricsFontFamily = rememberAppleMusicLyricsFontFamily()
     val playerBackground = rememberActiveBackgroundStyle()
 
     // ── Text colour derived from background style ──
@@ -983,13 +983,6 @@ fun LyricsV2(
                 Spacer(modifier = Modifier.height(300.dp))
             }
         }
-
-        LazyListSourceLabel(
-            text = sourceLabel,
-            textColor = textColor,
-            listState = listState,
-            anchorOffset = 0.dp,
-        )
 
         // ── Resume auto-scroll button ──
         if (isManualScrolling && isSynced) {
