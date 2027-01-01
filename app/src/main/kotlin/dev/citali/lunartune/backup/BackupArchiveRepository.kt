@@ -227,15 +227,6 @@ class BackupArchiveRepository
                     "github_contributors_last_checked_at",
                     "lastNotifiedVersion",
                     "lastUpdateCheck",
-                    // Discord sessions are bound to the issuing application id; the
-                    // ArchiveTune token cannot be used with Apple-Music's app id.
-                    "discordToken",
-                    "discordRefreshToken",
-                    "discordTokenExpiresAt",
-                    "discordApplicationId",
-                    "discordUsername",
-                    "discordName",
-                    "discordAvatarUrl",
                 )
 
             val ACCOUNT_PREFERENCE_KEYS: Set<String> =
@@ -259,12 +250,6 @@ class BackupArchiveRepository
                     "lastfmApiKeyOverride",
                     "lastfmSecretOverride",
                     "listenbrainz_token",
-                    "discordToken",
-                    "discordRefreshToken",
-                    "discordTokenExpiresAt",
-                    "discordApplicationId",
-                    "discordUsername",
-                    "discordName",
                     "proxyUsername",
                     "proxyPassword",
                     "spotify_sp_dc",

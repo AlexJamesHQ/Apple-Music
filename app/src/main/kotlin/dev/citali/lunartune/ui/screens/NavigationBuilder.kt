@@ -67,7 +67,6 @@ import dev.citali.lunartune.ui.screens.settings.ChiperSettings
 import dev.citali.lunartune.ui.screens.settings.ContentSettings
 import dev.citali.lunartune.ui.screens.settings.CustomizeBackground
 import dev.citali.lunartune.ui.screens.settings.DebugSettings
-import dev.citali.lunartune.ui.screens.settings.DiscordSettings
 import dev.citali.lunartune.ui.screens.settings.HiddenPlaylistsScreen
 import dev.citali.lunartune.ui.screens.settings.IconScreen
 import dev.citali.lunartune.ui.screens.settings.IntegrationScreen
@@ -576,11 +575,6 @@ fun NavGraphBuilder.navigationBuilder(
             MusicTransferScreen(navController)
         }
     }
-    composable("settings/discord") {
-        DrillPageContainer(pureBlack) {
-            DiscordSettings(navController)
-        }
-    }
     composable("settings/integration") {
         DrillPageContainer(pureBlack) {
             IntegrationScreen(navController)
@@ -599,12 +593,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable("settings/lastfm") {
         DrillPageContainer(pureBlack) {
             LastFMSettings(navController)
-        }
-    }
-    composable("settings/discord/experimental") {
-        DrillPageContainer(pureBlack) {
-            dev.citali.lunartune.ui.screens.settings
-                .DiscordExperimental(navController)
         }
     }
     composable("settings/misc") {
