@@ -119,8 +119,6 @@ fun HomeScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
 
     val lazyListState = rememberLazyListState()
-    val (motionBlur) = rememberPreference(MotionBlurKey, false)
-    val (disableBlurForMotion) = rememberPreference(DisableBlurKey, false)
     val forgottenFavoritesGridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -313,6 +311,8 @@ private fun HomeContent(
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val (motionBlur) = rememberPreference(MotionBlurKey, false)
+    val (disableBlurForMotion) = rememberPreference(DisableBlurKey, false)
     val tonalStart = MaterialTheme.colorScheme.primaryContainer
     val tonalMiddle = MaterialTheme.colorScheme.secondaryContainer
     val (sharedHeaderImageUri) = rememberPreference(SharedScreenHeaderImageUriKey, "")
