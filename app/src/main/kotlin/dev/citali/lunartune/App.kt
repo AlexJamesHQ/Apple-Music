@@ -128,6 +128,13 @@ class App :
         JapaneseLanguagePackManager.initialize(this)
         BotGuardTokenGenerator.initialize(this)
         PreferenceStore.start(this)
+        // The in-memory snapshot fills a beat after start(), so the switch is applied as soon as
+        // the store answers rather than reading a null on the very first frame.
+        applicationScope.launch {
+            PreferenceStore.awaitReady()?.get(PreferCipherConfigDecipheringKey)?.let { prefer ->
+                YTPlayerUtils.setPreferCipherConfigDeciphering(prefer)
+            }
+        }
         restoreLauncherIcon()
         // Start-up no longer blocks on the data store.
         //

@@ -79,6 +79,8 @@ import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
 import dev.citali.lunartune.constants.CipherAutoRefreshEnabledKey
 import dev.citali.lunartune.constants.CipherKeepCachedConfigKey
+import dev.citali.lunartune.constants.PreferCipherConfigDecipheringKey
+import dev.citali.lunartune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.morideobfuscator.CipherRuntimeStatus
 import dev.citali.lunartune.ui.component.IconButton
 import dev.citali.lunartune.ui.component.PreferenceEntry
@@ -286,6 +288,7 @@ private fun CipherSettingsSuccess(
     val scope = rememberCoroutineScope()
     var autoRefreshEnabled by rememberPreference(CipherAutoRefreshEnabledKey, true)
     var keepCachedConfig by rememberPreference(CipherKeepCachedConfigKey, true)
+    var preferCipherDecipher by rememberPreference(PreferCipherConfigDecipheringKey, false)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -384,6 +387,25 @@ private fun CipherSettingsSuccess(
                                         preferences[CipherAutoRefreshEnabledKey] = enabled
                                     }
                                     MoriCipherUpdateScheduler.schedule(context)
+                                }
+                            },
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.mori_cipher_prefer_decipher)) },
+                            description = stringResource(R.string.mori_cipher_prefer_decipher_description),
+                            icon = { Icon(painterResource(R.drawable.bolt), null) },
+                            checked = preferCipherDecipher,
+                            onCheckedChange = { enabled ->
+                                preferCipherDecipher = enabled
+                                // YTPlayerUtils has no Context, so the switch hands the value over
+                                // directly; the stored preference only feeds it at start-up.
+                                YTPlayerUtils.setPreferCipherConfigDeciphering(enabled)
+                                scope.launch {
+                                    context.dataStore.edit { preferences ->
+                                        preferences[PreferCipherConfigDecipheringKey] = enabled
+                                    }
                                 }
                             },
                         )

@@ -978,6 +978,10 @@ val CipherKeepCachedConfigKey = booleanPreferencesKey("cipherKeepCachedConfig")
 
 /** When the last automatic refresh succeeded, used to keep two of them a full interval apart. */
 val CipherLastAutoRefreshAtKey = longPreferencesKey("cipherLastAutoRefreshAt")
+
+/** Whether the downloaded configuration signs stream URLs before the JavaScript player is asked. */
+val PreferCipherConfigDecipheringKey = booleanPreferencesKey("preferCipherConfigDeciphering")
+
 val LastNotifiedVersionKey = stringPreferencesKey("lastNotifiedVersion")
 
 val GitHubContributorsEtagKey = stringPreferencesKey("github_contributors_etag")

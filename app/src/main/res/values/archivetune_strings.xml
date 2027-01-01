@@ -786,6 +786,8 @@
     <string name="mori_cipher_rate_limit_countdown">Available again in %1$s</string>
     <string name="mori_cipher_automatic_updates">Automatic updates</string>
     <string name="mori_cipher_automatic_updates_description">Checks for an update every %1$d hours; skipped while music plays.</string>
+    <string name="mori_cipher_prefer_decipher">Decipher with the configuration first</string>
+    <string name="mori_cipher_prefer_decipher_description">Uses the downloaded script first; JavaScript stays as fallback.</string>
     <string name="mori_cipher_keep_cached">Keep the cached configuration</string>
     <string name="mori_cipher_keep_cached_description">Keeps the last working config when an update fails.</string>
     <string name="mori_cipher_refresh_success">Player configuration updated</string>
