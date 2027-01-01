@@ -71,7 +71,17 @@ fun ChangelogScreen(
                         listOfNotNull(Updater.getBundledReleaseInfo())
                     }
                 }
-        releases = loaded
+        // The notes for the version in hand come from the APK, not from GitHub, so the in-app
+        // changelog shows the text shipped with this build even before a GitHub release exists.
+        val bundledNotes = if (channel == UpdateChannel.CANARY) null else Updater.getBundledReleaseNotes()
+        releases =
+            loaded.map { release ->
+                if (bundledNotes != null && release.tagName.endsWith("-v${BuildConfig.VERSION_NAME}")) {
+                    release.copy(body = bundledNotes)
+                } else {
+                    release
+                }
+            }
         val placeholder =
             loaded.firstOrNull()?.let { notesArePlaceholder(Updater.cleanReleaseNotes(it.body)) }
         // GitHub's generated notes are often nothing but a compare link. When that is the case
