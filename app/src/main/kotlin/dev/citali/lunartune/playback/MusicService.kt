@@ -8043,7 +8043,6 @@ class MusicService :
                 requestQueuePersist("a media item transition")
             }
         }
-        ensurePresenceManager()
         if (!isCrossfading) {
             scheduleCrossfade()
         }
