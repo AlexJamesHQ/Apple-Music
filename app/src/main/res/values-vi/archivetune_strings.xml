@@ -92,7 +92,6 @@
     <string name="resume_autoscroll">Tiếp tục Tự động cuộn</string>
     <string name="lyrics_romanize_japanese">Roman hóa lời bài hát tiếng Nhật</string>
     <string name="lyrics_romanize_korean">Roman hóa lời bài hát tiếng Hàn</string>
-    <string name="discord">Discord</string>
     <string name="advanced_login">Đăng nhập bằng token</string>
     <string name="token_hidden">Nhấn để hiện token</string>
     <string name="token_shown">Nhấn lại để sao chép hoặc chỉnh sửa</string>

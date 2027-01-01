@@ -263,7 +263,6 @@
     <string name="quick_picks_display_mode">شكل عرض الاختيارات السريعة</string>
     <string name="quick_picks_display_mode_card">بطاقة</string>
     <string name="quick_picks_display_mode_list">قائمة</string>
-    <string name="discord">ديسكورد</string>
     <string name="advanced_login">تسجيل الدخول برمز Token</string>
     <string name="token_hidden">دوس هنا لإظهار الرمز</string>
     <string name="token_shown">دوس تاني للنسخ أو التعديل</string>

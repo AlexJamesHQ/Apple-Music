@@ -289,7 +289,6 @@
     <string name="quick_picks_display_mode">\"快速選擇\"顯示模式</string>
     <string name="quick_picks_display_mode_card">卡片</string>
     <string name="quick_picks_display_mode_list">清單</string>
-    <string name="discord">Discord</string>
     <string name="advanced_login">使用憑證登入</string>
     <string name="token_hidden">點擊以顯示憑證</string>
     <string name="token_shown">再次點擊以複製或編輯</string>

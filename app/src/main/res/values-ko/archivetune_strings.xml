@@ -164,7 +164,6 @@
     <string name="quick_picks_display_mode">빠른 선곡 표시 모드</string>
     <string name="quick_picks_display_mode_card">카드</string>
     <string name="quick_picks_display_mode_list">목록</string>
-    <string name="discord">Discord</string>
     <string name="advanced_login">고급 로그인 (토큰)</string>
     <string name="token_hidden">탭하여 토큰 보기</string>
     <string name="token_shown">다시 탭하여 복사/편집</string>
