@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.innertube.PlaybackAuthState
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.YouTubeClient
@@ -51,6 +52,18 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 object YTPlayerUtils {
+    /**
+     * Whether the downloaded decryption configuration should sign stream URLs before the
+     * JavaScript player is asked. Set from the stored preference at start-up and from the switch
+     * itself, so [YTPlayerUtils] stays free of a Context.
+     */
+    @Volatile
+    private var preferCipherConfigDeciphering = false
+
+    fun setPreferCipherConfigDeciphering(enabled: Boolean) {
+        preferCipherConfigDeciphering = enabled
+    }
+
     private const val logTag = "YTPlayerUtils"
     private const val FAILED_CLIENT_BACKOFF_MS = 10 * 60 * 1000L
     private const val DEFAULT_STREAM_EXPIRE_SECONDS = 300
@@ -65,6 +78,11 @@ object YTPlayerUtils {
     private const val LOGGED_IN_POTOKEN_WAIT_MS = 800L
     private const val WARM_POTOKEN_WAIT_MS = 500L
     private const val FALLBACK_POTOKEN_WAIT_MS = 800L
+    // Bounded windows for the downloaded configuration: long enough for a plan to run, short
+    // enough that the JavaScript fallback still has time inside the resolution budget.
+    private const val CIPHER_CONFIG_RESOLVE_TIMEOUT_MS = 12_000L
+    private const val CIPHER_CONFIG_N_TRANSFORM_TIMEOUT_MS = 6_000L
+
     const val STREAM_URL_EXPIRY_SAFETY_MS = 60_000L
     private val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
 
@@ -874,6 +892,28 @@ object YTPlayerUtils {
             }
             throw lastError ?: IllegalStateException("Failed to resolve stream")
         }
+
+    /**
+     * Makes the next resolution for [videoId] go through a different InnerTube client than the one
+     * that produced the URL that just stalled. The client that last worked is put behind the same
+     * backoff a failed request gets, and the NewPipe shortcut is dropped so the client order is
+     * really walked again instead of the same single source being asked twice.
+     */
+    fun forceStreamClientRotation(videoId: String) {
+        unthrottledResolutionVideoIds.remove(videoId)
+        val stalledClientKey = lastSuccessfulClientKey
+        lastSuccessfulClientKey = null
+        if (stalledClientKey != null) {
+            markStreamClientFailed(videoId, stalledClientKey, httpStatusCode = null)
+            Timber.tag(logTag).w(
+                "Stream client %s stalled on %s; the next resolve uses another client",
+                stalledClientKey,
+                videoId,
+            )
+        } else {
+            Timber.tag(logTag).w("No known stream client for %s; re-resolving the client order", videoId)
+        }
+    }
 
     /**
      * Mark a video so the next resolution goes through [NewPipeStreamResolver] first.
@@ -1818,6 +1858,11 @@ object YTPlayerUtils {
 
                 val resolvedCipherUrl =
                     runCatching {
+                        if (preferCipherConfigDeciphering) {
+                            // The downloaded configuration signs and normalises in one step; when it
+                            // is preferred it goes first and the JavaScript player stays the fallback.
+                            resolveWithCipherConfig(videoId, cipherString)?.let { signedUrl -> return@runCatching signedUrl }
+                        }
                         val urlBuilder = URLBuilder(urlString)
                         val deobfuscatedSig =
                             withJavaScriptPlayerCacheRecovery {
@@ -1852,8 +1897,11 @@ object YTPlayerUtils {
     private suspend fun deobfuscateNParameter(
         videoId: String,
         url: String,
-    ): String =
-        try {
+    ): String {
+        if (preferCipherConfigDeciphering) {
+            transformWithCipherConfig(videoId, url)?.let { return it }
+        }
+        return try {
             withJavaScriptPlayerCacheRecovery {
                 YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(videoId, url)
             }
@@ -1866,6 +1914,45 @@ object YTPlayerUtils {
                 throw primaryFailure
             }
         }
+    }
+
+    /**
+     * Signs a ciphered URL with the downloaded configuration, under a bounded window: a plan that
+     * cannot finish must not hold playback, so the caller falls straight through to the JavaScript
+     * player when this returns null.
+     */
+    private suspend fun resolveWithCipherConfig(
+        videoId: String,
+        signatureCipher: String,
+    ): String? {
+        if (MoriCipherRuntime.snapshot.value.status != CipherRuntimeStatus.READY) return null
+        val signedUrl =
+            withTimeoutOrNull(CIPHER_CONFIG_RESOLVE_TIMEOUT_MS) {
+                MoriCipherRuntime.resolveStreamUrl(videoId, signatureCipher).getOrNull()
+            }
+        if (signedUrl != null) {
+            Timber.tag(logTag).i("Downloaded configuration signed the stream URL for %s", videoId)
+        } else {
+            Timber.tag(logTag).w("Downloaded configuration could not sign %s; using the JavaScript player", videoId)
+        }
+        return signedUrl
+    }
+
+    /** Normalises the throttling parameter with the downloaded configuration, if it is usable. */
+    private suspend fun transformWithCipherConfig(
+        videoId: String,
+        url: String,
+    ): String? {
+        if (MoriCipherRuntime.snapshot.value.status != CipherRuntimeStatus.READY) return null
+        val transformed =
+            withTimeoutOrNull(CIPHER_CONFIG_N_TRANSFORM_TIMEOUT_MS) {
+                MoriCipherRuntime.transformNParameter(videoId, url).getOrNull()
+            }
+        if (transformed != null) {
+            Timber.tag(logTag).v("Downloaded configuration normalised the throttling parameter for %s", videoId)
+        }
+        return transformed
+    }
 
     private inline fun <T> withJavaScriptPlayerCacheRecovery(block: () -> T): T {
         try {

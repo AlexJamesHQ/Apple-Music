@@ -123,7 +123,6 @@ private fun searchableSettingsRoute(parentKey: String, scrollKey: String?): Stri
             "backup_restore" -> "settings/backup_restore"
             "developer_options" -> "settings/misc"
             "about" -> "settings/about"
-            "discord" -> "settings/discord"
             "ai_integration" -> "settings/ai_integration"
             else -> return null
         }
@@ -251,7 +250,7 @@ fun SettingsScreen(
             //       token across the COMBINED set {title, keywords, parent
             //       tokens}. Words do NOT all have to live in the same field.
             //       This is what makes "low data mode", "scheduled backup
-            //       frequency", "discord rich presence activity", and other
+            //       frequency", and other
             //       2-, 3-, 4-word queries return results even when each word
             //       lives in a different field (title vs keyword vs subtitle).
             //   (c) Phrase fallback: if the joined query (with single spaces)

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -672,12 +673,22 @@ private fun LocalHistoryFeed(
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = 840.dp)
                 .padding(top = topPadding)
+                // Only the sides and the top are held off the edge here. The player's own band is
+                // reserved as content padding further down instead, so the list scrolls under the
+                // mini player rather than being cut off above it - a viewport that stops at the row
+                // leaves an empty band under the last history entry, the same band that was fixed
+                // on the settings pages in #1.
                 .windowInsetsPadding(
-                    LocalPlayerAwareWindowInsets.current.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                    ),
+                    LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
                 ),
-        contentPadding = PaddingValues(bottom = 112.dp),
+        contentPadding =
+            PaddingValues(
+                bottom =
+                    LocalPlayerAwareWindowInsets.current
+                        .only(WindowInsetsSides.Bottom)
+                        .asPaddingValues()
+                        .calculateBottomPadding() + HistoryListBottomPadding,
+            ),
     ) {
         item("history_overview") {
             headerContent()
@@ -809,12 +820,22 @@ private fun RemoteHistoryFeed(
                 .wrapContentWidth(Alignment.CenterHorizontally)
                 .widthIn(max = 840.dp)
                 .padding(top = topPadding)
+                // Only the sides and the top are held off the edge here. The player's own band is
+                // reserved as content padding further down instead, so the list scrolls under the
+                // mini player rather than being cut off above it - a viewport that stops at the row
+                // leaves an empty band under the last history entry, the same band that was fixed
+                // on the settings pages in #1.
                 .windowInsetsPadding(
-                    LocalPlayerAwareWindowInsets.current.only(
-                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-                    ),
+                    LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
                 ),
-        contentPadding = PaddingValues(bottom = 112.dp),
+        contentPadding =
+            PaddingValues(
+                bottom =
+                    LocalPlayerAwareWindowInsets.current
+                        .only(WindowInsetsSides.Bottom)
+                        .asPaddingValues()
+                        .calculateBottomPadding() + HistoryListBottomPadding,
+            ),
     ) {
         item("history_overview") {
             headerContent()
@@ -1351,3 +1372,6 @@ private fun filterRemoteSections(
 }
 
 private const val HISTORY_LOAD_MORE_THRESHOLD = 12
+
+/** Room kept under the last entry for the selection toolbar; the player band is added on top. */
+private val HistoryListBottomPadding = 112.dp

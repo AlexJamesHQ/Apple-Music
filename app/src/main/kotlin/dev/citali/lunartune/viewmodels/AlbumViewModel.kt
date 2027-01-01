@@ -33,6 +33,8 @@ import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.reportException
 import timber.log.Timber
 import javax.inject.Inject
+import dev.citali.lunartune.aicontentfilter.FilterAiContentUseCase
+import dev.citali.lunartune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 
 private const val ALBUM_LOG_TAG = "Album"
 
@@ -64,6 +66,8 @@ class AlbumViewModel
     constructor(
         @ApplicationContext context: Context,
         private val database: MusicDatabase,
+        private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
+        private val filterAiContent: FilterAiContentUseCase,
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         val albumId = savedStateHandle.get<String>("albumId")!!
@@ -124,9 +128,12 @@ class AlbumViewModel
                         playlistId.value = it.album.playlistId
                         val blockedArtistIds = database.getBlockedArtistIds().toSet()
                         otherVersions.value =
-                            it.otherVersions.filter { version ->
-                                version.artists.orEmpty().none { artist -> artist.id in blockedArtistIds }
-                            }
+                            filterAiContent(
+                                it.otherVersions.filter { version ->
+                                    version.artists.orEmpty().none { artist -> artist.id in blockedArtistIds }
+                                },
+                                loadAiContentFilterPolicy(),
+                            )
                         database.withTransaction {
                             if (album == null) {
                                 insert(it)

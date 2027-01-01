@@ -31,6 +31,8 @@ import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.reportException
 import javax.inject.Inject
+import dev.citali.lunartune.aicontentfilter.FilterAiContentUseCase
+import dev.citali.lunartune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 
 @HiltViewModel
 class ArtistItemsViewModel
@@ -38,6 +40,8 @@ class ArtistItemsViewModel
     constructor(
         @ApplicationContext val context: Context,
         private val database: MusicDatabase,
+        private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
+        private val filterAiContent: FilterAiContentUseCase,
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         private val browseId = savedStateHandle.get<String>("browseId")!!
@@ -64,11 +68,14 @@ class ArtistItemsViewModel
                         itemsPage.value =
                             ItemsPage(
                                 items =
-                                    artistItemsPage.items
-                                        .distinctBy { it.id }
-                                        .filterExplicit(context.dataStore.get(HideExplicitKey, false))
-                                        .filterVideo(context.dataStore.get(HideVideoKey, false))
-                                        .filterBlockedArtists(database.getBlockedArtistIds().toSet()),
+                                    filterAiContent(
+                                        artistItemsPage.items
+                                            .distinctBy { it.id }
+                                            .filterExplicit(context.dataStore.get(HideExplicitKey, false))
+                                            .filterVideo(context.dataStore.get(HideVideoKey, false))
+                                            .filterBlockedArtists(database.getBlockedArtistIds().toSet()),
+                                        loadAiContentFilterPolicy(),
+                                    ),
                                 continuation = artistItemsPage.continuation,
                             )
                     }.onFailure {
@@ -87,11 +94,14 @@ class ArtistItemsViewModel
                         itemsPage.update {
                             ItemsPage(
                                 items =
-                                    (oldItemsPage.items + artistItemsContinuationPage.items)
-                                        .distinctBy { it.id }
-                                        .filterExplicit(context.dataStore.get(HideExplicitKey, false))
-                                        .filterVideo(context.dataStore.get(HideVideoKey, false))
-                                        .filterBlockedArtists(database.getBlockedArtistIds().toSet()),
+                                    filterAiContent(
+                                        (oldItemsPage.items + artistItemsContinuationPage.items)
+                                            .distinctBy { it.id }
+                                            .filterExplicit(context.dataStore.get(HideExplicitKey, false))
+                                            .filterVideo(context.dataStore.get(HideVideoKey, false))
+                                            .filterBlockedArtists(database.getBlockedArtistIds().toSet()),
+                                        loadAiContentFilterPolicy(),
+                                    ),
                                 continuation = artistItemsContinuationPage.continuation,
                             )
                         }

@@ -51,7 +51,6 @@ import dev.citali.lunartune.extensions.currentMetadata
 import dev.citali.lunartune.extensions.getCurrentQueueIndex
 import dev.citali.lunartune.extensions.getQueueWindows
 import dev.citali.lunartune.models.MediaMetadata
-import dev.citali.lunartune.modules.ModulePlaybackFormat
 import dev.citali.lunartune.models.QueueFilter
 import dev.citali.lunartune.playback.MusicService.MusicBinder
 import dev.citali.lunartune.playback.queues.Queue
@@ -212,17 +211,11 @@ class PlayerConnection(
             database.format(mediaMetadata?.id)
         }
 
-    /** what a stream source module actually served, for the media item it served it for */
-    val modulePlaybackFormat: StateFlow<ModulePlaybackFormat?> = service.modulePlaybackFormat
-
     /**
      * The format worth showing: a module's own stream when one is playing this track, and
      * the catalogued one otherwise. Everything that labels the stream reads this.
      */
-    val displayFormat: Flow<FormatEntity?> =
-        combine(mediaMetadata, currentFormat, modulePlaybackFormat) { metadata, stored, module ->
-            if (module != null && module.mediaId == metadata?.id) module.format else stored
-        }
+    val displayFormat: Flow<FormatEntity?> = currentFormat
 
     val queueTitle = MutableStateFlow<String?>(null)
     val queueWindows = MutableStateFlow<List<Timeline.Window>>(emptyList())
@@ -498,6 +491,16 @@ class PlayerConnection(
             return
         }
         if (service.manualSeekToIndexWithCrossfade(player.nextMediaItemIndex)) return
+        // Smooth fade dips the volume around the seek, so the cut between two tracks is not a step.
+        if (
+            service.runWithSmoothFade {
+                player.seekToNext()
+                player.prepare()
+                player.playWhenReady = true
+            }
+        ) {
+            return
+        }
         player.seekToNext()
         player.prepare()
         player.playWhenReady = true
@@ -510,6 +513,16 @@ class PlayerConnection(
             return
         }
         if (service.manualSeekToIndexWithCrossfade(player.previousMediaItemIndex)) return
+        // Smooth fade dips the volume around the seek, so the cut between two tracks is not a step.
+        if (
+            service.runWithSmoothFade {
+                player.seekToPrevious()
+                player.prepare()
+                player.playWhenReady = true
+            }
+        ) {
+            return
+        }
         player.seekToPrevious()
         player.prepare()
         player.playWhenReady = true

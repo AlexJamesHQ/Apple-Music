@@ -91,6 +91,8 @@ import dev.citali.lunartune.constants.DefaultLibraryFilterOrder
 import dev.citali.lunartune.constants.DefaultLibraryFilterOrderPreference
 import dev.citali.lunartune.constants.DefaultOpenTabKey
 import dev.citali.lunartune.constants.DisableAnimationsKey
+import dev.citali.lunartune.constants.MotionBlurKey
+import dev.citali.lunartune.constants.RippleAnimationKey
 import dev.citali.lunartune.constants.HideStatusBarKey
 import dev.citali.lunartune.constants.DisableBlurKey
 import dev.citali.lunartune.constants.DynamicThemeKey
@@ -239,6 +241,8 @@ fun AppearanceSettings(navController: NavController) {
             DisableAnimationsKey,
             defaultValue = defaultDisableAnimations,
         )
+    val (motionBlur, onMotionBlurChange) = rememberPreference(MotionBlurKey, defaultValue = false)
+    val (rippleAnimation, onRippleAnimationChange) = rememberPreference(RippleAnimationKey, defaultValue = false)
     val (forceHighRefreshRate, onForceHighRefreshRateChange) =
         rememberPreference(
             ForceHighRefreshRateKey,
@@ -651,6 +655,26 @@ fun AppearanceSettings(navController: NavController) {
                         icon = { Icon(painterResource(R.drawable.animation), null) },
                         checked = disableAnimations,
                         onCheckedChange = onDisableAnimationsChange,
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.motion_blur)) },
+                        description = stringResource(R.string.motion_blur_desc),
+                        icon = { Icon(painterResource(R.drawable.blur_on), null) },
+                        checked = motionBlur,
+                        onCheckedChange = onMotionBlurChange,
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.ripple_animation)) },
+                        description = stringResource(R.string.ripple_animation_desc),
+                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        checked = rippleAnimation,
+                        onCheckedChange = onRippleAnimationChange,
                     )
                 }
 

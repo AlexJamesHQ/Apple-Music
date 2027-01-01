@@ -57,6 +57,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import dev.citali.lunartune.aicontentfilter.LoadAiContentFilterPolicyUseCase
+import dev.citali.lunartune.aicontentfilter.normalizeChannelKey
 import androidx.media3.common.ParserException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -166,9 +168,6 @@ import dev.citali.lunartune.constants.PlaybackPitchKey
 import dev.citali.lunartune.constants.PlaybackSpeedKey
 import dev.citali.lunartune.constants.CrossfadeManualSkipKey
 import dev.citali.lunartune.constants.DeviceMutePlaybackRecoveryVolumeKey
-import dev.citali.lunartune.constants.DiscordShowWhenPausedKey
-import dev.citali.lunartune.constants.DiscordTokenKey
-import dev.citali.lunartune.constants.EnableDiscordRPCKey
 import dev.citali.lunartune.constants.EnableLastFMScrobblingKey
 import dev.citali.lunartune.constants.EqualizerAutoHeadroomEnabledKey
 import dev.citali.lunartune.constants.EqualizerBandLevelsMbKey
@@ -210,7 +209,9 @@ import dev.citali.lunartune.constants.ScrobbleDelayPercentKey
 import dev.citali.lunartune.constants.ScrobbleDelaySecondsKey
 import dev.citali.lunartune.constants.ScrobbleMinSongDurationKey
 import dev.citali.lunartune.constants.ShowLyricsKey
+import dev.citali.lunartune.constants.RecentlyOfferedIdsKey
 import dev.citali.lunartune.constants.SkipSilenceKey
+import dev.citali.lunartune.constants.SmoothFadeKey
 import dev.citali.lunartune.constants.SmartTrimmerKey
 import dev.citali.lunartune.constants.StopMusicOnTaskClearKey
 import dev.citali.lunartune.constants.TogetherClientIdKey
@@ -220,10 +221,6 @@ import dev.citali.lunartune.db.entities.AlbumEntity
 import dev.citali.lunartune.db.entities.ArtistEntity
 import dev.citali.lunartune.db.entities.Event
 import dev.citali.lunartune.db.entities.FormatEntity
-import dev.citali.lunartune.modules.ModulePlaybackFormat
-import dev.citali.lunartune.modules.SourceStream
-import dev.citali.lunartune.modules.StreamSourceManager
-import dev.citali.lunartune.modules.TrackQuery
 import dev.citali.lunartune.db.entities.RelatedSongMap
 import dev.citali.lunartune.db.entities.Song
 import dev.citali.lunartune.db.entities.SongEntity
@@ -276,7 +273,6 @@ import dev.citali.lunartune.ui.menu.PitchMin
 import dev.citali.lunartune.ui.menu.TempoMax
 import dev.citali.lunartune.ui.menu.TempoMin
 import dev.citali.lunartune.ui.menu.safeCoerceIn
-import dev.citali.lunartune.ui.screens.settings.DiscordPresenceManager
 import dev.citali.lunartune.ui.screens.settings.ListenBrainzManager
 import dev.citali.lunartune.utils.AuthScopedCacheValue
 import dev.citali.lunartune.utils.CoilBitmapLoader
@@ -286,6 +282,7 @@ import dev.citali.lunartune.utils.StreamClientUtils
 import dev.citali.lunartune.utils.SyncUtils
 import dev.citali.lunartune.utils.YTPlayerUtils
 import dev.citali.lunartune.utils.PreferenceStore
+import dev.citali.lunartune.utils.RecentlyOffered
 import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.preference
 import dev.citali.lunartune.utils.enumPreference
@@ -356,6 +353,9 @@ class MusicService :
 
     @Inject
     lateinit var equalizerPlaybackController: EqualizerPlaybackController
+
+    @Inject
+    lateinit var loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase
 
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -542,37 +542,7 @@ class MusicService :
 
     @Volatile
     private var suppressAutoPlayback = false
-    private var lastPresenceToken: String? = null
-    private var discordKeepAliveJob: Job? = null
 
-    @Volatile
-    private var pausedPresenceGate = PausedPresenceGate.FollowPreference
-
-    @Volatile
-    /**
-     * Set on the way out (task removed, destroy) so the last Discord sync clears the presence
-     * instead of publishing one. Android does not always honour the stop — a client re-binding
-     * or the media session keeps the same service instance alive — so this is reset again the
-     * moment playback comes back, otherwise every later sync would stay Hidden(ServiceStopping).
-     */
-    private var discordServiceStopping = false
-
-    @Volatile
-    private var lastDiscordPresenceDecision: DiscordPresenceDecision? = null
-
-    @Volatile
-    private var activeDiscordHoldState: ActiveHoldState? = null
-
-    private var activeDiscordHoldTimeoutJob: Job? = null
-
-    @Volatile
-    private var lastAppliedVisiblePresence: LastAppliedVisiblePresence? = null
-
-    private val discordSyncEpoch = AtomicLong(0L)
-    private val discordSyncRequests = Channel<DiscordSyncRequest>(Channel.CONFLATED)
-    private var discordSyncWorkerJob: Job? = null
-    private val pendingDiscordRefreshWaiters = mutableListOf<CompletableDeferred<Boolean>>()
-    private val discordRefreshWaitersMutex = Mutex()
     private val toggleLikeMutex = Mutex()
 
     @Volatile
@@ -633,12 +603,6 @@ class MusicService :
             .flatMapLatest { mediaMetadata ->
                 database.format(mediaMetadata?.id)
             }.flowOn(Dispatchers.IO)
-
-    /**
-     * What a stream source module actually handed over for a media item, so the player can
-     * describe the stream that is really playing instead of the one that was catalogued.
-     */
-    val modulePlaybackFormat = MutableStateFlow<ModulePlaybackFormat?>(null)
 
     private val normalizeFactor = MutableStateFlow(1f)
     private val audioNormalizationFactorCache = ConcurrentHashMap<String, Float>()
@@ -714,6 +678,23 @@ class MusicService :
     private var crossfadeHandoffProgress = 0f
     private var crossfadeSuppressedMediaId: String? = null
 
+    /**
+     * Which ramp owns the volume. Bumped for every fade, so an older ramp notices it has been
+     * replaced at its next step and stops instead of fighting the new one - and a ramp that hands
+     * over to a second one (fade out, action, fade in) never cancels the ramp it is starting.
+     */
+    private var smoothFadeGeneration = 0L
+
+    /** Volume to come back to after a fade-out, captured the moment the sound was cut. */
+    private var smoothFadeRestoreVolume: Float? = null
+
+    /**
+     * Until when a fade owns `player.volume`. The stuck-mute guard reads a volume of zero as a
+     * broken player and restores it at once - which, mid-fade, both cancels the fade and lets a
+     * pause click. Inside this window the guard knows the zero is deliberate.
+     */
+    private var smoothFadeBusyUntilMs = 0L
+
     fun isCrossfadeContinuouslyPlaying(): Boolean =
         (isCrossfading || crossfadeHandoffInProgress) &&
             crossfadePlaybackRequested &&
@@ -737,8 +718,95 @@ class MusicService :
             player.playWhenReady = true
             return
         }
+        if (player.playbackState == Player.STATE_READY && smoothFadeEnabledNow()) {
+            Timber.d("Smooth fade: %s", if (player.playWhenReady) "fading out for the pause" else "fading in on play")
+            if (!player.playWhenReady) {
+                // Starting: the sound arrives on the ramp instead of at full volume on frame one.
+                val target = smoothFadeRestoreVolume?.takeIf { it > 0f } ?: 1f
+                player.volume = 0f
+                player.playWhenReady = true
+                rampTransportVolume(0f, target, SMOOTH_FADE_IN_MS)
+            } else {
+                // Stopping: the pause comes after the ramp, so no click and no cut tail.
+                val restore = player.volume.takeIf { it > 0f } ?: smoothFadeRestoreVolume ?: 1f
+                smoothFadeRestoreVolume = restore
+                rampTransportVolume(player.volume, 0f, SMOOTH_FADE_OUT_MS) {
+                    player.playWhenReady = false
+                    player.volume = restore
+                }
+            }
+            return
+        }
         player.playWhenReady = !player.playWhenReady
     }
+
+    /**
+     * Whether the transport fade may run right now.
+     *
+     * Smooth fade and a crossfade both drive `ExoPlayer.volume`; while a crossfade or its handoff
+     * owns that property the fade stands down, otherwise the two ramps fight and the crossfade's
+     * curve is lost mid-song.
+     */
+    private fun smoothFadeEnabledNow(): Boolean {
+        if (!::player.isInitialized) return false
+        if (isCrossfading || crossfadeHandoffInProgress) return false
+        return dataStore.get(SmoothFadeKey, false)
+    }
+
+    /**
+     * Moves `player.volume` from [from] to [to] over [durationMs] on the main thread, then runs
+     * [after]. A crossfade starting mid-ramp cancels the rest of it and hands the volume back to
+     * the crossfade rather than overwriting it.
+     */
+    private fun rampTransportVolume(
+        from: Float,
+        to: Float,
+        durationMs: Long,
+        after: (() -> Unit)? = null,
+    ) {
+        val generation = ++smoothFadeGeneration
+        smoothFadeBusyUntilMs = System.currentTimeMillis() + durationMs + SMOOTH_FADE_GRACE_MS
+        val steps = (durationMs / SMOOTH_FADE_STEP_MS).toInt().coerceIn(1, 60)
+        scope.launch(SilentHandler) {
+            for (step in 1..steps) {
+                if (generation != smoothFadeGeneration) return@launch
+                if (isCrossfading || crossfadeHandoffInProgress) {
+                    after?.invoke()
+                    return@launch
+                }
+                val fraction = step.toFloat() / steps.toFloat()
+                player.volume = from + (to - from) * fraction
+                delay(SMOOTH_FADE_STEP_MS)
+            }
+            if (generation != smoothFadeGeneration) return@launch
+            player.volume = to
+            after?.invoke()
+        }
+    }
+
+    /**
+     * Runs [action] between a short fade out and a fade in - what a skip uses when Smooth fade is
+     * on. Returns false (and does nothing) when the fade is off or a crossfade owns the volume, so
+     * the caller can run its own path untouched.
+     */
+    fun runWithSmoothFade(action: () -> Unit): Boolean {
+        if (!smoothFadeEnabledNow()) return false
+        if (player.playbackState != Player.STATE_READY) return false
+        val base = player.volume.takeIf { it > 0f } ?: smoothFadeRestoreVolume ?: 1f
+        smoothFadeRestoreVolume = base
+        Timber.d("Smooth fade: dipping the volume around a skip")
+        rampTransportVolume(player.volume, 0f, SMOOTH_FADE_SKIP_OUT_MS) {
+            // The fade-in is in a finally block: if the seek throws, the volume still comes back
+            // instead of leaving the player silent for the rest of the session.
+            try {
+                action()
+            } finally {
+                rampTransportVolume(0f, base, SMOOTH_FADE_IN_MS)
+            }
+        }
+        return true
+    }
+
     private var lyricsPreloadManager: LyricsPreloadManager? = null
 
     private val secondaryCrossfadeListener =
@@ -758,21 +826,6 @@ class MusicService :
         val curve: CrossfadeCurve,
         val manualSkip: Boolean,
     )
-
-    private data class DiscordSyncRequest(
-        val epoch: Long,
-        val reason: String,
-        val force: Boolean,
-    )
-
-    private data class Quadruple<A, B, C, D>(
-        val first: A,
-        val second: B,
-        val third: C,
-        val fourth: D,
-    )
-
-    private class StaleDiscordSyncException : CancellationException("Stale Discord sync request")
 
     private data class CrossfadeTarget(
         val index: Int,
@@ -1532,19 +1585,8 @@ class MusicService :
             }
         }
 
-        currentSong.debounce(300).collect(scope) { song ->
+        currentSong.debounce(300).collect(scope) {
             updateNotification()
-            requestDiscordSync(
-                reason =
-                    if (song == null) {
-                        "current_song_cleared"
-                    } else {
-                        "current_song_changed"
-                    },
-            )
-            if (song != null && player.playWhenReady && player.playbackState == Player.STATE_READY) {
-                ensurePresenceManager()
-            }
         }
 
         combine(
@@ -1730,29 +1772,6 @@ class MusicService :
             }
 
         dataStore.data
-            .map { it[DiscordTokenKey] to (it[EnableDiscordRPCKey] ?: true) }
-            .debounce(300)
-            .distinctUntilChanged()
-            .collectLatest(scope) { (key, enabled) ->
-                requestDiscordSync(
-                    reason =
-                        when {
-                            !enabled -> "discord_rpc_disabled"
-                            key.isNullOrBlank() -> "discord_token_missing"
-                            else -> "discord_token_or_toggle_changed"
-                        },
-                    force = !enabled || key.isNullOrBlank(),
-                )
-                if (!key.isNullOrBlank() && enabled) {
-                    if (player.playbackState == Player.STATE_READY && player.playWhenReady) {
-                        currentSong.value?.let {
-                            ensurePresenceManager()
-                        }
-                    }
-                }
-            }
-
-        dataStore.data
             .map { prefs ->
                 (prefs[SmartTrimmerKey] ?: false) to (prefs[MaxSongCacheSizeKey] ?: 1024)
             }.debounce(300)
@@ -1914,453 +1933,6 @@ class MusicService :
         if (!ioScope.isActive) {
             ioScope = CoroutineScope(Dispatchers.IO + scopeJob)
         }
-        startDiscordSyncWorker()
-    }
-
-    private fun startDiscordSyncWorker() {
-        if (discordSyncWorkerJob?.isActive == true) return
-        discordSyncWorkerJob =
-            scope.launch(Dispatchers.IO) {
-                for (request in discordSyncRequests) {
-                    try {
-                        syncDiscordStateInternal(request)
-                    } catch (_: StaleDiscordSyncException) {
-                        Timber.tag(DISCORD_SYNC_TAG).d(
-                            "stale sync aborted epoch=%d reason=%s",
-                            request.epoch,
-                            request.reason,
-                        )
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        Timber.tag(DISCORD_SYNC_TAG).e(
-                            error,
-                            "sync failed epoch=%d reason=%s",
-                            request.epoch,
-                            request.reason,
-                        )
-                    }
-                }
-            }
-    }
-
-    private fun requestDiscordSync(
-        reason: String,
-        force: Boolean = false,
-    ) {
-        val request =
-            DiscordSyncRequest(
-                epoch = discordSyncEpoch.incrementAndGet(),
-                reason = reason,
-                force = force,
-            )
-        if (discordSyncRequests.trySend(request).isFailure) {
-            Timber.tag(DISCORD_SYNC_TAG).w(
-                "failed to enqueue sync epoch=%d reason=%s",
-                request.epoch,
-                request.reason,
-            )
-        }
-    }
-
-    fun forceDiscordSync(reason: String) {
-        requestDiscordSync(
-            reason = reason,
-            force = true,
-        )
-    }
-
-    private fun ensureDiscordSyncFresh(epoch: Long) {
-        if (epoch != discordSyncEpoch.get()) {
-            throw StaleDiscordSyncException()
-        }
-    }
-
-    private fun updateActiveDiscordHoldState(nextHoldState: ActiveHoldState?) {
-        val previousHoldState = activeDiscordHoldState
-        activeDiscordHoldState = nextHoldState
-        Timber.tag(DISCORD_SYNC_TAG).d(
-            "hold state transition previous=%s next=%s",
-            previousHoldState,
-            nextHoldState,
-        )
-        reconcileDiscordHoldTimeoutJob(previousHoldState, nextHoldState)
-    }
-
-    private fun reconcileDiscordHoldTimeoutJob(
-        previousHoldState: ActiveHoldState?,
-        nextHoldState: ActiveHoldState?,
-    ) {
-        if (previousHoldState === nextHoldState) {
-            Timber.tag(DISCORD_SYNC_TAG).v("hold timeout job unchanged for holdState=%s", nextHoldState)
-            return
-        }
-
-        activeDiscordHoldTimeoutJob?.cancel()
-        activeDiscordHoldTimeoutJob = null
-
-        if (nextHoldState == null) {
-            Timber.tag(DISCORD_SYNC_TAG).d("no active hold state, no timeout job scheduled")
-            return
-        }
-
-        Timber.tag(DISCORD_SYNC_TAG).d(
-            "scheduling hold timeout job state=%s timeoutMs=%d",
-            nextHoldState,
-            DISCORD_HOLD_TIMEOUT_MS,
-        )
-        activeDiscordHoldTimeoutJob =
-            scope.launch {
-                delay(DISCORD_HOLD_TIMEOUT_MS)
-                Timber.tag(DISCORD_SYNC_TAG).d(
-                    "hold timeout fired state=%s -> enqueue resync",
-                    nextHoldState,
-                )
-                requestDiscordSync(
-                    reason = "hold_timeout_check",
-                    force = true,
-                )
-            }
-    }
-
-    private fun clearDiscordHoldState() {
-        if (activeDiscordHoldState != null) {
-            Timber.tag(DISCORD_SYNC_TAG).d("clearing active hold state=%s", activeDiscordHoldState)
-        }
-        updateActiveDiscordHoldState(null)
-    }
-
-    private fun markLastAppliedVisiblePresence(visibleDecision: DiscordPresenceDecision.Visible) {
-        lastAppliedVisiblePresence =
-            LastAppliedVisiblePresence(
-                songId = visibleDecision.songId,
-                mode = visibleDecision.mode,
-                appliedAtMs = System.currentTimeMillis(),
-            )
-        Timber.tag(DISCORD_SYNC_TAG).d(
-            "marked last applied visible presence songId=%s mode=%s",
-            visibleDecision.songId,
-            visibleDecision.mode,
-        )
-    }
-
-    private suspend fun addPendingDiscordRefreshWaiter(waiter: CompletableDeferred<Boolean>) {
-        discordRefreshWaitersMutex.withLock {
-            pendingDiscordRefreshWaiters += waiter
-        }
-    }
-
-    private suspend fun takePendingDiscordRefreshWaiters(): List<CompletableDeferred<Boolean>> =
-        discordRefreshWaitersMutex.withLock {
-            val snapshot = pendingDiscordRefreshWaiters.toList()
-            pendingDiscordRefreshWaiters.removeAll(snapshot)
-            snapshot
-        }
-
-    private suspend fun requeueDiscordRefreshWaiters(waiters: List<CompletableDeferred<Boolean>>) {
-        if (waiters.isEmpty()) return
-        discordRefreshWaitersMutex.withLock {
-            waiters.forEach { waiter ->
-                if (!waiter.isCompleted && !waiter.isCancelled) {
-                    pendingDiscordRefreshWaiters += waiter
-                }
-            }
-        }
-    }
-
-    private fun completeDiscordRefreshWaiters(
-        waiters: List<CompletableDeferred<Boolean>>,
-        result: Boolean,
-    ) {
-        waiters.forEach { waiter ->
-            if (!waiter.isCompleted && !waiter.isCancelled) {
-                waiter.complete(result)
-            }
-        }
-    }
-
-    suspend fun refreshDiscordNow(): Boolean {
-        val waiter = CompletableDeferred<Boolean>()
-        addPendingDiscordRefreshWaiter(waiter)
-        requestDiscordSync(
-            reason = "manual_refresh",
-            force = true,
-        )
-        return try {
-            withTimeout(15_000L) { waiter.await() }
-        } catch (error: CancellationException) {
-            false
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private suspend fun syncDiscordStateInternal(request: DiscordSyncRequest) {
-        val refreshWaiters = takePendingDiscordRefreshWaiters()
-        try {
-            ensureDiscordSyncFresh(request.epoch)
-
-            val enabled = dataStore.get(EnableDiscordRPCKey, true)
-            val token = dataStore.get(DiscordTokenKey, "")
-            val hasToken = token.isNotBlank()
-            val showWhenPaused = dataStore.get(DiscordShowWhenPausedKey, false)
-            val (song, isPlaying, playWhenReady, playbackState) =
-                withContext(Dispatchers.Main.immediate) {
-                    Quadruple(
-                        currentPresenceSong(),
-                        player.isPlaying,
-                        player.playWhenReady,
-                        player.playbackState,
-                    )
-                }
-
-            if (playWhenReady && pausedPresenceGate != PausedPresenceGate.FollowPreference) {
-                pausedPresenceGate = PausedPresenceGate.FollowPreference
-                Timber.tag(DISCORD_SYNC_TAG).d(
-                    "sync epoch=%d reason=%s reset paused gate because playback intent resumed",
-                    request.epoch,
-                    request.reason,
-                )
-            }
-
-            val inputs =
-                DiscordPresenceInputs(
-                    enabled = enabled,
-                    hasToken = hasToken,
-                    song = song,
-                    isPlaying = isPlaying,
-                    showWhenPaused = showWhenPaused,
-                    pausedPresenceGate = pausedPresenceGate,
-                    serviceStopping = discordServiceStopping,
-                    playWhenReady = playWhenReady,
-                    playbackState = playbackState,
-                )
-            val holdContext =
-                DiscordHoldContext(
-                    nowMs = System.currentTimeMillis(),
-                    activeHoldState = activeDiscordHoldState,
-                    lastAppliedVisiblePresence = lastAppliedVisiblePresence,
-                    holdTimeoutMs = DISCORD_HOLD_TIMEOUT_MS,
-                )
-            val semanticState = derivePlaybackSemanticState(inputs)
-            val rawDecision = deriveRawDiscordPresenceDecision(inputs, semanticState)
-            val resolution = resolveDiscordPresenceDecision(rawDecision, holdContext)
-
-            val decision = resolution.decision
-            ensureDiscordSyncFresh(request.epoch)
-
-            val effectiveForce = request.force || refreshWaiters.isNotEmpty()
-            if (!effectiveForce && decision == lastDiscordPresenceDecision) {
-                Timber.tag(DISCORD_SYNC_TAG).v(
-                    "sync epoch=%d reason=%s unchanged decision=%s",
-                    request.epoch,
-                    request.reason,
-                    decision,
-                )
-                completeDiscordRefreshWaiters(refreshWaiters, true)
-                return
-            }
-
-            Timber.tag(DISCORD_SYNC_TAG).d(
-                "sync epoch=%d reason=%s force=%s effectiveForce=%s songId=%s playWhenReady=%s playbackState=%d isPlaying=%s semantic=%s raw=%s decision=%s holdState=%s lastAppliedVisible=%s refreshWaiters=%d",
-                request.epoch,
-                request.reason,
-                request.force,
-                effectiveForce,
-                song?.song?.id,
-                playWhenReady,
-                playbackState,
-                isPlaying,
-                semanticState,
-                rawDecision,
-                decision,
-                resolution.nextHoldState,
-                lastAppliedVisiblePresence,
-                refreshWaiters.size,
-            )
-
-            val applied =
-                applyDiscordPresenceDecision(
-                    request = request,
-                    resolution = resolution,
-                    token = token,
-                    song = song,
-                )
-
-            if (applied) {
-                lastDiscordPresenceDecision = decision
-            }
-            if (decision is DiscordPresenceDecision.Hold) {
-                requeueDiscordRefreshWaiters(refreshWaiters)
-                Timber.tag(DISCORD_SYNC_TAG).d(
-                    "refresh waiters requeued because decision is Hold count=%d",
-                    refreshWaiters.size,
-                )
-            } else {
-                completeDiscordRefreshWaiters(refreshWaiters, applied)
-            }
-        } catch (_: StaleDiscordSyncException) {
-            requeueDiscordRefreshWaiters(refreshWaiters)
-            Timber.tag(DISCORD_SYNC_TAG).d(
-                "stale sync aborted epoch=%d reason=%s and refresh waiters requeued=%d",
-                request.epoch,
-                request.reason,
-                refreshWaiters.size,
-            )
-        } catch (error: CancellationException) {
-            completeDiscordRefreshWaiters(refreshWaiters, false)
-            throw error
-        } catch (error: Exception) {
-            Timber.tag(DISCORD_SYNC_TAG).e(error, "syncDiscordStateInternal failed epoch=%d reason=%s", request.epoch, request.reason)
-            completeDiscordRefreshWaiters(refreshWaiters, false)
-            throw error
-        }
-    }
-
-    private suspend fun applyDiscordPresenceDecision(
-        request: DiscordSyncRequest,
-        resolution: DiscordPresenceResolution,
-        token: String,
-        song: Song?,
-    ): Boolean {
-        ensureDiscordSyncFresh(request.epoch)
-
-        val decision = resolution.decision
-        Timber.tag(DISCORD_SYNC_TAG).d(
-            "apply decision epoch=%d decision=%s tokenPresent=%s songId=%s",
-            request.epoch,
-            decision,
-            token.isNotBlank() || !lastPresenceToken.isNullOrBlank(),
-            song?.song?.id,
-        )
-        return when (decision) {
-            is DiscordPresenceDecision.Hidden -> {
-                clearDiscordHoldState()
-                when (decision.reason) {
-                    HiddenReason.NoSong,
-                    HiddenReason.PausedByPreference,
-                    HiddenReason.PausedByNotificationDismiss,
-                    HiddenReason.NoStablePlaybackYet,
-                    HiddenReason.PlaybackStalled,
-                    -> {
-                        ensureDiscordSyncFresh(request.epoch)
-                        val cleared =
-                            DiscordPresenceManager.clearNow(
-                                context = this@MusicService,
-                                token = token.takeIf { it.isNotBlank() } ?: lastPresenceToken,
-                            )
-                        if (!cleared) {
-                            Timber.tag(DISCORD_SYNC_TAG).d(
-                                "clear skipped or failed for hidden reason=%s",
-                                decision.reason,
-                            )
-                        }
-                        cleared
-                    }
-
-                    HiddenReason.Disabled -> {
-                        ensureDiscordSyncFresh(request.epoch)
-                        DiscordPresenceManager.stop(clearActivity = false)
-                        lastPresenceToken = null
-                        true
-                    }
-
-                    HiddenReason.ServiceStopping -> {
-                        val clearToken = token.takeIf { it.isNotBlank() } ?: lastPresenceToken
-                        ensureDiscordSyncFresh(request.epoch)
-                        val cleared =
-                            DiscordPresenceManager.clearNow(
-                                context = this@MusicService,
-                                token = clearToken,
-                            )
-                        if (!cleared) {
-                            Timber.tag(DISCORD_SYNC_TAG).d(
-                                "terminal clear skipped or failed for hidden reason=%s",
-                                decision.reason,
-                            )
-                        }
-                        ensureDiscordSyncFresh(request.epoch)
-                        DiscordPresenceManager.stop()
-                        lastPresenceToken = null
-                        true
-                    }
-
-                    HiddenReason.NoToken -> {
-                        val clearToken = token.takeIf { it.isNotBlank() } ?: lastPresenceToken
-                        ensureDiscordSyncFresh(request.epoch)
-                        if (clearToken.isNullOrBlank()) {
-                            Timber.tag(DISCORD_SYNC_TAG).v(
-                                "no token available for terminal clear; stopping manager only",
-                            )
-                        } else {
-                            val cleared =
-                                DiscordPresenceManager.clearNow(
-                                    context = this@MusicService,
-                                    token = clearToken,
-                                )
-                            if (!cleared) {
-                                Timber.tag(DISCORD_SYNC_TAG).d(
-                                    "terminal clear skipped or failed for hidden reason=%s",
-                                    decision.reason,
-                                )
-                            }
-                        }
-                        ensureDiscordSyncFresh(request.epoch)
-                        DiscordPresenceManager.stop()
-                        lastPresenceToken = null
-                        true
-                    }
-                }
-            }
-
-            is DiscordPresenceDecision.Visible -> {
-                clearDiscordHoldState()
-                ensureDiscordSyncFresh(request.epoch)
-                val snapshot = buildDiscordPresenceSnapshot(song, decision.isPaused) ?: return false
-                ensureDiscordSyncFresh(request.epoch)
-                val updated =
-                    DiscordPresenceManager.updateNow(
-                        context = this@MusicService,
-                        token = token,
-                        song = snapshot.song,
-                        positionMs = snapshot.positionMs,
-                        isPaused = snapshot.isPaused,
-                        isMusicVideo = currentMediaMetadata.value?.isMusicVideo ?: false,
-                    )
-                if (!updated) {
-                    Timber.tag(DISCORD_SYNC_TAG).d(
-                        "visible update failed songId=%s paused=%s",
-                        decision.songId,
-                        decision.isPaused,
-                    )
-                    false
-                } else {
-                    if (token.isNotBlank()) {
-                        lastPresenceToken = token
-                    }
-                    markLastAppliedVisiblePresence(decision)
-                    true
-                }
-            }
-
-            is DiscordPresenceDecision.Hold -> {
-                updateActiveDiscordHoldState(resolution.nextHoldState)
-                true
-            }
-        }
-    }
-
-    private suspend fun buildDiscordPresenceSnapshot(
-        song: Song?,
-        isPaused: Boolean,
-    ): DiscordPresenceSnapshot? {
-        val resolvedSong = song ?: return null
-        val positionMs = withContext(Dispatchers.Main.immediate) { player.currentPosition }
-        return DiscordPresenceSnapshot(
-            song = resolvedSong,
-            positionMs = positionMs,
-            isPaused = isPaused,
-        )
     }
 
     private fun cancelRestoredQueueHydration() {
@@ -2559,114 +2131,6 @@ class MusicService :
             currentMediaMetadata.value = player.currentMetadata.takeIf { player.mediaItemCount > 0 }
             updateNotification()
         }
-    }
-
-    /**
-     * Lifts the "service is stopping" Discord gate when the service turns out to still be in
-     * use. Called from the paths that prove it: a new start command, a client binding, and a
-     * new media item / play request. Cheap no-op while the flag is already clear.
-     */
-    private fun clearDiscordServiceStoppingIfRevived(reason: String) {
-        if (!discordServiceStopping) return
-        discordServiceStopping = false
-        Timber.tag(DISCORD_SYNC_TAG).i("service revived (%s); lifting stopping gate", reason)
-        // With nothing loaded there is nothing to publish yet; the first playback event syncs.
-        if (::player.isInitialized && player.currentMediaItem != null) {
-            requestDiscordSync(
-                reason = "service_revived:$reason",
-                force = true,
-            )
-        }
-    }
-
-    private fun ensurePresenceManager() {
-        scope.launch {
-            if (!dataStore.get(EnableDiscordRPCKey, true)) {
-                discordKeepAliveJob?.cancel()
-                discordKeepAliveJob = null
-                if (DiscordPresenceManager.isRunning()) {
-                    Timber.tag("MusicService").d("Discord RPC disabled → stopping presence manager")
-                    try {
-                        DiscordPresenceManager.stop()
-                    } catch (_: Exception) {
-                    }
-                    lastPresenceToken = null
-                }
-                return@launch
-            }
-
-            val key: String = dataStore.get(DiscordTokenKey, "")
-            if (key.isNullOrBlank()) {
-                discordKeepAliveJob?.cancel()
-                discordKeepAliveJob = null
-                if (DiscordPresenceManager.isRunning()) {
-                    Timber.tag("MusicService").d("No Discord OAuth session -> stopping presence manager")
-                    try {
-                        DiscordPresenceManager.stop()
-                    } catch (_: Exception) {
-                    }
-                    lastPresenceToken = null
-                }
-                return@launch
-            }
-
-            startDiscordKeepAlive()
-
-            if (DiscordPresenceManager.isRunning() && lastPresenceToken == key) {
-                return@launch
-            }
-
-            try {
-                if (DiscordPresenceManager.isRunning() && lastPresenceToken != key) {
-                    DiscordPresenceManager.stop()
-                }
-                DiscordPresenceManager.start(
-                    context = this@MusicService,
-                    token = key,
-                )
-                DiscordPresenceManager.setOnTransportInvalidated { reason ->
-                    Timber.tag(DISCORD_SYNC_TAG).w(
-                        "transport invalidated reason=%s; requesting forced sync",
-                        reason,
-                    )
-                    ensurePresenceManager()
-                    requestDiscordSync(
-                        reason = "transport_invalidated:$reason",
-                        force = true,
-                    )
-                }
-                Timber.tag("MusicService").d("Presence manager started")
-                lastPresenceToken = key
-                requestDiscordSync(
-                    reason = "presence_manager_started",
-                    force = true,
-                )
-            } catch (ex: Exception) {
-                Timber.tag("MusicService").e(ex, "Failed to start presence manager")
-            }
-        }
-    }
-
-    private fun startDiscordKeepAlive() {
-        if (discordKeepAliveJob?.isActive == true) return
-        discordKeepAliveJob =
-            scope.launch(SilentHandler) {
-                while (isActive) {
-                    delay(DISCORD_KEEP_ALIVE_MS)
-                    if (discordServiceStopping) return@launch
-                    if (!dataStore.get(EnableDiscordRPCKey, true)) return@launch
-                    if (dataStore.get(DiscordTokenKey, "").isBlank()) return@launch
-                    if (!::player.isInitialized || player.currentMediaItem == null) continue
-                    if (!DiscordPresenceManager.isRunning()) {
-                        Timber.tag(DISCORD_SYNC_TAG).w("keep-alive found manager stopped; restarting")
-                        ensurePresenceManager()
-                    }
-                    requestDiscordSync(
-                        reason = "discord_keep_alive",
-                        force = true,
-                    )
-                }
-            }
     }
 
     private fun setupAudioFocusRequest() {
@@ -2937,6 +2401,8 @@ class MusicService :
     private fun ensureAudiblePlaybackVolume(reason: String) {
         if (!::player.isInitialized) return
         if (isCrossfading || crossfadeHandoffInProgress) return
+        // A volume of zero during a smooth fade is the fade, not a stuck player.
+        if (System.currentTimeMillis() < smoothFadeBusyUntilMs) return
         if (!shouldKeepPlaybackAudible()) return
         if (playerVolume.value <= 0f) return
 
@@ -3007,7 +2473,13 @@ class MusicService :
         }
 
         val hasRetried = bufferingStallRecoveryTracker.hasAttemptedRecovery(mediaId)
-        val timeoutMs = if (hasRetried) STALL_RECOVERY_RETRY_TIMEOUT_MS else STALL_RECOVERY_TIMEOUT_MS
+        val hasRotatedClient = bufferingStallRecoveryTracker.hasAttemptedCrossClientRecovery(mediaId)
+        val timeoutMs =
+            when {
+                hasRotatedClient -> STALL_RECOVERY_CROSS_CLIENT_TIMEOUT_MS
+                hasRetried -> STALL_RECOVERY_RETRY_TIMEOUT_MS
+                else -> STALL_RECOVERY_TIMEOUT_MS
+            }
         val now = SystemClock.elapsedRealtime()
         if (bufferingSinceMs == 0L) {
             bufferingSinceMs = now
@@ -3019,6 +2491,21 @@ class MusicService :
         val recoverySnapshot = capturePlaybackRecoverySnapshot()
 
         if (hasRetried) {
+            // One last chance before the song is given up on: both attempts so far went through the
+            // same InnerTube client, and a URL that only one client throttles is the ordinary case.
+            // Asking a different client costs a few seconds; stopping playback costs the listener
+            // the rest of the track, which is the complaint this whole watchdog exists for.
+            if (bufferingStallRecoveryTracker.registerCrossClientAttempt(mediaId)) {
+                Timber.tag(TAG).w(
+                    "Stream for %s is still buffering after the unthrottled retry; trying another InnerTube client",
+                    mediaId,
+                )
+                playbackUrlCache.remove(mediaId)
+                YTPlayerUtils.invalidateCachedStreamUrls(mediaId)
+                YTPlayerUtils.forceStreamClientRotation(mediaId)
+                if (preparePlaybackFromSnapshot(recoverySnapshot, forceReload = true)) return
+            }
+
             Timber.tag(TAG).e(
                 "Stream for %s is still buffering after the unthrottled retry (%dms); stopping recovery",
                 mediaId,
@@ -5540,10 +5027,55 @@ class MusicService :
                 queueTitle = initialStatus.title
             }
 
-            val radioItems =
+            val rawCandidates =
                 initialStatus.items.filter { item ->
                     item.mediaId != currentMediaId
                 }
+            // A radio is a browse surface like any other, so blocked creators go here too - but a
+            // radio that filtering would gut is left whole: something to listen to beats an empty
+            // queue, and an empty one would only be refilled from the same tube on the next tick.
+            val aiCandidates =
+                withContext(Dispatchers.IO) {
+                    try {
+                        val policy = loadAiContentFilterPolicy()
+                        if (!policy.enabled || policy.blockedChannelKeys.isEmpty()) {
+                            rawCandidates
+                        } else {
+                            rawCandidates.filterNot { item -> item.hasBlockedCreator(policy.blockedChannelKeys) }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // A filter that cannot answer must not cost the listener their radio.
+                        Timber.w(e, "Start radio: AI content filter unavailable")
+                        rawCandidates
+                    }
+                }
+            val candidates = if (aiCandidates.size >= 3) aiCandidates else rawCandidates
+            // The same seed makes YouTube answer with the same radio almost note for note, and the
+            // server has no memory of what this device heard. The local memory does: a song played
+            // or offered in the last day is dropped, and a radio that would come back nearly empty
+            // is left whole instead - something to listen to beats an empty queue.
+            val offeredIds = recentlyOfferedIds()
+            val recentIds =
+                withContext(Dispatchers.IO) {
+                    database.songIdsPlayedSince(
+                        since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
+                    )
+                }.toHashSet()
+            val freshRadio =
+                candidates.filterNot { item ->
+                    item.mediaId in recentIds || item.mediaId in offeredIds
+                }
+            val radioItems = if (freshRadio.size >= 3) freshRadio else candidates
+            if (candidates.isNotEmpty()) {
+                Timber.d(
+                    "Start radio: %d from YouTube, %d kept (%d played or offered in 24h)",
+                    candidates.size,
+                    radioItems.size,
+                    candidates.size - freshRadio.size,
+                )
+            }
 
             if (radioItems.isNotEmpty()) {
                 val itemCount = player.mediaItemCount
@@ -5553,6 +5085,7 @@ class MusicService :
                 }
 
                 player.addMediaItems(currentIndex + 1, radioItems)
+                markRecentlyOffered(radioItems.map { it.mediaId })
             }
 
             currentQueue = radioQueue
@@ -5710,6 +5243,22 @@ class MusicService :
             capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
         }.getOrDefault(true)
 
+    /** What YouTube has already offered the queue in the last day - see [RecentlyOffered]. */
+    private fun recentlyOfferedIds(): Set<String> = RecentlyOffered.ids(PreferenceStore.get(RecentlyOfferedIdsKey))
+
+    /**
+     * Remembers what the queue was just given, so the next radio pass does not offer it again.
+     *
+     * An offer is written down at the moment the song reaches the queue, which is the whole point:
+     * the play history only knows about songs that were listened to past the history threshold, so
+     * a song that was offered and skipped left nothing behind.
+     */
+    private fun markRecentlyOffered(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val merged = RecentlyOffered.merge(PreferenceStore.get(RecentlyOfferedIdsKey), ids)
+        PreferenceStore.launchEdit(dataStore) { this[RecentlyOfferedIdsKey] = merged }
+    }
+
     /**
      * Fills the queue from the device when YouTube is not an option.
      *
@@ -5739,6 +5288,7 @@ class MusicService :
                     val knownIds =
                         (0 until player.mediaItemCount)
                             .mapTo(mutableSetOf()) { player.getMediaItemAt(it).mediaId }
+                    val offeredIds = recentlyOfferedIds()
 
                     val pool =
                         withContext(Dispatchers.IO) {
@@ -5759,7 +5309,7 @@ class MusicService :
                                 .filter { song ->
                                     val item = song.song
                                     when {
-                                        item.id in knownIds || item.id in recentIds -> false
+                                        item.id in knownIds || item.id in recentIds || item.id in offeredIds -> false
                                         hideVideo && item.isMusicVideo -> false
                                         hideExplicit && item.explicit -> false
                                         !item.isLocal && item.id !in offlinePlayableIds -> false
@@ -5786,6 +5336,7 @@ class MusicService :
                     Timber.d("Offline queue: added %d songs from the library", chosen.size)
                     player.addMediaItems(chosen)
                     chosen.forEach { autoAddedMediaIds.add(it.mediaId) }
+                    markRecentlyOffered(chosen.map { it.mediaId })
 
                     if (player.playbackState == Player.STATE_ENDED ||
                         player.mediaItemCount == player.currentMediaItemIndex + 1
@@ -5944,7 +5495,14 @@ class MusicService :
                                     since = System.currentTimeMillis() - INFINITE_QUEUE_RECENT_WINDOW_MS,
                                 )
                             }.toHashSet()
-                        val freshItems = newItems.filterNot { item -> item.mediaId in recentIds }
+                        val offeredIds = recentlyOfferedIds()
+                        val freshItems =
+                            newItems.filterNot { item ->
+                                item.mediaId in recentIds || item.mediaId in offeredIds
+                            }
+                        val droppedRecent = newItems.count { item -> item.mediaId in recentIds }
+                        val droppedOffered =
+                            newItems.count { item -> item.mediaId !in recentIds && item.mediaId in offeredIds }
                         val priorCounts = artistCountsInQueueTail()
                         val pool = freshItems.toMutableList()
                         val cooled = cooledArtistsNow()
@@ -5957,7 +5515,6 @@ class MusicService :
                         var refillPages = 0
                         while (
                             ordered.size < INFINITE_QUEUE_MIN_APPEND &&
-                            filter == QueueFilter.ALL &&
                             activeQueue.hasNextPage() &&
                             refillPages < INFINITE_QUEUE_REFILL_PAGES
                         ) {
@@ -5970,7 +5527,9 @@ class MusicService :
                                 }
                             val added =
                                 page.filter { item ->
-                                    item.mediaId !in knownIds && item.mediaId !in recentIds
+                                    item.mediaId !in knownIds &&
+                                        item.mediaId !in recentIds &&
+                                        item.mediaId !in offeredIds
                                 }
                             if (added.isEmpty()) break
                             knownIds.addAll(added.map { it.mediaId })
@@ -5991,6 +5550,12 @@ class MusicService :
                         }
                         if (ordered.isEmpty()) {
                             ordered = freshItems
+                        }
+                        if (ordered.isEmpty()) {
+                            // Every song YouTube offered has been played or offered in the last day.
+                            // A quiet queue is worse than one repeated song: let the offer rule go
+                            // for this pass and keep the music playing.
+                            ordered = newItems.filterNot { item -> item.mediaId == currentMeta.id }
                         }
                         // Ranking is the last thing that happens before the songs reach the queue:
                         // the radio decides what is *near* this song, the profile decides what comes
@@ -6015,15 +5580,17 @@ class MusicService :
                         ordered = diversifyAlbumsAndDiscovery(ordered, profile).toMutableList()
 
                         Timber.d(
-                            "Endless queue: %d of %d songs kept (%d recent dropped, artist cap %d)",
+                            "Endless queue: %d added from %d offered (%d played in 24h, %d offered in 24h, artist cap %d)",
                             ordered.size,
-                            newItems.size,
-                            newItems.size - freshItems.size,
+                            pool.size,
+                            droppedRecent,
+                            droppedOffered,
                             INFINITE_QUEUE_ARTIST_CAP,
                         )
                         if (ordered.isNotEmpty()) {
                             player.addMediaItems(ordered)
                             ordered.forEach { autoAddedMediaIds.add(it.mediaId) }
+                            markRecentlyOffered(ordered.map { it.mediaId })
                         }
                     }
 
@@ -8454,20 +8021,21 @@ class MusicService :
             player.repeatMode == REPEAT_MODE_OFF
         ) {
             scope.launch(SilentHandler) {
-                val mediaItems =
+                val pageItems =
                     currentQueue
                         .nextPage()
                         .filterPlaybackContent(
                             hideExplicit = dataStore.get(HideExplicitKey, false),
                             hideVideo = dataStore.get(HideVideoKey, false),
                         )
+                // A page of the same radio is often the same page: drop what was already offered
+                // today, but not to the point of adding nothing at all.
+                val offeredIds = recentlyOfferedIds()
+                val fresh = pageItems.filterNot { item -> item.mediaId in offeredIds }
+                val mediaItems = if (fresh.size >= 3) fresh else pageItems
+                markRecentlyOffered(mediaItems.map { it.mediaId })
                 if (player.playbackState != STATE_IDLE) {
                     player.addMediaItems(mediaItems.drop(1))
-                } else {
-                    requestDiscordSync(
-                        reason = "player_idle_after_queue_extension",
-                        force = true,
-                    )
                 }
             }
         }
@@ -8501,7 +8069,6 @@ class MusicService :
                 requestQueuePersist("a media item transition")
             }
         }
-        ensurePresenceManager()
         if (!isCrossfading) {
             scheduleCrossfade()
         }
@@ -8825,8 +8392,19 @@ class MusicService :
                 nextStreamPreloadJob?.cancel()
                 nextStreamPreloadTargetIds = targetIds
                 scope.launch(Dispatchers.IO) {
-                    targetIds.forEach { mediaId ->
+                    Timber.tag("Preload").i(
+                        "Preload queue: warming %d streams, one every %dms",
+                        targetIds.size,
+                        PRELOAD_QUEUE_GAP_MS,
+                    )
+                    targetIds.forEachIndexed { index, mediaId ->
                         currentCoroutineContext().ensureActive()
+                        // the first stream is the one a skip needs: it goes at once, the rest
+                        // are spread out so their heavy parsing does not land in one burst
+                        if (index > 0) {
+                            awaitPlaybackSettledForPreload()
+                            delay(PRELOAD_QUEUE_GAP_MS)
+                        }
                         preloadNextStream(mediaId)
                     }
                 }.also { nextStreamPreloadJob = it }
@@ -8840,6 +8418,16 @@ class MusicService :
                     }
                 }
             }
+        }
+    }
+
+    /** Waits (bounded) while a crossfade or a buffering player is busy, so preloading stays off the critical frames. */
+    private suspend fun awaitPlaybackSettledForPreload() {
+        val deadline = System.currentTimeMillis() + PRELOAD_SETTLE_MAX_WAIT_MS
+        while (System.currentTimeMillis() < deadline) {
+            val buffering = withContext(Dispatchers.Main) { player.playbackState == Player.STATE_BUFFERING }
+            if (!isCrossfading && !buffering) return
+            delay(PRELOAD_SETTLE_POLL_MS)
         }
     }
 
@@ -9035,10 +8623,6 @@ class MusicService :
 
         if (events.containsAny(EVENT_TIMELINE_CHANGED, EVENT_POSITION_DISCONTINUITY)) {
             publishCurrentMediaMetadata()
-            requestDiscordSync(
-                reason = "timeline_or_position_discontinuity",
-                force = true,
-            )
             val currentMediaId = player.currentMediaItem?.mediaId
             val currentMetadata = player.currentMetadata
             val currentDuration = player.duration
@@ -9094,15 +8678,6 @@ class MusicService :
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 publishCurrentMediaMetadata()
             }
-            // A stopping service does not start playing something new: if it does, the stop
-            // never happened and the presence gate must come off before this sync runs.
-            if (player.playWhenReady && player.currentMediaItem != null) {
-                clearDiscordServiceStoppingIfRevived("playback_resumed")
-            }
-            requestDiscordSync(
-                reason = "is_playing_or_media_item_transition",
-                force = true,
-            )
             // Capture player state on Main thread
             val currentMediaId = player.currentMediaItem?.mediaId
             val currentMetadata = player.currentMetadata
@@ -9610,7 +9185,6 @@ class MusicService :
                 )
             }?.takeIf { storedFormat.hasDisplayablePlaybackDetails() }
             ?.let { cachedStream ->
-                clearModulePlayback(mediaId)
                 scope.launch(Dispatchers.IO) { recoverSong(mediaId) }
                 val streamContentLength = extractContentLengthFromUrl(cachedStream.url) ?: knownContentLength
                 val streamItag = extractItagFromUrl(cachedStream.url) ?: storedFormat?.itag
@@ -9624,22 +9198,6 @@ class MusicService :
                     .withUri(cachedStream.url.toUri())
                     .withKnownStreamLength(streamContentLength)
             }
-
-        // stream source modules (beta): enabled modules get first try, in priority order;
-        // YouTube Music stays the always-active fallback behind them
-        resolveModuleStream(mediaId, storedFormat)?.let { moduleStream ->
-            // the module's own file size only: the cache lengths above belong to YouTube's
-            // stream of the same song, and mixing the two up would mislabel the next fetch
-            val moduleLength =
-                moduleStream.contentLengthBytes ?: extractContentLengthFromUrl(moduleStream.url)
-            modulePlaybackFormat.value =
-                moduleStream.asPlaybackFormat(mediaId, storedFormat, moduleLength)
-            return dataSpec
-                .withUri(moduleStream.url.toUri())
-                .withKnownStreamLength(moduleLength)
-        }
-        // no module could serve it, so YouTube's own format describes the stream again
-        clearModulePlayback(mediaId)
 
         val playbackResult: Result<YTPlayerUtils.PlaybackData> =
             runBlocking(Dispatchers.IO) {
@@ -9785,80 +9343,6 @@ class MusicService :
         val remainingLength = knownContentLength - position
         if (remainingLength <= 0L) return this
         return subrange(0L, remainingLength)
-    }
-
-    /**
-     * Asks the enabled stream source modules (beta) for this track, in priority order.
-     * Returns null when no module can serve it — the caller then uses YouTube Music.
-     * Runs on the caller's thread (already a blocking IO context).
-     */
-    private fun resolveModuleStream(
-        mediaId: String,
-        storedFormat: FormatEntity?,
-    ): SourceStream? {
-        if (StreamSourceManager.activeModules().isEmpty()) return null
-        val song = runBlocking(Dispatchers.IO) { database.song(mediaId).first() } ?: return null
-        val query = TrackQuery(
-            title = song.song.title,
-            artists = song.artists.map { it.name },
-            album = song.album?.title,
-            durationMs = song.song.duration.takeIf { it > 0 }?.toLong()?.times(1000L),
-        )
-        return runBlocking(Dispatchers.IO) {
-            withTimeoutOrNull(MODULE_RESOLUTION_TIMEOUT_MS) {
-                StreamSourceManager.resolve(query, mediaId)
-            }
-        }
-    }
-
-    private fun clearModulePlayback(mediaId: String) {
-        if (modulePlaybackFormat.value?.mediaId == mediaId) modulePlaybackFormat.value = null
-    }
-
-    /** describes a module's stream in the shape the player already reads formats in */
-    private fun SourceStream.asPlaybackFormat(
-        mediaId: String,
-        storedFormat: FormatEntity?,
-        contentLength: Long?,
-    ): ModulePlaybackFormat {
-        val codecName = codec?.uppercase().orEmpty()
-        val mimeType =
-            when {
-                codecName.contains("FLAC") -> "audio/flac"
-                codecName.contains("ALAC") -> "audio/mp4"
-                codecName.contains("AAC") -> "audio/mp4"
-                codecName.contains("OPUS") -> "audio/opus"
-                codecName.contains("VORBIS") -> "audio/ogg"
-                else -> "audio/mpeg"
-            }
-        val codecs =
-            when {
-                codecName.contains("FLAC") -> "flac"
-                codecName.contains("ALAC") -> "alac"
-                codecName.contains("AAC") -> "AAC"
-                codecName.contains("OPUS") -> "opus"
-                codecName.contains("VORBIS") -> "vorbis"
-                else -> codecName.lowercase()
-            }
-        return ModulePlaybackFormat(
-            mediaId = mediaId,
-            sourceLabel = sourceLabel,
-            catalogueId = matched.id,
-            qualityLabel = qualityLabel,
-            format =
-                FormatEntity(
-                    id = mediaId,
-                    itag = 0,
-                    mimeType = mimeType,
-                    codecs = codecs,
-                    bitrate = bitrateBps ?: 0,
-                    sampleRate = sampleRateHz,
-                    contentLength = contentLength ?: 0L,
-                    loudnessDb = storedFormat?.loudnessDb,
-                    perceptualLoudnessDb = storedFormat?.perceptualLoudnessDb,
-                    playbackUrl = storedFormat?.playbackUrl,
-                ),
-        )
     }
 
     private fun extractContentLengthFromUrl(url: String): Long? =
@@ -10316,13 +9800,6 @@ class MusicService :
         }
     }
 
-    private fun currentPresenceSong(): Song? =
-        resolvePresenceSong(
-            dbSong = currentSong.value,
-            mediaMetadata = player.currentMetadata,
-            durationMs = player.duration,
-        )
-
     private fun resolvePresenceSong(
         dbSong: Song?,
         mediaMetadata: MediaMetadata?,
@@ -10650,13 +10127,6 @@ class MusicService :
 
     override fun onDestroy() {
         equalizerPlaybackController.detach(this)
-        discordServiceStopping = true
-        discordKeepAliveJob?.cancel()
-        discordKeepAliveJob = null
-        requestDiscordSync(
-            reason = "service_destroy",
-            force = true,
-        )
         super.onDestroy()
         effectiveVolumeRampJob?.cancel()
         effectiveVolumeRampJob = null
@@ -10719,7 +10189,6 @@ class MusicService :
     override fun onBind(intent: Intent?): android.os.IBinder? {
         hasBoundClients = true
         cancelIdleStop()
-        clearDiscordServiceStoppingIfRevived("bind")
         val result = super.onBind(intent) ?: binder
         if (player.mediaItemCount > 0 && player.currentMediaItem != null) {
             publishCurrentMediaMetadata()
@@ -10740,7 +10209,6 @@ class MusicService :
     override fun onRebind(intent: Intent?) {
         hasBoundClients = true
         cancelIdleStop()
-        clearDiscordServiceStoppingIfRevived("rebind")
         super.onRebind(intent)
     }
 
@@ -10763,22 +10231,12 @@ class MusicService :
 
             if (shouldStopServiceOnTaskRemoved(stopMusicOnTaskClearEnabled, isHostSessionActive, isPlaybackInactive)) {
                 if (stopMusicOnTaskClearEnabled) {
-                    discordServiceStopping = true
-                    requestDiscordSync(
-                        reason = "task_removed_stop_music_on_task_clear",
-                        force = true,
-                    )
                     runCatching { stopAndClearPlayback(clearPersistentState = true) }
                     stopForegroundAndSelf()
                     return
                 }
 
                 if (isHostSessionActive && isPlaybackInactive) {
-                    discordServiceStopping = true
-                    requestDiscordSync(
-                        reason = "task_removed_host_inactive",
-                        force = true,
-                    )
                     runCatching { scope.launch { stopTogetherInternal() } }
                     runCatching { togetherSessionState.value = dev.citali.lunartune.together.TogetherSessionState.Idle }
                     stopSelf()
@@ -10806,23 +10264,10 @@ class MusicService :
                 intent.getParcelableExtra(EXTRA_MEDIA_NOTIFICATION_DELETE_INTENT)
             }
 
-        val isForeground = isAppInForeground()
-        if (!player.isPlaying && !isForeground) {
-            pausedPresenceGate = PausedPresenceGate.HiddenByNotificationDismiss
-            requestDiscordSync(
-                reason = "notification_dismissed_while_paused_background",
-                force = true,
-            )
-        } else if (!player.isPlaying) {
-            Timber.tag(DISCORD_SYNC_TAG).d(
-                "notification dismissed while paused but app is foreground; keeping paused RPC visible",
-            )
-        }
-
         runCatching {
             originalDeleteIntent?.send()
         }.onFailure {
-            Timber.tag(DISCORD_SYNC_TAG).w(it, "failed to forward original notification delete intent")
+            Timber.tag("MusicService").w(it, "failed to forward original notification delete intent")
         }
     }
 
@@ -10837,7 +10282,6 @@ class MusicService :
         }
 
         ensureStartedAsForeground()
-        clearDiscordServiceStoppingIfRevived("start_command")
         when (intent?.action) {
             "dev.citali.lunartune.WIDGET_PLAY_PAUSE" -> {
                 if (player.isPlaying) player.pause() else player.play()
@@ -10907,8 +10351,26 @@ class MusicService :
             hasResumablePlayback: Boolean,
         ): Boolean = startInForegroundRequired || hasResumablePlayback
 
-        /** How far back the endless queue looks when deciding a song is "just played". */
-        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 4L * 60L * 60L * 1000L
+        /** Length of the fade-out that runs before a pause or a skip. */
+        const val SMOOTH_FADE_OUT_MS = 140L
+
+        /** Length of the fade-in that runs after it. */
+        const val SMOOTH_FADE_IN_MS = 200L
+
+        /** Shorter ramp for a skip, so the next track is not kept waiting. */
+        const val SMOOTH_FADE_SKIP_OUT_MS = 90L
+
+        /** Ramp resolution. 16 ms matches a frame on a 60 Hz device. */
+        const val SMOOTH_FADE_STEP_MS = 16L
+
+        /** A little slack after a ramp before the mute guard is allowed to speak again. */
+        const val SMOOTH_FADE_GRACE_MS = 80L
+
+        /**
+         * How far back the endless queue looks when deciding a song is "just played". A day, not
+         * four hours: something heard this morning is still "that again?" by ear.
+         */
+        const val INFINITE_QUEUE_RECENT_WINDOW_MS = 24L * 60L * 60L * 1000L
 
         /** Songs by one artist allowed in the queue's tail before the rest are dropped. */
         const val INFINITE_QUEUE_ARTIST_CAP = 2
@@ -10920,7 +10382,7 @@ class MusicService :
         const val INFINITE_QUEUE_MIN_APPEND = 5
 
         /** How many extra pages one endless-queue pass may pull. */
-        const val INFINITE_QUEUE_REFILL_PAGES = 2
+        const val INFINITE_QUEUE_REFILL_PAGES = 5
 
         /** A song left sooner than this counts as skipped. */
         const val INFINITE_QUEUE_SKIP_WINDOW_MS = 30_000L
@@ -10975,10 +10437,7 @@ class MusicService :
         private const val CROSSFADE_SETTLE_TIMEOUT_MS = 15_000L
         private const val AUDIO_EFFECT_INITIALIZATION_MAX_ATTEMPTS = 4
         private const val AUDIO_EFFECT_INITIALIZATION_RETRY_DELAY_MS = 250L
-        private const val INFINITE_QUEUE_MAX_BOOTSTRAP_PAGES = 3
-        private const val DISCORD_SYNC_TAG = "DiscordSync"
-        private const val DISCORD_HOLD_TIMEOUT_MS = 7_000L
-        private const val DISCORD_KEEP_ALIVE_MS = 3 * 60 * 1000L
+        private const val INFINITE_QUEUE_MAX_BOOTSTRAP_PAGES = 6
         const val CHANNEL_ID = "music_channel_01"
         const val ACTION_MEDIA_NOTIFICATION_DISMISSED =
             "dev.citali.lunartune.action.MEDIA_NOTIFICATION_DISMISSED"
@@ -10991,7 +10450,10 @@ class MusicService :
         private const val TOGETHER_HOST_INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000L
         const val ERROR_CODE_NO_STREAM = 1000001
         const val CHUNK_LENGTH = 1024 * 1024L
-        const val PLAYER_CACHE_FRAGMENT_SIZE = 128 * 1024L
+        // The cache sink wrote in 128 KiB spans, so a throttled stream opened a new request at
+        // every span boundary - and every one of those is a place the stream can stall or be cut
+        // off. Two megabyte spans keep a download in one continuous write instead.
+        const val PLAYER_CACHE_FRAGMENT_SIZE = 2 * 1024 * 1024L
         private const val PLAYBACK_FORMAT_ID_METADATA_KEY = "applemusic_itag"
         val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
@@ -11067,9 +10529,16 @@ class MusicService :
         // Give the alternate resolution one bounded window. If the player still has no
         // audio after this, stop/skip instead of leaving the track buffering forever.
         const val STALL_RECOVERY_RETRY_TIMEOUT_MS = 45_000L
+        // The cross-client attempt asks a different InnerTube client for the same track, so it gets
+        // the same bounded window as any other resolution before playback is stopped.
+        const val STALL_RECOVERY_CROSS_CLIENT_TIMEOUT_MS = 20_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
-        const val MODULE_RESOLUTION_TIMEOUT_MS = 3_000L
+        // preloads after the first one are spaced this far apart
+        const val PRELOAD_QUEUE_GAP_MS = 700L
+        // how often a busy player is checked, and the longest a preload waits for it
+        const val PRELOAD_SETTLE_POLL_MS = 150L
+        const val PRELOAD_SETTLE_MAX_WAIT_MS = 3_000L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
@@ -11095,3 +10564,10 @@ private const val SkipSilenceRetentionRatio = 0.15f
 private const val SkipSilenceMaxKeptUs = 400_000L
 private const val SkipSilenceMinVolumePercent = 10
 private const val SkipSilenceThresholdLevel: Short = 500
+
+/** True when the radio item's artist matches a channel key the AI content filter blocks. */
+private fun MediaItem.hasBlockedCreator(blockedKeys: Set<String>): Boolean {
+    val artist = mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: return false
+    val key = normalizeChannelKey(artist) ?: return false
+    return key in blockedKeys
+}

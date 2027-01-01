@@ -58,32 +58,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dev.citali.lunartune.LocalAnimationsDisabled
 import dev.citali.lunartune.LocalPlayerAwareWindowInsets
 import dev.citali.lunartune.R
+import dev.citali.lunartune.constants.CipherAutoRefreshEnabledKey
+import dev.citali.lunartune.constants.CipherKeepCachedConfigKey
+import dev.citali.lunartune.constants.PreferCipherConfigDecipheringKey
+import dev.citali.lunartune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.morideobfuscator.CipherRuntimeStatus
 import dev.citali.lunartune.ui.component.IconButton
 import dev.citali.lunartune.ui.component.PreferenceEntry
 import dev.citali.lunartune.ui.component.PreferenceGroup
+import dev.citali.lunartune.ui.component.SwitchPreference
 import dev.citali.lunartune.ui.utils.appBarScrollBehavior
 import dev.citali.lunartune.ui.utils.backToMain
+import dev.citali.lunartune.utils.MoriCipherUpdateScheduler
+import dev.citali.lunartune.utils.dataStore
+import dev.citali.lunartune.utils.rememberPreference
 import dev.citali.lunartune.viewmodels.ChiperSettingsUiData
 import dev.citali.lunartune.viewmodels.ChiperSettingsUiState
 import dev.citali.lunartune.viewmodels.ChiperSettingsViewModel
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 
 private val CipherContentMaxWidth = 840.dp
 private val CipherMessageMaxWidth = 480.dp
@@ -269,6 +282,14 @@ private fun CipherSettingsSuccess(
             { data.intervalProgress }
         }
 
+    // Both switches live in the list below; the schedule follows them immediately so the setting is
+    // never only a flag that something else has to notice later.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var autoRefreshEnabled by rememberPreference(CipherAutoRefreshEnabledKey, true)
+    var keepCachedConfig by rememberPreference(CipherKeepCachedConfigKey, true)
+    var preferCipherDecipher by rememberPreference(PreferCipherConfigDecipheringKey, false)
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
@@ -350,10 +371,59 @@ private fun CipherSettingsSuccess(
                         )
                     }
                     item {
-                        PreferenceEntry(
+                        SwitchPreference(
                             title = { Text(stringResource(R.string.mori_cipher_automatic_updates)) },
-                            description = stringResource(R.string.mori_cipher_automatic_updates_description),
+                            description =
+                                stringResource(
+                                    R.string.mori_cipher_automatic_updates_description,
+                                    MoriCipherUpdateScheduler.REFRESH_INTERVAL_HOURS,
+                                ),
+                            icon = { Icon(painterResource(R.drawable.sync), null) },
+                            checked = autoRefreshEnabled,
+                            onCheckedChange = { enabled ->
+                                autoRefreshEnabled = enabled
+                                scope.launch {
+                                    context.dataStore.edit { preferences ->
+                                        preferences[CipherAutoRefreshEnabledKey] = enabled
+                                    }
+                                    MoriCipherUpdateScheduler.schedule(context)
+                                }
+                            },
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.mori_cipher_prefer_decipher)) },
+                            description = stringResource(R.string.mori_cipher_prefer_decipher_description),
+                            icon = { Icon(painterResource(R.drawable.bolt), null) },
+                            checked = preferCipherDecipher,
+                            onCheckedChange = { enabled ->
+                                preferCipherDecipher = enabled
+                                // YTPlayerUtils has no Context, so the switch hands the value over
+                                // directly; the stored preference only feeds it at start-up.
+                                YTPlayerUtils.setPreferCipherConfigDeciphering(enabled)
+                                scope.launch {
+                                    context.dataStore.edit { preferences ->
+                                        preferences[PreferCipherConfigDecipheringKey] = enabled
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.mori_cipher_keep_cached)) },
+                            description = stringResource(R.string.mori_cipher_keep_cached_description),
                             icon = { Icon(painterResource(R.drawable.info), null) },
+                            checked = keepCachedConfig,
+                            onCheckedChange = { enabled ->
+                                keepCachedConfig = enabled
+                                scope.launch {
+                                    context.dataStore.edit { preferences ->
+                                        preferences[CipherKeepCachedConfigKey] = enabled
+                                    }
+                                }
+                            },
                         )
                     }
                 }

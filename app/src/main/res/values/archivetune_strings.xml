@@ -17,8 +17,8 @@
     <string name="music_recognition_error">Something went wrong</string>
     <string name="music_recognition_settings">Music recognition settings</string>
     <string name="music_recognition_background_title">Recognition in background</string>
-    <string name="music_recognition_background_description">When enabled, the Quick Settings tile recognizes audio playing on this device without opening Apple Music.</string>
-    <string name="music_recognition_background_foss_description">Background recognition is unavailable in the FOSS variant. The Quick Settings tile opens the recognition screen instead.</string>
+    <string name="music_recognition_background_description">The Quick Settings tile recognises audio without opening the app.</string>
+    <string name="music_recognition_background_foss_description">Unavailable in the FOSS variant; the tile opens the recognition screen.</string>
     <string name="music_recognition_notification_channel_name">Music recognition</string>
     <string name="music_recognition_notification_channel_description">Music recognition progress and results</string>
     <string name="music_recognition_notification_status_listening">LISTENING</string>
@@ -207,7 +207,7 @@
     <string name="aod_customize_auto_start_screen_off">Display AOD when screen turns off</string>
     <string name="aod_customize_auto_start_screen_off_desc">Automatically show AOD ambient screen when screen turns off during playback</string>
     <string name="aod_customize_screensaver_info_title">System Screen Saver (Charging AOD)</string>
-    <string name="aod_customize_screensaver_info_desc">To activate AOD automatically while charging or docked, go to Android Settings &gt; Display &gt; Screen saver and select Apple Music.</string>
+    <string name="aod_customize_screensaver_info_desc">Pick Apple Music in Android Settings &gt; Display &gt; Screen saver to use AOD.</string>
     <string name="retry_button">Retry</string>
     <string name="album_cover_desc">Album cover</string>
     <string name="top_music_videos">Top music videos</string>
@@ -243,7 +243,7 @@
     <string name="lyrics_share_background_blur_value">%1$d px</string>
     <string name="lyrics_line_blur">Blur lyrics lines</string>
     <string name="lyrics_low_end_mode">Low end mode</string>
-    <string name="lyrics_low_end_mode_desc">Skips the per-frame blur and drift on the moving backdrop, the way the app runs below Android 12. Blur on the lyric lines stays on.</string>
+    <string name="lyrics_low_end_mode_desc">Skips the backdrop blur and drift, like below Android 12. Lyric blur stays.</string>
     <string name="show_lyrics_player_controls">Show player controls</string>
     <string name="lyrics_auto_hide_player_controls">Hide player controls after 5 seconds</string>
     <string name="lyrics_share_background_dim">Background dim</string>
@@ -362,11 +362,10 @@
     <string name="quick_picks_display_mode_card">Card</string>
     <string name="quick_picks_display_mode_list">List</string>
     <string name="quick_picks_display_mode_apple_music">Apple Music</string>
-    <string name="discord">Discord</string>
     <string name="advanced_login">Login with token</string>
     <string name="token_hidden">Tap to show token</string>
     <string name="token_shown">Tap again to copy or edit</string>
-    <string name="token_adv_login_description">This is an ADVANCED login method. As an alternative to the web portal, you may directly enter or update your login token here. For example, this can speed up logging in on multiple devices. Please note that any invalid token formats the app fails to parse will not be accepted</string>
+    <string name="token_adv_login_description">Advanced: paste a login token instead of using the web portal.</string>
     <string name="yt_sync">Auto sync with account</string>
     <string name="force_sync_on_switch_account">Force Sync on Switch Account</string>
     <string name="force_sync_on_switch_account_desc">Re-sync playlists, liked songs, artists, and albums from the selected account after switching</string>
@@ -495,7 +494,7 @@
     <string name="stream_sources_native">Native clients</string>
     <string name="stream_sources_creator">Creator clients</string>
     <string name="stream_sources">Stream sources</string>
-    <string name="stream_sources_description">Extra audio sources tried before YouTube Music, in order. YouTube Music always stays as the fallback.</string>
+    <string name="stream_sources_description">Extra audio sources tried first, in order. YouTube Music stays the fallback.</string>
     <string name="stream_sources_fallback">YouTube Music is always available as the final fallback.</string>
     <string name="check_connection">Check connection</string>
     <string name="open_module_source">Open source</string>
@@ -510,7 +509,7 @@
     <string name="stream_client_web_creator_title">WEB_CREATOR</string>
     <string name="stream_client_web_creator_body">Creator web client.</string>
     <string name="player_stream_client_web_remix">Web Remix</string>
-    <string name="player_stream_client_web_remix_desc">Extended format support at the cost of speed. JavaScript signature decryption introduces a ~5–10 second startup delay.</string>
+    <string name="player_stream_client_web_remix_desc">Better format support, but adds a 5-10 second start delay.</string>
     <string name="player_stream_client_applemusic_extractor">Apple Music Extractor</string>
     <string name="player_stream_client_applemusic_extractor_desc">Uses the Apple Music backend extractor for playback streams. Prefer Auto High Quality Audio.</string>
     <string name="player_stream_client_applemusic_extractor_login_required">You Must Login Using Google Account and PoToken in Settings to use this</string>
@@ -785,7 +784,11 @@
     <string name="mori_cipher_refresh_remaining">%1$d manual refreshes remaining</string>
     <string name="mori_cipher_rate_limit_countdown">Available again in %1$s</string>
     <string name="mori_cipher_automatic_updates">Automatic updates</string>
-    <string name="mori_cipher_automatic_updates_description">Apple Music refreshes the current YouTube player configuration every six hours and after decryption failures.</string>
+    <string name="mori_cipher_automatic_updates_description">Checks for an update every %1$d hours; skipped while music plays.</string>
+    <string name="mori_cipher_prefer_decipher">Decipher with the configuration first</string>
+    <string name="mori_cipher_prefer_decipher_description">Uses the downloaded script first; JavaScript stays as fallback.</string>
+    <string name="mori_cipher_keep_cached">Keep the cached configuration</string>
+    <string name="mori_cipher_keep_cached_description">Keeps the last working config when an update fails.</string>
     <string name="mori_cipher_refresh_success">Player configuration updated</string>
     <string name="mori_cipher_refresh_failed">Player configuration could not be updated</string>
     <string name="mori_cipher_rate_limited">Manual refresh limit reached</string>
@@ -813,7 +816,7 @@
     <string name="about_license">LICENSE</string>
     <string name="about_license_unknown">Unknown license</string>
     <string name="about_legal_notice">Legal Notice</string>
-    <string name="about_legal_notice_body">Apple Music does not host any content. All music content is provided by third-party sources through YouTube Music. Please respect copyright laws and support official artists and distributors. Built on ArchiveTune by Rukamori. Synced lyrics are provided by lrc.red (https://lrc.red).</string>
+    <string name="about_legal_notice_body">Apple Music does not host any content. All music content is provided by third-party sources through YouTube Music. Please respect copyright laws and support official artists and distributors</string>
     <string name="about_position_lead_dev">Lead developer of Apple Music</string>
     <string name="about_position_maintainer">Maintainer · builds &amp; releases</string>
     <string name="about_position_applemusic_base">Apple-Music · the fork this started from</string>
@@ -938,8 +941,8 @@
     <string name="sources_tolerance_value">±%1$d s</string>
     <string name="sources_not_connected">Not connected</string>
     <string name="sources_checking">Checking…</string>
-    <string name="settings_player_sources">Modules</string>
-    <string name="settings_player_sources_desc">Manage audio modules, their priority and settings</string>
+    <string name="settings_player_sources">Stream priority order</string>
+    <string name="settings_player_sources_desc">Choose which source plays first</string>
 
     <!-- Module settings fields -->
     <string name="module_field_save">Save</string>
@@ -947,7 +950,7 @@
     <string name="sources_last_stream">Last stream</string>
     <string name="sources_clear_last_stream">Clear</string>
     <string name="log_slow_frames">Log slow frames</string>
-    <string name="description_log_slow_frames">Times every frame against this screen\'s refresh rate and writes the slow ones, plus a running summary, to Debug Logs under the Motion tag. Leave off unless you are tuning motion: it costs one callback per frame while on.</string>
+    <string name="description_log_slow_frames">Logs frames that miss the refresh rate to Debug Logs. Leave off unless tuning.</string>
     <string name="year_in_music_back_to_year">Back to your year</string>
     <string name="year_in_music_tap_begin">Tap to begin</string>
     <string name="year_in_music_summary_top_song">Top song</string>

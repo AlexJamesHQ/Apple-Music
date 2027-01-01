@@ -17,6 +17,7 @@ import com.google.common.collect.ImmutableList
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -53,6 +54,7 @@ import dev.citali.lunartune.home.ObserveHomePresentationPreferencesUseCase
 import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.innertube.models.AccountChannel
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
+import moe.rukamori.archivetune.innertube.models.SongItem
 import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import moe.rukamori.archivetune.innertube.models.YTItem
 import moe.rukamori.archivetune.innertube.models.filterExplicit
@@ -348,6 +350,21 @@ class HomeViewModel
          */
         private var hasObservedInitialCookie = false
 
+        /**
+         * "STATION" is the strapline YouTube Music puts over a shelf of live stations
+         * ("Listen together"). A live stream is the one thing this player cannot stream: it
+         * buffers for a minute and then moves on by itself, which reads as a row whose songs
+         * never play. Such a shelf is left out instead of being offered.
+         */
+        private fun HomePage.Section.isLiveStationShelf(): Boolean {
+            val strapline = label?.trim()
+            if (strapline != null && strapline.equals("station", ignoreCase = true)) return true
+            if (strapline != null && strapline.equals("stations", ignoreCase = true)) return true
+            // The strapline is translated with the account's language, the shelf name of the one
+            // shelf this app is known to hit is not.
+            return title.trim().equals("listen together", ignoreCase = true)
+        }
+
         private fun filterHomeChips(chips: List<HomePage.Chip>?): List<HomePage.Chip>? =
             chips?.filterNot {
                 it.title.contains("podcasts", ignoreCase = true)
@@ -588,7 +605,10 @@ class HomeViewModel
                 supervisorScope {
 
                     launch { loadSpeedDialItems() }
-                    val personalizedQuickPicks = async { loadPersonalizedQuickPicks() }
+                    // Started lazily: YouTube Music's own "Quick picks" shelf is preferred, and
+                    // building picks from the listening history is only the fallback for when the
+                    // response has no such shelf.
+                    val personalizedQuickPicks = async(start = CoroutineStart.LAZY) { loadPersonalizedQuickPicks() }
                     launch {
                         forgottenFavorites.value =
                             database
@@ -634,6 +654,10 @@ class HomeViewModel
                                 val sectionSummary = ArrayList<String>(page.sections.size)
                                 val keptSections =
                                     page.sections.mapNotNull { section ->
+                                        if (section.isLiveStationShelf()) {
+                                            sectionSummary += "${section.title} [${section.label}]:dropped (live station)"
+                                            return@mapNotNull null
+                                        }
                                         val keptItems =
                                             filterAiContent(
                                                 section.items
@@ -642,7 +666,10 @@ class HomeViewModel
                                                     .filterBlockedArtists(blockedArtistIds),
                                                 aiContentFilterPolicy,
                                             )
-                                        sectionSummary += "${section.title}:${section.items.size}->${keptItems.size}"
+                                        // The strapline ("STATION", "MUSIC TO RING IN THE NEW YEAR!") is
+                                        // what tells a station shelf apart from an ordinary one in a log.
+                                        val label = section.label?.let { " [$it]" }.orEmpty()
+                                        sectionSummary += "${section.title}$label:${section.items.size}->${keptItems.size}"
                                         // A shelf that lost every item is dropped instead of being
                                         // drawn as a title with an empty row underneath it.
                                         section.copy(items = keptItems).takeIf { keptItems.isNotEmpty() }
@@ -666,15 +693,25 @@ class HomeViewModel
                                 )
                                 val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                                 homePage.value = pageWithoutQuickPicks
-                                // The shelves are up as fast as possible; the "Quick picks" shelf
-                                // of the home response is only used when YouTube Music gave us
-                                // nothing better from the recommendation seeds.
-                                if (
-                                    quickPicksMode.first() == QuickPicks.QUICK_PICKS &&
-                                    !personalizedQuickPicks.await()
-                                ) {
-                                    quickPicksSection?.takeIf { it.items.isNotEmpty() }?.let { fallback ->
-                                        remoteQuickPicks.value = fallback
+                                // YouTube Music's own picks come first: same songs, same order as
+                                // the account sees in YouTube Music. The picks built here from the
+                                // listening history are the fallback for a response without that
+                                // shelf, which used to be the only case a shelf could be used in.
+                                val shelfQuickPicks =
+                                    quickPicksSection?.takeIf { section ->
+                                        section.items.any { item -> item is SongItem }
+                                    }
+                                if (quickPicksMode.first() == QuickPicks.QUICK_PICKS) {
+                                    if (shelfQuickPicks != null) {
+                                        remoteQuickPicks.value = shelfQuickPicks
+                                        Timber.tag(HOME_LOG_TAG).i(
+                                            "quick picks: YouTube Music's own shelf, %d items",
+                                            shelfQuickPicks.items.size,
+                                        )
+                                    } else if (!personalizedQuickPicks.await()) {
+                                        Timber.tag(HOME_LOG_TAG).i(
+                                            "quick picks: no shelf in the home response and no picks were built",
+                                        )
                                     }
                                 }
                             }.onFailure {
@@ -912,12 +949,19 @@ class HomeViewModel
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val nextSections = YouTube.home(continuation).getOrNull() ?: return@launch
+                    // Only the first page was ever logged, so everything YouTube Music sent later
+                    // in the scroll - a good half of its shelves - was invisible in a log.
+                    Timber.tag(HOME_LOG_TAG).i(
+                        "home more sections=%d kept=%s",
+                        nextSections.sections.size,
+                        nextSections.sections.joinToString(separator = " | ") { it.title },
+                    )
                     val mergedSections = homePage.value?.sections.orEmpty() + nextSections.sections
                     val mergedPage =
                         nextSections.copy(
                             chips = homePage.value?.chips,
                             sections =
-                                mergedSections.map { section ->
+                                mergedSections.filterNot { section -> section.isLiveStationShelf() }.map { section ->
                                     section.copy(
                                         items =
                                             filterAiContent(
@@ -1016,18 +1060,20 @@ class HomeViewModel
                                 nextSections.copy(
                                     chips = previousHomePage.value?.chips ?: homePage.value?.chips,
                                     sections =
-                                        nextSections.sections.map { section ->
-                                            section.copy(
-                                                items =
-                                                    filterAiContent(
-                                                        section.items
-                                                            .filterExplicit(hideExplicit)
-                                                            .filterVideo(hideVideo)
-                                                            .filterBlockedArtists(blockedArtistIds),
-                                                        aiContentFilterPolicy,
-                                                    ),
-                                            )
-                                        },
+                                        nextSections.sections
+                                            .filterNot { section -> section.isLiveStationShelf() }
+                                            .map { section ->
+                                                section.copy(
+                                                    items =
+                                                        filterAiContent(
+                                                            section.items
+                                                                .filterExplicit(hideExplicit)
+                                                                .filterVideo(hideVideo)
+                                                                .filterBlockedArtists(blockedArtistIds),
+                                                            aiContentFilterPolicy,
+                                                        ),
+                                                )
+                                            },
                                 )
                             val (pageWithoutQuickPicks, quickPicksSection) = filteredPage.extractQuickPicks()
                             remoteQuickPicks.value = quickPicksSection

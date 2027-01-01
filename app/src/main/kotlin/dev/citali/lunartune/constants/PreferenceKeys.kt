@@ -28,6 +28,8 @@ val RandomThemeOnStartupKey = booleanPreferencesKey("randomThemeOnStartup")
 val DarkModeKey = stringPreferencesKey("darkMode")
 val PureBlackKey = booleanPreferencesKey("pureBlack")
 val DisableAnimationsKey = booleanPreferencesKey("disableAnimations")
+val MotionBlurKey = booleanPreferencesKey("motionBlur")
+val RippleAnimationKey = booleanPreferencesKey("rippleAnimation")
 val ForceHighRefreshRateKey = booleanPreferencesKey("forceHighRefreshRate")
 val LogSlowFramesKey = booleanPreferencesKey("log_slow_frames")
 val EnableHapticFeedbackKey = booleanPreferencesKey("enableHapticFeedback")
@@ -47,6 +49,9 @@ val PerSongTagsKey = stringPreferencesKey("perSongTags")
  *  property of that one song, so the correction belongs beside the song and not in the session. */
 val PerSongLyricsSyncOffsetKey = stringPreferencesKey("perSongLyricsSyncOffset")
 val NeverRecommendSongIdsKey = stringPreferencesKey("neverRecommendSongIds")
+
+/** What YouTube offered the queue in the last day, whether or not it was played. */
+val RecentlyOfferedIdsKey = stringPreferencesKey("recentlyOfferedIds")
 val ShowPlayerVolumeBarKey = booleanPreferencesKey("showPlayerVolumeBar")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
 val AppleMusicCanvasKey = booleanPreferencesKey("archiveTuneCanvas")
@@ -332,9 +337,6 @@ enum class AudioQuality {
 }
 
 val PlayerStreamClientKey = stringPreferencesKey("playerStreamClient")
-val StreamSourcesOrderKey = stringPreferencesKey("streamSourcesOrder")
-val StreamSourcesEnabledKey = stringSetPreferencesKey("streamSourcesEnabled")
-
 
 enum class PlayerStreamClient {
     VISION_OS,
@@ -347,28 +349,6 @@ enum class PlayerStreamClient {
     ANDROID_MUSIC,
 }
 
-val DefaultStreamSources =
-    listOf(
-        PlayerStreamClient.WEB_REMIX,
-        PlayerStreamClient.ANDROID_VR,
-        PlayerStreamClient.TVHTML5,
-        PlayerStreamClient.WEB_CREATOR,
-        PlayerStreamClient.VISION_OS,
-    )
-
-fun PlayerStreamClient.isSelectableStreamSource(): Boolean = this in DefaultStreamSources
-
-fun deserializeStreamSourcesOrder(orderStr: String?): List<PlayerStreamClient> {
-    val parsed =
-        orderStr
-            .orEmpty()
-            .split(",")
-            .mapNotNull { name ->
-                PlayerStreamClient.entries.find { it.name == name.trim() }?.takeIf { it.isSelectableStreamSource() }
-            }.distinct()
-    return parsed + DefaultStreamSources.filterNot { it in parsed }
-}
-
 val PersistentQueueKey = booleanPreferencesKey("persistentQueue")
 val PermanentShuffleKey = booleanPreferencesKey("permanentShuffle")
 val SkipSilenceKey = booleanPreferencesKey("skipSilence")
@@ -379,6 +359,9 @@ val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
 val CrossfadeManualSkipKey = booleanPreferencesKey("crossfadeManualSkip")
 val CrossfadeCurveKey = stringPreferencesKey("crossfadeCurve")
+
+/** Eases the transport in and out instead of cutting the volume - play, pause and a skip. */
+val SmoothFadeKey = booleanPreferencesKey("smoothFade")
 
 /**
  * Shape of the volume ramp used while crossfading between two tracks.
@@ -459,46 +442,7 @@ val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
 val PauseSearchHistoryKey = booleanPreferencesKey("pauseSearchHistory")
 val DisableScreenshotKey = booleanPreferencesKey("disableScreenshot")
 
-val DiscordTokenKey = stringPreferencesKey("discordToken")
-val DiscordRefreshTokenKey = stringPreferencesKey("discordRefreshToken")
-val DiscordTokenExpiresAtKey = longPreferencesKey("discordTokenExpiresAt")
-val DiscordApplicationIdKey = stringPreferencesKey("discordApplicationId")
-val DiscordUsernameKey = stringPreferencesKey("discordUsername")
-val DiscordNameKey = stringPreferencesKey("discordName")
-val DiscordAvatarUrlKey = stringPreferencesKey("discordAvatarUrl")
-val EnableDiscordRPCKey = booleanPreferencesKey("discordRPCEnable")
-
-// Discord activity customization keys
-val DiscordActivityNameKey = stringPreferencesKey("discordActivityName")
-val DiscordActivityDetailsKey = stringPreferencesKey("discordActivityDetails")
-val DiscordActivityStateKey = stringPreferencesKey("discordActivityState")
-
-// Custom button labels and urls for Discord activity buttons
-val DiscordActivityButton1LabelKey = stringPreferencesKey("discordActivityButton1Label")
-val DiscordActivityButton1UrlSourceKey = stringPreferencesKey("discordActivityButton1UrlSource")
-val DiscordActivityButton1CustomUrlKey = stringPreferencesKey("discordActivityButton1CustomUrl")
-val DiscordActivityButton2LabelKey = stringPreferencesKey("discordActivityButton2Label")
-val DiscordActivityButton2UrlSourceKey = stringPreferencesKey("discordActivityButton2UrlSource")
-val DiscordActivityButton2CustomUrlKey = stringPreferencesKey("discordActivityButton2CustomUrl")
-val DiscordActivityButton1EnabledKey = booleanPreferencesKey("discordActivityButton1Enabled")
-val DiscordActivityButton2EnabledKey = booleanPreferencesKey("discordActivityButton2Enabled")
-val DiscordShowWhenPausedKey = booleanPreferencesKey("discordShowWhenPaused")
-
-// Activity type for Discord presence (PLAYING, STREAMING, LISTENING, WATCHING, COMPETING)
-val DiscordActivityTypeKey = stringPreferencesKey("discordActivityType")
-val DiscordPresenceStatusKey = stringPreferencesKey("discordPresenceStatus") // "ONLINE", "IDLE", "DND", "INVISIBLE"
-
-// Discord image selection keys
 // Values for type keys: "thumbnail", "artist", "appicon", "custom"
-val DiscordLargeImageTypeKey = stringPreferencesKey("discordLargeImageType")
-val DiscordLargeTextSourceKey = stringPreferencesKey("discordLargeTextSource")
-val DiscordLargeTextCustomKey = stringPreferencesKey("discordLargeTextCustom")
-val DiscordLargeImageCustomUrlKey = stringPreferencesKey("discordLargeImageCustomUrl")
-val DiscordSmallImageTypeKey = stringPreferencesKey("discordSmallImageType")
-val DiscordSmallImageCustomUrlKey = stringPreferencesKey("discordSmallImageCustomUrl")
-
-// Activity platform (discord client platform) selection
-val DiscordActivityPlatformKey = stringPreferencesKey("discordActivityPlatform")
 
 val TranslatorContextsKey = stringPreferencesKey("translatorContexts")
 val TranslatorTargetLangKey = stringPreferencesKey("translatorTargetLang")
@@ -523,7 +467,6 @@ val ArtistFilterKey = stringPreferencesKey("artistFilter")
 val AlbumFilterKey = stringPreferencesKey("albumFilter")
 
 val LastFullSyncAtKey = longPreferencesKey("last_full_sync_at")
-
 
 val PlaylistEditLockKey = booleanPreferencesKey("playlistEditLock")
 val QuickPicksKey = stringPreferencesKey("discover")
@@ -628,7 +571,6 @@ enum class MixSortType {
     NAME,
     LAST_UPDATED,
 }
-
 
 enum class MyTopFilter {
     ALL_TIME,
@@ -904,8 +846,8 @@ val SpotifyAccessTokenKey = stringPreferencesKey("spotify_access_token")
 val SpotifyAccessTokenExpiresAtKey = longPreferencesKey("spotify_access_token_expires_at")
 val SpotifyAccountNameKey = stringPreferencesKey("spotify_account_name")
 val SpotifyAccountAvatarUrlKey = stringPreferencesKey("spotify_account_avatar_url")
-val ShowSpotifyPlaylistsKey = booleanPreferencesKey("show_spotify_playlists")
 val SpotifyLibraryPlaylistsCacheKey = stringPreferencesKey("spotify_library_playlists_cache")
+val ShowSpotifyPlaylistsKey = booleanPreferencesKey("show_spotify_playlists")
 
 val WebClientPoTokenEnabledKey = booleanPreferencesKey("webClientPoTokenEnabled")
 val PoTokenGvsKey = stringPreferencesKey("poTokenGvs")
@@ -1007,6 +949,19 @@ val EnableUpdateNotificationKey = booleanPreferencesKey("enableUpdateNotificatio
 val UpdateChannelKey = stringPreferencesKey("updateChannel")
 val LastUpdateCheckKey = longPreferencesKey("lastUpdateCheck")
 val MoriCipherManualRefreshHistoryKey = stringSetPreferencesKey("moriCipherManualRefreshHistory")
+
+/** Whether the player configuration is checked for an update every six hours. */
+val CipherAutoRefreshEnabledKey = booleanPreferencesKey("cipherAutoRefreshEnabled")
+
+/** Whether a failed refresh keeps the last working configuration instead of retrying at once. */
+val CipherKeepCachedConfigKey = booleanPreferencesKey("cipherKeepCachedConfig")
+
+/** When the last automatic refresh succeeded, used to keep two of them a full interval apart. */
+val CipherLastAutoRefreshAtKey = longPreferencesKey("cipherLastAutoRefreshAt")
+
+/** Whether the downloaded configuration signs stream URLs before the JavaScript player is asked. */
+val PreferCipherConfigDecipheringKey = booleanPreferencesKey("preferCipherConfigDeciphering")
+
 val LastNotifiedVersionKey = stringPreferencesKey("lastNotifiedVersion")
 
 val GitHubContributorsEtagKey = stringPreferencesKey("github_contributors_etag")
@@ -1068,7 +1023,6 @@ const val NAVIGATION_BAR_LABEL_SPACING_DEFAULT = 4f
 val NavigationBarCornerRadiusKey = floatPreferencesKey("navigationBarCornerRadius")
 const val NAVIGATION_BAR_CORNER_RADIUS_DEFAULT = 28f
 
-
 enum class UpdateChannel {
     STABLE,
     CANARY,
@@ -1093,26 +1047,7 @@ enum class TabTransitionStyle {
     SPRING_SLIDE,
 }
 
-
 val HideStatusBarKey = booleanPreferencesKey("hideStatusBar")
-
-/**
- * The master switch for module playback.
- *
- * Off means no module is consulted at all, whatever its own switch says — so
- * turning modules off is one action, and turning them back on restores exactly
- * the arrangement that was there before.
- */
-val ModulesEnabledKey = booleanPreferencesKey("modulesPlaybackEnabled")
-
-/** Stream source modules (beta): priority order as comma-separated module ids. */
-val StreamSourceOrderKey = stringPreferencesKey("streamSourceOrder")
-
-/** Per-module enabled flag. */
-fun ModuleEnabledKey(moduleId: String) = booleanPreferencesKey("module_enabled_$moduleId")
-
-/** Per-module choice picks, encoded as "choiceId=optionId;..." */
-fun ModulePicksKey(moduleId: String) = stringPreferencesKey("module_picks_$moduleId")
 
 /**
  * Set once the user ticks "Don't show again" in the remove-translation
@@ -1120,9 +1055,6 @@ fun ModulePicksKey(moduleId: String) = stringPreferencesKey("module_picks_$modul
  */
 val LyricsRemoveTranslationSkipConfirmKey =
     booleanPreferencesKey("lyricsRemoveTranslationSkipConfirm")
-
-/** How far a catalog track's length may drift from the song's, in seconds. */
-val ModuleMatchToleranceKey = intPreferencesKey("moduleMatchToleranceSeconds")
 
 /**
  * Per-style customisation. A blank value means "use the global key", so styles

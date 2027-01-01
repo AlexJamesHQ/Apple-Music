@@ -1,11 +1,13 @@
 ### What changed in v2.5
-January 01, 2027
+January 02, 2027
 
-- The mini player no longer covers the last setting.
-- The black band under it is gone, and the player no longer disappears on Home.
-- Infinity keeps six songs ready, so the music never stops.
-- Infinity follows the song you are playing, not the first one you started with.
-- The same artist no longer comes back a few songs later.
-- Skip a recommended song quickly and that artist waits a while.
-- Recommendations now learn what you finish and what you skip.
-- Downloads keep playing when there is no internet.
+- New: Motion blur in Display settings. Content blurs while you scroll. Off by default. Android 13 and newer.
+- New: Ripple animation in Display settings. Plays once when the app opens. Off by default. Android 13 and newer.
+- Updates row now reads "Update checks and release notes", with the version shown below.
+- Synced lyrics come from YouTube Music's Android client, so more songs show timed lyrics.
+- Songs are prepared one after another, so the next song starts sooner.
+- The queue no longer crashes when YouTube sends an empty queue.
+- A track without a transcript now says so clearly, instead of a network error.
+- Low Data mode is off by default.
+- Unused SoundCloud and Discord text has been removed from the app.
+- Settings search finds Motion blur and Ripple animation.

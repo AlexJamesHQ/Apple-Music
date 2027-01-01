@@ -143,7 +143,9 @@ fun LibraryScreen(
         remember(showSpotifyPlaylists, libraryChipOrderPreference) {
             libraryChipOrderPreference
                 .toLibraryFilterOrder()
-                .filter { filter -> showSpotifyPlaylists || filter != LibraryFilter.SPOTIFY }
+                .filter { filter ->
+                    showSpotifyPlaylists || filter != LibraryFilter.SPOTIFY
+                }
         }
 
     if (showTagsManagementDialog) {

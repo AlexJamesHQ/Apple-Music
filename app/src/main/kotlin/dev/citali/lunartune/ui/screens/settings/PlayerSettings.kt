@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import dev.citali.lunartune.constants.CrossfadeDurationKey
 import dev.citali.lunartune.constants.CrossfadeEnabledKey
 import dev.citali.lunartune.constants.CrossfadeGaplessKey
 import dev.citali.lunartune.constants.CrossfadeManualSkipKey
+import dev.citali.lunartune.constants.SmoothFadeKey
 import dev.citali.lunartune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import dev.citali.lunartune.constants.ExternalDownloaderEnabledKey
 import dev.citali.lunartune.constants.ExternalDownloaderPackageKey
@@ -80,6 +82,7 @@ import dev.citali.lunartune.utils.rememberPreference
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerSettings(navController: NavController) {
+
     val (audioQuality, onAudioQualityChange) =
         rememberEnumPreference(
             AudioQualityKey,
@@ -88,7 +91,7 @@ fun PlayerSettings(navController: NavController) {
     val (lowDataMode, onLowDataModeChange) =
         rememberPreference(
             LowDataModeKey,
-            defaultValue = true,
+            defaultValue = false,
         )
     val (preloadNextSong, onPreloadNextSongChange) =
         rememberPreference(
@@ -198,6 +201,11 @@ fun PlayerSettings(navController: NavController) {
             CrossfadeCurveKey,
             defaultValue = CrossfadeCurve.EQUAL_POWER,
         )
+    val (smoothFade, onSmoothFadeChange) =
+        rememberPreference(
+            SmoothFadeKey,
+            defaultValue = false,
+        )
 
     val (artistSeparators, onArtistSeparatorsChange) =
         rememberPreference(
@@ -295,24 +303,6 @@ fun PlayerSettings(navController: NavController) {
                                 AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
                             }
                         },
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.settings_player_sources)) },
-                        description = stringResource(R.string.settings_player_sources_desc),
-                        icon = { Icon(painterResource(R.drawable.link), null) },
-                        onClick = { navController.navigate("settings/player/sources") },
-                    )
-                }
-
-                item {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.player_stream_client)) },
-                        description = stringResource(R.string.player_stream_client_desc),
-                        icon = { Icon(painterResource(R.drawable.integration), null) },
-                        onClick = { navController.navigate("settings/player/stream_sources") },
                     )
                 }
 
@@ -443,6 +433,18 @@ fun PlayerSettings(navController: NavController) {
                         checked = crossfadeManualSkip,
                         onCheckedChange = onCrossfadeManualSkipChange,
                         isEnabled = crossfadeEnabled,
+                    )
+                }
+            }
+
+            PreferenceGroup(title = stringResource(R.string.transport_section_title)) {
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.smooth_fade_title)) },
+                        description = stringResource(R.string.smooth_fade_description),
+                        icon = { Icon(painterResource(R.drawable.animation), null) },
+                        checked = smoothFade,
+                        onCheckedChange = onSmoothFadeChange,
                     )
                 }
             }

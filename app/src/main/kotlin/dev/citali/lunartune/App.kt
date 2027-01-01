@@ -47,7 +47,6 @@ import kotlinx.coroutines.withContext
 import dev.citali.lunartune.canvas.AppleMusicCanvas
 import dev.citali.lunartune.canvas.CanvasLog
 import dev.citali.lunartune.constants.*
-import dev.citali.lunartune.discord.DiscordOAuthRepository
 import dev.citali.lunartune.extensions.*
 import dev.citali.lunartune.gatekeeper.GatekeeperResult
 import dev.citali.lunartune.gatekeeper.RunGatekeeperCheckUseCase
@@ -129,9 +128,14 @@ class App :
         JapaneseLanguagePackManager.initialize(this)
         BotGuardTokenGenerator.initialize(this)
         PreferenceStore.start(this)
+        // The in-memory snapshot fills a beat after start(), so the switch is applied as soon as
+        // the store answers rather than reading a null on the very first frame.
+        applicationScope.launch {
+            PreferenceStore.awaitReady()?.get(PreferCipherConfigDecipheringKey)?.let { prefer ->
+                YTPlayerUtils.setPreferCipherConfigDeciphering(prefer)
+            }
+        }
         restoreLauncherIcon()
-        // stream source modules (beta): attach inbuilt modules with their hosts
-        dev.citali.lunartune.modules.StreamSourceManager.attachAll(this)
         // Start-up no longer blocks on the data store.
         //
         // This used to be a runBlocking that awaited preferences - with a 1.5s
@@ -307,8 +311,6 @@ class App :
                 .onFailure { Timber.w(it, "Mori cipher background initialization failed") }
         }
         applicationScope.launch(Dispatchers.IO) {
-            runCatching { DiscordOAuthRepository.clearSessionFromOtherApplication(this@App) }
-                .onFailure { Timber.w(it, "Failed to check the Discord session's application") }
         }
         applicationScope.launch(Dispatchers.IO) {
             try {

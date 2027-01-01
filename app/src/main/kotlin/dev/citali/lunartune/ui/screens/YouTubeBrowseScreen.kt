@@ -60,6 +60,7 @@ import moe.rukamori.archivetune.innertube.models.AlbumItem
 import moe.rukamori.archivetune.innertube.models.ArtistItem
 import moe.rukamori.archivetune.innertube.models.PlaylistItem
 import moe.rukamori.archivetune.innertube.models.SongItem
+import moe.rukamori.archivetune.innertube.models.WatchEndpoint
 import dev.citali.lunartune.models.toMediaMetadata
 import dev.citali.lunartune.playback.queues.YouTubeQueue
 import dev.citali.lunartune.ui.component.IconButton
@@ -222,7 +223,20 @@ fun YouTubeBrowseScreen(
                                                         when (item) {
                                                             is AlbumItem -> navController.navigate("album/${item.id}")
                                                             is ArtistItem -> navController.navigate("artist/${item.id}")
-                                                            is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
+                                                            is PlaylistItem ->
+                                                                if (item.id.startsWith("RD")) {
+                                                                    // A station is a radio, and its playlist page has no
+                                                                    // songs in it: play it instead of opening an empty screen.
+                                                                    playerConnection.playQueue(
+                                                                        YouTubeQueue(
+                                                                            item.playEndpoint
+                                                                                ?: item.radioEndpoint
+                                                                                ?: WatchEndpoint(playlistId = item.id),
+                                                                        ),
+                                                                    )
+                                                                } else {
+                                                                    navController.navigate("online_playlist/${item.id}")
+                                                                }
                                                             else -> item
                                                         }
                                                     },
