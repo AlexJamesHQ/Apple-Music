@@ -198,6 +198,8 @@ jobs:
       - name: Send APK -> Artifact topic
         id: apk
         if: success()
+        # Telegram is optional: a failed or unreachable post must never turn the build red.
+        continue-on-error: true
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -229,8 +231,8 @@ jobs:
           # taken for a local file and the upload would never start.
           # A runner occasionally cannot reach api.telegram.org at all, which used to lose the
           # post for that build. Retry the request a few times before giving up on it.
-          code=$(curl -sS --retry 4 --retry-all-errors --retry-delay 5 \
-            --connect-timeout 20 --max-time 300 \
+          code=$(curl -sS --retry 2 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 20 --max-time 120 \
             -o /tmp/tg.json -w '%{http_code}' \
             --form-string "chat_id=${TG_CHAT}" \
             --form-string "message_thread_id=${TG_THREAD}" \
