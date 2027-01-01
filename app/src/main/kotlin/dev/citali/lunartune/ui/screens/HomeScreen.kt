@@ -93,7 +93,7 @@ import dev.citali.lunartune.ui.utils.SnapLayoutInfoProvider
 import dev.citali.lunartune.utils.rememberPreference
 import dev.citali.lunartune.constants.DisableBlurKey
 import dev.citali.lunartune.constants.MotionBlurKey
-import dev.citali.lunartune.ui.component.motionBlurOnScroll
+import dev.citali.lunartune.ui.component.scrollMotionBlur
 import dev.citali.lunartune.viewmodels.HomeViewModel
 import kotlinx.coroutines.CoroutineScope
 import moe.rukamori.archivetune.innertube.pages.HomePage
@@ -408,7 +408,7 @@ private fun HomeContent(
                     contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
                     modifier =
                         Modifier
-                            .motionBlurOnScroll(lazyListState, enabled = motionBlur && !disableBlurForMotion)
+                            .scrollMotionBlur(lazyListState, enabled = motionBlur && !disableBlurForMotion)
                             .widthIn(max = HomeFeedMaxWidth)
                             .fillMaxWidth()
                             .align(Alignment.TopCenter),
