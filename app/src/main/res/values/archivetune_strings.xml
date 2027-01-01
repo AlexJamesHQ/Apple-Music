@@ -529,7 +529,6 @@
     <string name="settings_po_token_subtitle">Playback verification and visitor data</string>
     <string name="settings_storage_subtitle">Cache sizes and download folder</string>
     <string name="settings_updates_subtitle">Update checks and release notes</string>
-    <string name="settings_updates_version_subtitle">v%1$s · Update checks and release notes</string>
     <string name="settings_about_subtitle">Version, credits and license</string>
     <string name="settings_account_subtitle">Sign in and manage account sync</string>
     <string name="settings_stats_title">Listening Stats</string>
