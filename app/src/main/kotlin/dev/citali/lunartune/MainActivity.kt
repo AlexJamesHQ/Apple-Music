@@ -1953,10 +1953,7 @@ class MainActivity : FragmentActivity() {
                         dev.citali.lunartune.ui.component.LocalMenuState provides menuState,
                     ) {
                         Row(
-                            modifier =
-                                Modifier
-                                    .scrollMotionBlurEverywhere(enabled = motionBlur && !blurDisabled)
-                                    .liquidRipple(trigger = AppOpenRipple.trigger, enabled = rippleOn),
+                            modifier = Modifier.liquidRipple(trigger = AppOpenRipple.trigger, enabled = rippleOn),
                         ) {
                             AnimatedVisibility(
                                 visible =
@@ -2713,6 +2710,7 @@ class MainActivity : FragmentActivity() {
                                     modifier =
                                         Modifier
                                             .fillMaxSize()
+                                            .scrollMotionBlurEverywhere(enabled = motionBlur && !blurDisabled)
                                             .drawWithContent {
                                                 if (!playerBottomSheetState.isExpanded || aodModeEnabled) {
                                                     drawContent()
