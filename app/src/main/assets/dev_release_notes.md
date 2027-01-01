@@ -1,10 +1,13 @@
 ### What changed in v2.5
 January 02, 2027
 
-- Lyrics now show in time with the song whenever YouTube Music provides timed lyrics.
-- Songs are prepared one after another, so the next song starts sooner and playback is smoother.
-- YouTube decryption updates are on by default, so playback keeps working as YouTube changes.
+- New: Motion blur in Display settings. Content blurs while you scroll. Off by default. Android 13 and newer.
+- New: Ripple animation in Display settings. Plays once when the app opens. Off by default. Android 13 and newer.
+- Updates row now reads "Update checks and release notes", with the version shown below.
+- Synced lyrics come from YouTube Music's Android client, so more songs show timed lyrics.
+- Songs are prepared one after another, so the next song starts sooner.
+- The queue no longer crashes when YouTube sends an empty queue.
+- A track without a transcript now says so clearly, instead of a network error.
 - Low Data mode is off by default.
-- Last.fm and Libre.fm integration has been removed.
-- A track with no transcript now reports that clearly instead of an unexplained error.
-- The queue no longer crashes when YouTube sends back an empty queue.
+- Unused SoundCloud and Discord text has been removed from the app.
+- Settings search finds Motion blur and Ripple animation.
