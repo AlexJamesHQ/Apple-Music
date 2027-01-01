@@ -1,11 +1,10 @@
 ### What changed in v2.5
-January 01, 2027
+January 02, 2027
 
-- The mini player no longer covers the last setting.
-- The black band under it is gone, and the player no longer disappears on Home.
-- Infinity keeps six songs ready, so the music never stops.
-- Infinity follows the song you are playing, not the first one you started with.
-- The same artist no longer comes back a few songs later.
-- Skip a recommended song quickly and that artist waits a while.
-- Recommendations now learn what you finish and what you skip.
-- Downloads keep playing when there is no internet.
+- Lyrics now show in time with the song whenever YouTube Music provides timed lyrics.
+- Songs are prepared one after another, so the next song starts sooner and playback is smoother.
+- YouTube decryption updates are on by default, so playback keeps working as YouTube changes.
+- Low Data mode is off by default.
+- Last.fm and Libre.fm integration has been removed.
+- A track with no transcript now reports that clearly instead of an unexplained error.
+- The queue no longer crashes when YouTube sends back an empty queue.
