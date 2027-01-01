@@ -54,6 +54,8 @@ import dev.citali.lunartune.utils.dataStore
 import dev.citali.lunartune.utils.get
 import dev.citali.lunartune.utils.reportException
 import javax.inject.Inject
+import dev.citali.lunartune.aicontentfilter.FilterAiContentUseCase
+import dev.citali.lunartune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 
 sealed interface ArtistBlockState {
     data object Loading : ArtistBlockState
@@ -105,6 +107,8 @@ class ArtistViewModel
         private val database: MusicDatabase,
         observeArtistBlocked: ObserveArtistBlockedUseCase,
         private val setArtistBlocked: SetArtistBlockedUseCase,
+        private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
+        private val filterAiContent: FilterAiContentUseCase,
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         val artistId = savedStateHandle.get<String>("artistId")!!
@@ -165,6 +169,7 @@ class ArtistViewModel
                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                 val hideVideo = context.dataStore.get(HideVideoKey, false)
                 val blockedArtistIds = database.getBlockedArtistIds().toSet()
+                val aiContentFilterPolicy = loadAiContentFilterPolicy()
                 YouTube
                     .artist(artistId)
                     .onSuccess { page ->
@@ -173,10 +178,13 @@ class ArtistViewModel
                                 .map { section ->
                                     section.copy(
                                         items =
-                                            section.items
-                                                .filterExplicit(hideExplicit)
-                                                .filterVideo(hideVideo)
-                                                .filterBlockedArtists(blockedArtistIds),
+                                            filterAiContent(
+                                                section.items
+                                                    .filterExplicit(hideExplicit)
+                                                    .filterVideo(hideVideo)
+                                                    .filterBlockedArtists(blockedArtistIds),
+                                                aiContentFilterPolicy,
+                                            ),
                                     )
                                 }
 

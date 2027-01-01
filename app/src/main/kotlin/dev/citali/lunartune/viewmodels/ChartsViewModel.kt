@@ -14,6 +14,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import dev.citali.lunartune.aicontentfilter.FilterAiContentUseCase
+import dev.citali.lunartune.aicontentfilter.LoadAiContentFilterPolicyUseCase
 import dev.citali.lunartune.innertube.ChartsApi
 import moe.rukamori.archivetune.innertube.pages.ChartsPage
 import javax.inject.Inject
@@ -21,7 +23,10 @@ import javax.inject.Inject
 @HiltViewModel
 class ChartsViewModel
     @Inject
-    constructor() : ViewModel() {
+    constructor(
+        private val loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase,
+        private val filterAiContent: FilterAiContentUseCase,
+    ) : ViewModel() {
         private val _chartsPage = MutableStateFlow<ChartsPage?>(null)
         val chartsPage = _chartsPage.asStateFlow()
 
@@ -39,7 +44,7 @@ class ChartsViewModel
                 ChartsApi
                     .getChartsPage()
                     .onSuccess { page ->
-                        _chartsPage.value = page
+                        _chartsPage.value = page.withoutAiChannels()
                     }.onFailure { e ->
                         _error.value = "Failed to load charts: ${e.message}"
                     }
@@ -55,9 +60,10 @@ class ChartsViewModel
                     ChartsApi
                         .getChartsPage(continuation)
                         .onSuccess { newPage ->
+                            val filteredNewSections = newPage.withoutAiChannels().sections
                             _chartsPage.value =
                                 _chartsPage.value?.copy(
-                                    sections = _chartsPage.value?.sections.orEmpty() + newPage.sections,
+                                    sections = _chartsPage.value?.sections.orEmpty() + filteredNewSections,
                                     continuation = newPage.continuation,
                                 )
                         }.onFailure { e ->
@@ -66,5 +72,14 @@ class ChartsViewModel
                     _isLoading.value = false
                 }
             }
+        }
+
+        /** Charts are a browse page like any other, so the AI channel list applies here too. */
+        private suspend fun ChartsPage.withoutAiChannels(): ChartsPage {
+            val policy = loadAiContentFilterPolicy()
+            if (!policy.enabled) return this
+            return copy(
+                sections = sections.map { section -> section.copy(items = filterAiContent(section.items, policy)) },
+            )
         }
     }

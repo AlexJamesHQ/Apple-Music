@@ -57,6 +57,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import dev.citali.lunartune.aicontentfilter.LoadAiContentFilterPolicyUseCase
+import dev.citali.lunartune.aicontentfilter.normalizeChannelKey
 import androidx.media3.common.ParserException
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -351,6 +353,9 @@ class MusicService :
 
     @Inject
     lateinit var equalizerPlaybackController: EqualizerPlaybackController
+
+    @Inject
+    lateinit var loadAiContentFilterPolicy: LoadAiContentFilterPolicyUseCase
 
     private lateinit var audioManager: AudioManager
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -5022,10 +5027,31 @@ class MusicService :
                 queueTitle = initialStatus.title
             }
 
-            val candidates =
+            val rawCandidates =
                 initialStatus.items.filter { item ->
                     item.mediaId != currentMediaId
                 }
+            // A radio is a browse surface like any other, so blocked creators go here too - but a
+            // radio that filtering would gut is left whole: something to listen to beats an empty
+            // queue, and an empty one would only be refilled from the same tube on the next tick.
+            val aiCandidates =
+                withContext(Dispatchers.IO) {
+                    try {
+                        val policy = loadAiContentFilterPolicy()
+                        if (!policy.enabled || policy.blockedChannelKeys.isEmpty()) {
+                            rawCandidates
+                        } else {
+                            rawCandidates.filterNot { item -> item.hasBlockedCreator(policy.blockedChannelKeys) }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // A filter that cannot answer must not cost the listener their radio.
+                        Timber.w(e, "Start radio: AI content filter unavailable")
+                        rawCandidates
+                    }
+                }
+            val candidates = if (aiCandidates.size >= 3) aiCandidates else rawCandidates
             // The same seed makes YouTube answer with the same radio almost note for note, and the
             // server has no memory of what this device heard. The local memory does: a song played
             // or offered in the last day is dropped, and a radio that would come back nearly empty
@@ -10513,3 +10539,9 @@ private const val SkipSilenceMaxKeptUs = 400_000L
 private const val SkipSilenceMinVolumePercent = 10
 private const val SkipSilenceThresholdLevel: Short = 500
 
+/** True when the radio item's artist matches a channel key the AI content filter blocks. */
+private fun MediaItem.hasBlockedCreator(blockedKeys: Set<String>): Boolean {
+    val artist = mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: return false
+    val key = normalizeChannelKey(artist) ?: return false
+    return key in blockedKeys
+}
