@@ -474,7 +474,6 @@ private fun LinkTransferContent(
             onValueChange = onLinkChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.music_transfer_paste_hint)) },
-            placeholder = { Text(stringResource(R.string.music_transfer_paste_placeholder)) },
             singleLine = true,
             trailingIcon = {
                 TextButton(
