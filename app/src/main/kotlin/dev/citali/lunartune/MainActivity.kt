@@ -1953,7 +1953,10 @@ class MainActivity : FragmentActivity() {
                         dev.citali.lunartune.ui.component.LocalMenuState provides menuState,
                     ) {
                         Row(
-                            modifier = Modifier.liquidRipple(trigger = AppOpenRipple.trigger, enabled = rippleOn),
+                            modifier =
+                                Modifier
+                                    .scrollMotionBlurEverywhere(enabled = motionBlur && !blurDisabled)
+                                    .liquidRipple(trigger = AppOpenRipple.trigger, enabled = rippleOn),
                         ) {
                             AnimatedVisibility(
                                 visible =
@@ -2803,8 +2806,7 @@ class MainActivity : FragmentActivity() {
                                         modifier =
                                             Modifier
                                                 .fillMaxSize()
-                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                                                .scrollMotionBlurEverywhere(enabled = motionBlur && !blurDisabled),
+                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                                     ) {
                                         navigationBuilder(
                                             navController = navController,
