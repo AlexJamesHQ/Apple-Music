@@ -1141,7 +1141,7 @@ fun BottomSheetPlayer(
         while (true) {
             timber.log.Timber.tag("PlayerUi").d(
                 "player sheet expanded=%s dismissed=%s lyricsVisible=%s lyricsProgress=%.3f " +
-                    "lyricsMounted=%s song=%s style=%s",
+                    "lyricsMounted=%s song=%s style=%s background=%s",
                 state.isExpanded,
                 state.isDismissed,
                 isLyricsScreenVisible,
@@ -1149,6 +1149,7 @@ fun BottomSheetPlayer(
                 mikoLyricsMounted.value,
                 mediaMetadata?.id,
                 playerDesignStyle.name,
+                playerBackground.name,
             )
             delay(2_000L)
         }
@@ -2566,6 +2567,14 @@ internal fun V8PlayerBackdrop(
     }
     val backdropRequest = rememberOfflineArtworkImageRequest(currentUrl)
     val blurRadiusDp = 44.dp * (backdropBlurAmount.toFloat() / 100f)
+    // Modifier.blur builds a RenderEffect and an offscreen layer around a full-screen image, so it
+    // is worth keeping the same instance for as long as the radius stands: rebuilt on every
+    // recomposition - and this backdrop recomposes with the progress bar - it throws that layer
+    // away and rasterises a new one several times a second.
+    val backdropBlurModifier =
+        remember(blurRadiusDp) {
+            if (blurRadiusDp > 0.dp) Modifier.blur(blurRadiusDp) else Modifier
+        }
 
     Box(
         modifier =
@@ -2583,7 +2592,7 @@ internal fun V8PlayerBackdrop(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .then(if (blurRadiusDp > 0.dp) Modifier.blur(blurRadiusDp) else Modifier)
+                            .then(backdropBlurModifier)
                             .graphicsLayer {
                                 scaleX = 1.16f
                                 scaleY = 1.16f

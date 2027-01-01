@@ -17,6 +17,7 @@ import dev.citali.lunartune.lyrics.PreparedLyrics
 import dev.citali.lunartune.utils.reportException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +44,8 @@ enum class LyricsRenderError {
     INVALID_LYRICS,
 }
 
+private const val LYRICS_LOADING_TIMEOUT_MS = 8_000L
+
 @HiltViewModel
 class LyricsRenderViewModel
     @Inject
@@ -57,6 +60,7 @@ class LyricsRenderViewModel
         private val playbackClock = LyricsPlaybackClock()
 
         private var observationJob: Job? = null
+        private var loadingTimeoutJob: Job? = null
         private var binding: Binding? = null
         private var translationVisibilityJob: Job? = null
 
@@ -123,7 +127,7 @@ class LyricsRenderViewModel
             observationJob =
                 viewModelScope.launch {
                     prepareLyrics.observe(nextBinding.mediaId, nextBinding.durationMs).collect { result ->
-                        _state.value =
+                        val resolved =
                             result.fold(
                                 onSuccess = { lyrics ->
                                     when {
@@ -138,6 +142,23 @@ class LyricsRenderViewModel
                                     LyricsRenderScreenState.Error(LyricsRenderError.INVALID_LYRICS)
                                 },
                             )
+                        if (resolved !is LyricsRenderScreenState.Loading) {
+                            loadingTimeoutJob?.cancel()
+                            loadingTimeoutJob = null
+                        }
+                        _state.value = resolved
+                    }
+                }
+            // A song that has no lyrics anywhere leaves the store with nothing to observe, and
+            // "nothing yet" is indistinguishable from "nothing ever" downstream: the lyrics page
+            // then sits on its loading skeleton - an animation - for as long as it stays open. A
+            // bounded wait turns that into the empty state the page already knows how to draw.
+            loadingTimeoutJob?.cancel()
+            loadingTimeoutJob =
+                viewModelScope.launch {
+                    delay(LYRICS_LOADING_TIMEOUT_MS)
+                    if (binding == nextBinding && _state.value is LyricsRenderScreenState.Loading) {
+                        _state.value = LyricsRenderScreenState.Empty
                     }
                 }
         }
