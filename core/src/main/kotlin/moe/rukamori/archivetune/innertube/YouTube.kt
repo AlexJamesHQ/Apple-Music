@@ -2367,13 +2367,22 @@ object YouTube {
         runCatching {
             val currentAuthState = currentPlaybackAuthState()
             val response =
-                innerTube
-                    .getTranscript(
-                        client = WEB_REMIX,
-                        videoId = videoId,
-                        authState = currentAuthState,
-                        poToken = currentAuthState.resolveSubsPoToken(WEB_REMIX, videoId),
-                    ).body<GetTranscriptResponse>()
+                try {
+                    innerTube
+                        .getTranscript(
+                            client = WEB_REMIX,
+                            videoId = videoId,
+                            authState = currentAuthState,
+                            poToken = currentAuthState.resolveSubsPoToken(WEB_REMIX, videoId),
+                        ).body<GetTranscriptResponse>()
+                } catch (e: ClientRequestException) {
+                    // YouTube answers 400 "Precondition check failed" for tracks with no transcript
+                    // (or without the subtitle token). That is an answer, not a network fault.
+                    if (e.response.status == HttpStatusCode.BadRequest) {
+                        throw IllegalStateException("No transcript is available for $videoId", e)
+                    }
+                    throw e
+                }
             response.actions
                 ?.firstOrNull()
                 ?.updateEngagementPanelAction
