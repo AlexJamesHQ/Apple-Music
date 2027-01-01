@@ -501,7 +501,7 @@ fun buildSettingsGroups(
                 if (hasUpdate) {
                     stringResource(R.string.new_version_available)
                 } else {
-                    stringResource(R.string.settings_updates_subtitle)
+                    stringResource(R.string.settings_updates_version_subtitle, BuildConfig.VERSION_NAME)
                 },
             showUpdateIndicator = hasUpdate,
             accentColor =
