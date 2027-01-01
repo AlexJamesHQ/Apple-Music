@@ -8392,8 +8392,19 @@ class MusicService :
                 nextStreamPreloadJob?.cancel()
                 nextStreamPreloadTargetIds = targetIds
                 scope.launch(Dispatchers.IO) {
-                    targetIds.forEach { mediaId ->
+                    Timber.tag("Preload").i(
+                        "Preload queue: warming %d streams, one every %dms",
+                        targetIds.size,
+                        PRELOAD_QUEUE_GAP_MS,
+                    )
+                    targetIds.forEachIndexed { index, mediaId ->
                         currentCoroutineContext().ensureActive()
+                        // the first stream is the one a skip needs: it goes at once, the rest
+                        // are spread out so their heavy parsing does not land in one burst
+                        if (index > 0) {
+                            awaitPlaybackSettledForPreload()
+                            delay(PRELOAD_QUEUE_GAP_MS)
+                        }
                         preloadNextStream(mediaId)
                     }
                 }.also { nextStreamPreloadJob = it }
@@ -8407,6 +8418,16 @@ class MusicService :
                     }
                 }
             }
+        }
+    }
+
+    /** Waits (bounded) while a crossfade or a buffering player is busy, so preloading stays off the critical frames. */
+    private suspend fun awaitPlaybackSettledForPreload() {
+        val deadline = System.currentTimeMillis() + PRELOAD_SETTLE_MAX_WAIT_MS
+        while (System.currentTimeMillis() < deadline) {
+            val buffering = withContext(Dispatchers.Main) { player.playbackState == Player.STATE_BUFFERING }
+            if (!isCrossfading && !buffering) return
+            delay(PRELOAD_SETTLE_POLL_MS)
         }
     }
 
@@ -10513,6 +10534,11 @@ class MusicService :
         const val STALL_RECOVERY_CROSS_CLIENT_TIMEOUT_MS = 20_000L
         // Bound the full YouTube stream URL resolution, including client fallbacks.
         const val PLAYBACK_STREAM_RESOLUTION_TIMEOUT_MS = 45_000L
+        // preloads after the first one are spaced this far apart
+        const val PRELOAD_QUEUE_GAP_MS = 700L
+        // how often a busy player is checked, and the longest a preload waits for it
+        const val PRELOAD_SETTLE_POLL_MS = 150L
+        const val PRELOAD_SETTLE_MAX_WAIT_MS = 3_000L
         const val CROSSFADE_MIN_BUFFER_MS = 25_000
         const val CROSSFADE_MAX_BUFFER_MS = 60_000
         const val CROSSFADE_FRAME_MS = 32L
