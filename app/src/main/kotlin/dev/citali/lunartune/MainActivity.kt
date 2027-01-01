@@ -235,9 +235,12 @@ import dev.citali.lunartune.constants.CustomThemeColorKey
 import dev.citali.lunartune.constants.DarkModeKey
 import dev.citali.lunartune.constants.DefaultOpenTabKey
 import dev.citali.lunartune.constants.DisableAnimationsKey
+import dev.citali.lunartune.constants.DisableBlurKey
+import dev.citali.lunartune.constants.MotionBlurKey
 import dev.citali.lunartune.constants.RippleAnimationKey
 import dev.citali.lunartune.ui.component.AppOpenRipple
 import dev.citali.lunartune.ui.component.liquidRipple
+import dev.citali.lunartune.ui.component.scrollMotionBlurEverywhere
 import dev.citali.lunartune.constants.DisableScreenshotKey
 import dev.citali.lunartune.constants.DynamicThemeKey
 import dev.citali.lunartune.constants.EnableHapticFeedbackKey
@@ -878,6 +881,8 @@ class MainActivity : FragmentActivity() {
             // wired into the window recomposer — no more scattered snap()/tween(0).
             AppMotion.enabled = !disableAnimations
             val rippleAnimation by rememberPreference(RippleAnimationKey, defaultValue = false)
+            val motionBlur by rememberPreference(MotionBlurKey, defaultValue = false)
+            val blurDisabled by rememberPreference(DisableBlurKey, defaultValue = false)
             val rippleOn = rippleAnimation && !disableAnimations
             LaunchedEffect(rippleOn) {
                 if (rippleOn) AppOpenRipple.fireOnce()
@@ -2798,7 +2803,8 @@ class MainActivity : FragmentActivity() {
                                         modifier =
                                             Modifier
                                                 .fillMaxSize()
-                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
+                                                .scrollMotionBlurEverywhere(enabled = motionBlur && !blurDisabled),
                                     ) {
                                         navigationBuilder(
                                             navController = navController,

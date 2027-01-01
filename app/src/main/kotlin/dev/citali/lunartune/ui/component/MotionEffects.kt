@@ -6,7 +6,7 @@
  *
  * The liquid ripple and directional motion-blur shaders in this file are adapted from
  * sameerasw/Island, Copyright (c) 2025 Sameera Sandakelum, released under the MIT License.
- * The MIT notice is kept in the app's open-source notices.
+ * The MIT notice is kept in THIRD_PARTY_NOTICES.txt.
  */
 
 package dev.citali.lunartune.ui.component
@@ -18,10 +18,10 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,8 +31,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.channels.Channel
 import kotlin.math.abs
 
 private const val LIQUID_RIPPLE_AGSL = """
@@ -212,75 +215,75 @@ private object Api33LiquidRipple {
 }
 
 /**
- * Blurs a scrolling list along its scroll direction in proportion to its speed, and fades the
- * blur out when the list stops. Android 13 (API 33) and newer only.
+ * Blurs the whole content area along the scroll direction in proportion to how fast any list
+ * or scroll area inside it is moving. It listens to nested scrolling, so Home, Settings, Library,
+ * Playlists and Albums all use it without each screen changing. Android 13 (API 33) and newer only.
  */
-fun Modifier.scrollMotionBlur(
-    listState: LazyListState,
-    enabled: Boolean = true,
-): Modifier =
+fun Modifier.scrollMotionBlurEverywhere(enabled: Boolean = true): Modifier =
     composed {
         if (!enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return@composed this
         }
 
-        val animatedVelocity = remember { Animatable(0f) }
-
-        LaunchedEffect(listState) {
-            var prevPosition = listScrollPosition(listState)
-            var prevTimeNanos = 0L
-
-            while (isActive) {
-                var newVelocityToSnap = 0f
-                withFrameNanos { frameTimeNanos ->
-                    val currentPosition = listScrollPosition(listState)
-                    if (prevTimeNanos != 0L) {
-                        val dtMs = (frameTimeNanos - prevTimeNanos) / 1_000_000.0f
-                        if (dtMs in 1f..100f) {
-                            val delta = currentPosition - prevPosition
-                            val targetVelocity = (delta / dtMs).coerceIn(-3f, 3f)
-                            if (abs(delta) > 0.1f && listState.isScrollInProgress) {
-                                newVelocityToSnap = animatedVelocity.value * 0.35f + targetVelocity * 0.65f
-                            } else {
-                                val decayed = animatedVelocity.value * 0.45f
-                                newVelocityToSnap = if (abs(decayed) < 0.01f) 0f else decayed
-                            }
-                        } else {
-                            newVelocityToSnap = 0f
-                        }
-                    }
-                    prevPosition = currentPosition
-                    prevTimeNanos = frameTimeNanos
-                }
-                animatedVelocity.snapTo(newVelocityToSnap)
-            }
-        }
-
-        LaunchedEffect(listState.isScrollInProgress) {
-            if (!listState.isScrollInProgress) {
-                animatedVelocity.animateTo(0f, animationSpec = tween(60))
-            }
-        }
+        val tracker = remember { ScrollVelocityTracker() }
+        LaunchedEffect(tracker) { tracker.run() }
 
         Api33ScrollBlur.applyScrollMotionBlur(
-            modifier = Modifier,
-            animatedVelocity = animatedVelocity,
+            modifier = Modifier.nestedScroll(tracker.connection),
+            velocity = { tracker.velocity },
             isHorizontal = false,
         )
     }
 
-/** Approximate scroll offset in pixels for a lazy list, from its first visible item and offset. */
-private fun listScrollPosition(state: LazyListState): Float {
-    val visible = state.layoutInfo.visibleItemsInfo
-    val averageItemSize =
-        visible
-            .takeIf { it.isNotEmpty() }
-            ?.map { it.size.toFloat() }
-            ?.average()
-            ?.toFloat()
-            ?.takeIf { it > 0f }
-            ?: 100f
-    return state.firstVisibleItemIndex * averageItemSize + state.firstVisibleItemScrollOffset
+/**
+ * Turns the scroll distances that descendants actually consume into a smoothed velocity.
+ * It only runs frames while something is scrolling, so it costs nothing when idle.
+ */
+private class ScrollVelocityTracker {
+    var velocity by mutableFloatStateOf(0f)
+        private set
+
+    private var pendingPx = 0f
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
+    val connection =
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                pendingPx += consumed.y
+                wake.trySend(Unit)
+                return Offset.Zero
+            }
+        }
+
+    suspend fun run() {
+        while (true) {
+            wake.receive()
+            var smoothed = 0f
+            var lastNanos = 0L
+            do {
+                withFrameNanos { frameNanos ->
+                    val dtMs =
+                        if (lastNanos == 0L) {
+                            16f
+                        } else {
+                            ((frameNanos - lastNanos) / 1_000_000f).coerceIn(1f, 100f)
+                        }
+                    lastNanos = frameNanos
+                    val target = (pendingPx / dtMs).coerceIn(-3f, 3f)
+                    pendingPx = 0f
+                    smoothed =
+                        if (target != 0f) smoothed * 0.35f + target * 0.65f else smoothed * 0.45f
+                    if (abs(smoothed) < 0.01f) smoothed = 0f
+                    velocity = smoothed
+                }
+            } while (smoothed != 0f || pendingPx != 0f)
+            velocity = 0f
+        }
+    }
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -288,13 +291,13 @@ private object Api33ScrollBlur {
     @Composable
     fun applyScrollMotionBlur(
         modifier: Modifier,
-        animatedVelocity: Animatable<Float, *>,
+        velocity: () -> Float,
         isHorizontal: Boolean,
     ): Modifier {
         val shader = remember { RuntimeShader(DIRECTIONAL_BLUR_AGSL) }
 
         return modifier.graphicsLayer {
-            val vel = animatedVelocity.value
+            val vel = velocity()
             if (abs(vel) > 0.05f) {
                 shader.setFloatUniform("resolution", size.width, size.height)
                 shader.setFloatUniform("scrollVelocity", vel)
