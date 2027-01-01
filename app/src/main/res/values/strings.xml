@@ -481,6 +481,10 @@
     <string name="disable_blur_desc">Disable blur effects throughout the app</string>
     <string name="disable_animations">Disable animations</string>
     <string name="disable_animations_desc">Disable most app animations. Recommended for low-end devices</string>
+    <string name="motion_blur">Motion blur</string>
+    <string name="motion_blur_desc">Blur lists while they scroll fast. Android 12 and newer</string>
+    <string name="ripple_animation">Ripple animation</string>
+    <string name="ripple_animation_desc">Play a ripple when the app opens</string>
     <string name="force_high_refresh_rate">Force high refresh rate</string>
     <string name="max_supported_refresh_rate">Max supported: %1$d Hz</string>
     <string name="blur_intensity">Blur intensity</string>

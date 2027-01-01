@@ -235,6 +235,8 @@ import dev.citali.lunartune.constants.CustomThemeColorKey
 import dev.citali.lunartune.constants.DarkModeKey
 import dev.citali.lunartune.constants.DefaultOpenTabKey
 import dev.citali.lunartune.constants.DisableAnimationsKey
+import dev.citali.lunartune.constants.RippleAnimationKey
+import dev.citali.lunartune.ui.component.appOpenRipple
 import dev.citali.lunartune.constants.DisableScreenshotKey
 import dev.citali.lunartune.constants.DynamicThemeKey
 import dev.citali.lunartune.constants.EnableHapticFeedbackKey
@@ -874,6 +876,7 @@ class MainActivity : FragmentActivity() {
             // every animation in the app reads it via the MotionDurationScale
             // wired into the window recomposer — no more scattered snap()/tween(0).
             AppMotion.enabled = !disableAnimations
+            val rippleAnimation by rememberPreference(RippleAnimationKey, defaultValue = false)
             val forceHighRefreshRate by rememberPreference(
                 ForceHighRefreshRateKey,
                 defaultValue = true,
@@ -1939,7 +1942,9 @@ class MainActivity : FragmentActivity() {
                         dev.citali.lunartune.ui.component.LocalBottomSheetPageState provides bottomSheetPageState,
                         dev.citali.lunartune.ui.component.LocalMenuState provides menuState,
                     ) {
-                        Row {
+                        Row(
+                            modifier = Modifier.appOpenRipple(enabled = rippleAnimation && !disableAnimations),
+                        ) {
                             AnimatedVisibility(
                                 visible =
                                     useRail &&

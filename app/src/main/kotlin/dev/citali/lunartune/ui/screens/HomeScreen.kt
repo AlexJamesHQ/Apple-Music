@@ -91,6 +91,9 @@ import dev.citali.lunartune.ui.component.MenuState
 import dev.citali.lunartune.ui.component.ScreenImageHeader
 import dev.citali.lunartune.ui.utils.SnapLayoutInfoProvider
 import dev.citali.lunartune.utils.rememberPreference
+import dev.citali.lunartune.constants.DisableBlurKey
+import dev.citali.lunartune.constants.MotionBlurKey
+import dev.citali.lunartune.ui.component.motionBlurOnScroll
 import dev.citali.lunartune.viewmodels.HomeViewModel
 import kotlinx.coroutines.CoroutineScope
 import moe.rukamori.archivetune.innertube.pages.HomePage
@@ -116,6 +119,8 @@ fun HomeScreen(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
 
     val lazyListState = rememberLazyListState()
+    val (motionBlur) = rememberPreference(MotionBlurKey, false)
+    val (disableBlurForMotion) = rememberPreference(DisableBlurKey, false)
     val forgottenFavoritesGridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -403,6 +408,7 @@ private fun HomeContent(
                     contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
                     modifier =
                         Modifier
+                            .motionBlurOnScroll(lazyListState, enabled = motionBlur && !disableBlurForMotion)
                             .widthIn(max = HomeFeedMaxWidth)
                             .fillMaxWidth()
                             .align(Alignment.TopCenter),
