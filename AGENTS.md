@@ -22,7 +22,7 @@ playback, word-synced lyrics, offline downloads, playlist import and Last.fm/Lis
 
 | Thing | Value | Where |
 |---|---|---|
-| `versionCode` / `versionName` | **255** / **"2.5"** | `app/build.gradle.kts` |
+| `versionCode` / `versionName` | **270** / **"2.5"** | `app/build.gradle.kts` |
 | `applicationId` | `com.alexjames.applemusic` | `app/build.gradle.kts` |
 | Gradle `namespace` | the legacy upstream package id, kept unchanged on purpose (read it from the file) | `app/build.gradle.kts` |
 | Released APK filename | exactly `Apple-Music.apk` (no version in the name) | CI copies to `dist/Apple-Music.apk` |
@@ -39,7 +39,7 @@ app/                 the Android app (Compose, MVVM). 625 Kotlin files under
                      app/src/main/kotlin/dev/citali/<legacy-id>/
   about/             About screen: hero, credits, contributor fetch
   playback/          MusicService, queue, players, sleep timer, crossfade
-  playlistimport/    "Paste a link" importer (Spotify/Apple/YT Music/Deezer/SoundCloud)
+  playlistimport/    "Paste a link" importer (Spotify/Apple/YT Music/Deezer)
   scrobbling/        Last.fm + ListenBrainz settings and routing
   utils/             ScrobbleManager, HeaderStatus, ComposeToImage (share cards), etc.
   ui/                245 files: screens, components, theme, menus
@@ -53,7 +53,7 @@ shazamkit/           audio recognition
 spotifycore/         Spotify metadata helpers
 buildSrc/            Gradle tasks, incl. GenerateIconPackTask (icon packs)
 IconPack/            shipped icon-pack SVG catalog (Mochy, the fork's one icon)
-core/, lyrics/, morideobfuscator/   **git submodules** (rukamori/*) — not vendored
+core/ is vendored in the repo; lyrics/, morideobfuscator/ are **git submodules** (rukamori/*)
 docs/                the website: index.html + assets/ → GitHub Pages
 fastlane/            store metadata + screenshots (same files README shows)
 assets/              images used by README only (not by the build)
@@ -147,7 +147,7 @@ CI: `.github/workflows/build.yml`, one matrix entry (`gms-mobile-universal`), ~1
 
 1. `./gradlew assembleGmsMobileUniversalRelease` (or a CI `workflow_dispatch` run) is green.
 2. Strings are in `strings.xml`, not hardcoded; the app still opens offline.
-3. No upstream project name in user-visible text; version still 2.5 / 255 unless the task says otherwise.
+3. No upstream project name in user-visible text; version still 2.5 / 270 unless the task says otherwise.
 4. If `docs/` changed, the page still has no external dependencies and its metadata still points
    at a real image.
 5. Commit message starts with `Apple-Music:` and the diff contains only the intended change.
@@ -164,7 +164,7 @@ CI: `.github/workflows/build.yml`, one matrix entry (`gms-mobile-universal`), ~1
 
 ## Cutting a release
 
-1. Bump `versionCode` by at least one and set `versionName` — never lower either. 2.5 is 255, so
+1. Bump `versionCode` by at least one and set `versionName` — never lower either. 2.5 is 270, so
    the next release is 2.6 / 256.
 2. Add `.github/release-notes/Apple-Music-vX.Y.md`: the filename must match the `versionName`
    character for character, first line `### What changed in vX.Y`, second line the release date.
@@ -185,7 +185,7 @@ before merging:
 | Where | Release value | Test value |
 |---|---|---|
 | `app/build.gradle.kts` | `com.alexjames.applemusic` | `com.alexjames.applemusic.dev` |
-| `app/build.gradle.kts` | `versionCode = 255` | any number on its own ladder, never lower than the last test build |
+| `app/build.gradle.kts` | `versionCode = 270` | any number on its own ladder, never lower than the last test build |
 | `res/values/app_name.xml` | `Apple Music` | `Apple Music DEV` |
 | `res/xml-v25/shortcuts.xml` | `com.alexjames.applemusic` (3×) | `com.alexjames.applemusic.dev` |
 

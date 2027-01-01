@@ -2186,7 +2186,8 @@ object YouTube {
                         ?.content
                         ?.musicQueueRenderer
                         ?.content
-                        ?.playlistPanelRenderer!!
+                        ?.playlistPanelRenderer
+                        ?: throw IllegalStateException("YouTube sent no queue for ${endpoint.videoId}")
             val title =
                 response.contents.singleColumnMusicWatchNextResultsRenderer
                     ?.tabbedRenderer

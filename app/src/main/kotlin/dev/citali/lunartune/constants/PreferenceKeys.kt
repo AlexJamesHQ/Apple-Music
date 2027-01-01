@@ -347,28 +347,6 @@ enum class PlayerStreamClient {
     ANDROID_MUSIC,
 }
 
-val DefaultStreamSources =
-    listOf(
-        PlayerStreamClient.WEB_REMIX,
-        PlayerStreamClient.ANDROID_VR,
-        PlayerStreamClient.TVHTML5,
-        PlayerStreamClient.WEB_CREATOR,
-        PlayerStreamClient.VISION_OS,
-    )
-
-fun PlayerStreamClient.isSelectableStreamSource(): Boolean = this in DefaultStreamSources
-
-fun deserializeStreamSourcesOrder(orderStr: String?): List<PlayerStreamClient> {
-    val parsed =
-        orderStr
-            .orEmpty()
-            .split(",")
-            .mapNotNull { name ->
-                PlayerStreamClient.entries.find { it.name == name.trim() }?.takeIf { it.isSelectableStreamSource() }
-            }.distinct()
-    return parsed + DefaultStreamSources.filterNot { it in parsed }
-}
-
 val PersistentQueueKey = booleanPreferencesKey("persistentQueue")
 val PermanentShuffleKey = booleanPreferencesKey("permanentShuffle")
 val SkipSilenceKey = booleanPreferencesKey("skipSilence")
