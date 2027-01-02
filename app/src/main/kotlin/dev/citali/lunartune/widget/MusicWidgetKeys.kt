@@ -25,6 +25,8 @@ object MusicWidgetKeys {
     val IS_EXPLICIT = booleanPreferencesKey("widget_is_explicit")
     val IS_LIKED = booleanPreferencesKey("widget_is_liked")
     val IS_BLUETOOTH = booleanPreferencesKey("widget_is_bluetooth")
+    // True when nothing is playing but the last played track is still shown.
+    val IS_IDLE = booleanPreferencesKey("widget_is_idle")
     val SHARE_ID = stringPreferencesKey("widget_share_id")
     val DURATION_MS = longPreferencesKey("widget_duration_ms")
     val LISTENING_TIME = stringPreferencesKey("widget_listening_time")

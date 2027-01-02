@@ -124,6 +124,13 @@ internal class MusicServiceWidgetUpdater(
         val artworkUri = meta?.artworkUri
         val songKey = mediaItem?.mediaId ?: meta?.title?.toString()
 
+        // Nothing playing: keep the last played track on the widgets instead of blanking them.
+        if (mediaItem == null) {
+            artJob?.cancel()
+            markIdle(installedTargets)
+            return
+        }
+
         // Phase 1: push text + playback state immediately. Only already-cached art is
         // attached here so a cold album-art fetch can never delay the first update.
         val cachedArt = artworkUri?.let { peekCachedArt(it) }
@@ -274,8 +281,32 @@ internal class MusicServiceWidgetUpdater(
         }
     }
 
+    /** Shows the last played track as idle. Widgets that never had a track keep the empty state. */
+    private suspend fun markIdle(installedTargets: List<InstalledWidgetTarget>) {
+        installedTargets.forEach { installedTarget ->
+            runCatching {
+                installedTarget.ids.forEach { id ->
+                    updateAppWidgetState(service, PreferencesGlanceStateDefinition, id) { prefs ->
+                        prefs.toMutableWidgetPreferences().apply {
+                            if (!prefs[MusicWidgetKeys.TRACK_TITLE].isNullOrBlank()) {
+                                this[MusicWidgetKeys.IS_IDLE] = true
+                                this[MusicWidgetKeys.IS_PLAYING] = false
+                                this[MusicWidgetKeys.IS_AVAILABLE] = true
+                            }
+                        }
+                    }
+                    installedTarget.target.widget.update(service, id)
+                }
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                reportException(error)
+            }
+        }
+    }
+
     private fun Preferences.toMutableWidgetPreferences(): MutablePreferences =
         mutablePreferencesOf().also { mutable ->
+            this[MusicWidgetKeys.IS_IDLE]?.let { mutable[MusicWidgetKeys.IS_IDLE] = it }
             this[MusicWidgetKeys.TRACK_TITLE]?.let { mutable[MusicWidgetKeys.TRACK_TITLE] = it }
             this[MusicWidgetKeys.TRACK_ARTIST]?.let { mutable[MusicWidgetKeys.TRACK_ARTIST] = it }
             this[MusicWidgetKeys.ART_PATH]?.let { mutable[MusicWidgetKeys.ART_PATH] = it }
@@ -305,6 +336,7 @@ internal class MusicServiceWidgetUpdater(
         this[MusicWidgetKeys.DURATION_MS] = snapshot.durationMs
         this[MusicWidgetKeys.IS_EXPLICIT] = snapshot.isExplicit
         this[MusicWidgetKeys.IS_LIKED] = snapshot.isLiked
+        this[MusicWidgetKeys.IS_IDLE] = false
         this[MusicWidgetKeys.IS_BLUETOOTH] = snapshot.isBluetooth
         val shareId = snapshot.shareId
         if (shareId != null) this[MusicWidgetKeys.SHARE_ID] = shareId else remove(MusicWidgetKeys.SHARE_ID)
