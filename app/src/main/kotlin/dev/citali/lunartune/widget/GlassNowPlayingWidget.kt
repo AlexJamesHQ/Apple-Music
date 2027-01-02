@@ -9,6 +9,7 @@
 package dev.citali.lunartune.widget
 
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
@@ -30,7 +31,7 @@ import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -136,11 +137,18 @@ private fun GlassNowPlayingContent(context: Context) {
                             .size(40.dp)
                             .background(GlassChip)
                             .cornerRadius(20.dp)
-                            .clickable(actionRunCallback<OpenOutputSwitcherAction>()),
+                            .clickable(actionStartActivity(Intent(context, OutputSwitcherActivity::class.java))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
-                        provider = ImageProvider(R.drawable.am_airplay_audio),
+                        provider =
+                            ImageProvider(
+                                if (prefs[MusicWidgetKeys.IS_BLUETOOTH] == true) {
+                                    R.drawable.widget_headphones
+                                } else {
+                                    R.drawable.am_airplay_audio
+                                },
+                            ),
                         contentDescription = context.getString(R.string.widget_audio_output),
                         colorFilter = ColorFilter.tint(GlassText),
                         modifier = GlanceModifier.size(22.dp),

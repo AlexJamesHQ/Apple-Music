@@ -58,6 +58,7 @@ internal data class WidgetPlaybackState(
     val isAvailable: Boolean,
     val dominantColor: Int?,
     val playbackPosition: Float,
+    val isIdle: Boolean,
 )
 
 @Immutable
@@ -76,6 +77,7 @@ internal data class WidgetPalette(
 
 internal fun Preferences.toWidgetPlaybackState(context: Context): WidgetPlaybackState {
     val isAvailable = this[MusicWidgetKeys.IS_AVAILABLE] ?: false
+    val isIdle = this[MusicWidgetKeys.IS_IDLE] ?: false
     val rawTitle = this[MusicWidgetKeys.TRACK_TITLE].orEmpty()
     val rawArtist = this[MusicWidgetKeys.TRACK_ARTIST].orEmpty()
 
@@ -88,12 +90,15 @@ internal fun Preferences.toWidgetPlaybackState(context: Context): WidgetPlayback
                 !isAvailable -> context.getString(R.string.widget_tap_to_open)
                 rawArtist.isNotBlank() -> rawArtist
                 else -> context.getString(R.string.unknown_artist)
+            }.let { text ->
+                if (isIdle) context.getString(R.string.widget_last_played, text) else text
             },
         isPlaying = this[MusicWidgetKeys.IS_PLAYING] ?: false,
         artPath = this[MusicWidgetKeys.ART_PATH],
         isAvailable = isAvailable,
         dominantColor = this[MusicWidgetKeys.DOMINANT_COLOR],
         playbackPosition = (this[MusicWidgetKeys.PLAYBACK_POSITION] ?: 0f).coerceIn(0f, 1f),
+        isIdle = this[MusicWidgetKeys.IS_IDLE] ?: false,
     )
 }
 

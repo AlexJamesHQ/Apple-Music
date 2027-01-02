@@ -12,6 +12,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.Uri
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -22,6 +24,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.palette.graphics.Palette
 import coil3.imageLoader
@@ -122,6 +125,13 @@ internal class MusicServiceWidgetUpdater(
         val artworkUri = meta?.artworkUri
         val songKey = mediaItem?.mediaId ?: meta?.title?.toString()
 
+        // Nothing playing: keep the last played track on the widgets instead of blanking them.
+        if (mediaItem == null) {
+            artJob?.cancel()
+            markIdle(installedTargets)
+            return
+        }
+
         // Phase 1: push text + playback state immediately. Only already-cached art is
         // attached here so a cold album-art fetch can never delay the first update.
         val cachedArt = artworkUri?.let { peekCachedArt(it) }
@@ -134,8 +144,9 @@ internal class MusicServiceWidgetUpdater(
                 isAvailable = mediaItem != null,
                 playbackPosition = player.playbackProgress(),
                 durationMs = player.duration.coerceAtLeast(0L),
+                isBluetooth = isBluetoothAudioConnected(),
                 isLiked = service.isCurrentSongLiked,
-                shareId = mediaItem?.mediaId?.takeUnless { it.isLocalMediaId() },
+                shareId = mediaItem.youTubeVideoId(),
                 isExplicit = player.currentMediaItem?.metadata?.explicit == true,
                 artPath = cachedArt?.absolutePath,
                 dominantColor = cachedArt?.let { extractDominantColor(it) },
@@ -163,8 +174,9 @@ internal class MusicServiceWidgetUpdater(
                         isAvailable = true,
                         playbackPosition = player.playbackProgress(),
                         durationMs = player.duration.coerceAtLeast(0L),
+                        isBluetooth = isBluetoothAudioConnected(),
                         isLiked = service.isCurrentSongLiked,
-                        shareId = current?.mediaId?.takeUnless { it.isLocalMediaId() },
+                        shareId = current.youTubeVideoId(),
                         isExplicit = current?.metadata?.explicit == true,
                         artPath = artFile.absolutePath,
                         dominantColor = extractDominantColor(artFile),
@@ -270,8 +282,32 @@ internal class MusicServiceWidgetUpdater(
         }
     }
 
+    /** Shows the last played track as idle. Widgets that never had a track keep the empty state. */
+    private suspend fun markIdle(installedTargets: List<InstalledWidgetTarget>) {
+        installedTargets.forEach { installedTarget ->
+            runCatching {
+                installedTarget.ids.forEach { id ->
+                    updateAppWidgetState(service, PreferencesGlanceStateDefinition, id) { prefs ->
+                        prefs.toMutableWidgetPreferences().apply {
+                            if (!prefs[MusicWidgetKeys.TRACK_TITLE].isNullOrBlank()) {
+                                this[MusicWidgetKeys.IS_IDLE] = true
+                                this[MusicWidgetKeys.IS_PLAYING] = false
+                                this[MusicWidgetKeys.IS_AVAILABLE] = true
+                            }
+                        }
+                    }
+                    installedTarget.target.widget.update(service, id)
+                }
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                reportException(error)
+            }
+        }
+    }
+
     private fun Preferences.toMutableWidgetPreferences(): MutablePreferences =
         mutablePreferencesOf().also { mutable ->
+            this[MusicWidgetKeys.IS_IDLE]?.let { mutable[MusicWidgetKeys.IS_IDLE] = it }
             this[MusicWidgetKeys.TRACK_TITLE]?.let { mutable[MusicWidgetKeys.TRACK_TITLE] = it }
             this[MusicWidgetKeys.TRACK_ARTIST]?.let { mutable[MusicWidgetKeys.TRACK_ARTIST] = it }
             this[MusicWidgetKeys.ART_PATH]?.let { mutable[MusicWidgetKeys.ART_PATH] = it }
@@ -282,6 +318,7 @@ internal class MusicServiceWidgetUpdater(
             this[MusicWidgetKeys.IS_EXPLICIT]?.let { mutable[MusicWidgetKeys.IS_EXPLICIT] = it }
             this[MusicWidgetKeys.IS_LIKED]?.let { mutable[MusicWidgetKeys.IS_LIKED] = it }
             this[MusicWidgetKeys.SHARE_ID]?.let { mutable[MusicWidgetKeys.SHARE_ID] = it }
+            this[MusicWidgetKeys.IS_BLUETOOTH]?.let { mutable[MusicWidgetKeys.IS_BLUETOOTH] = it }
             this[MusicWidgetKeys.DURATION_MS]?.let { mutable[MusicWidgetKeys.DURATION_MS] = it }
             this[MusicWidgetKeys.LISTENING_TIME]?.let { mutable[MusicWidgetKeys.LISTENING_TIME] = it }
             this[MusicWidgetKeys.TOTAL_PLAYS]?.let { mutable[MusicWidgetKeys.TOTAL_PLAYS] = it }
@@ -294,12 +331,14 @@ internal class MusicServiceWidgetUpdater(
     private fun MutablePreferences.writeSnapshot(snapshot: WidgetSnapshot) {
         this[MusicWidgetKeys.TRACK_TITLE] = snapshot.title
         this[MusicWidgetKeys.TRACK_ARTIST] = snapshot.artist
+        this[MusicWidgetKeys.IS_IDLE] = false
         this[MusicWidgetKeys.IS_PLAYING] = snapshot.isPlaying
         this[MusicWidgetKeys.IS_AVAILABLE] = snapshot.isAvailable
         this[MusicWidgetKeys.PLAYBACK_POSITION] = snapshot.playbackPosition
         this[MusicWidgetKeys.DURATION_MS] = snapshot.durationMs
         this[MusicWidgetKeys.IS_EXPLICIT] = snapshot.isExplicit
         this[MusicWidgetKeys.IS_LIKED] = snapshot.isLiked
+        this[MusicWidgetKeys.IS_BLUETOOTH] = snapshot.isBluetooth
         val shareId = snapshot.shareId
         if (shareId != null) this[MusicWidgetKeys.SHARE_ID] = shareId else remove(MusicWidgetKeys.SHARE_ID)
 
@@ -436,6 +475,24 @@ internal class MusicServiceWidgetUpdater(
             }
         }
 
+    // SCO alone is left out because watches and car call kits report it without playing music.
+    private fun isBluetoothAudioConnected(): Boolean =
+        service
+            .getSystemService(AudioManager::class.java)
+            ?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            ?.any {
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER ||
+                    it.type == AudioDeviceInfo.TYPE_HEARING_AID
+            } == true
+
+    private fun MediaItem?.youTubeVideoId(): String? =
+        (this?.metadata?.id ?: this?.mediaId)
+            ?.takeUnless { it.isLocalMediaId() }
+            ?.substringAfterLast('/')
+            ?.takeIf { YOUTUBE_VIDEO_ID.matches(it) }
+
     private fun Player.playbackProgress(): Float =
         if (duration > 0) (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
 
@@ -448,6 +505,7 @@ internal class MusicServiceWidgetUpdater(
         val durationMs: Long,
         val isExplicit: Boolean,
         val isLiked: Boolean,
+        val isBluetooth: Boolean,
         val shareId: String?,
         val artPath: String?,
         val dominantColor: Int?,
@@ -467,6 +525,7 @@ internal class MusicServiceWidgetUpdater(
     )
 
     private companion object {
+        val YOUTUBE_VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
         const val WIDGET_PROGRESS_UPDATE_INTERVAL_MILLIS = 30_000L
 
         val playbackWidgets =

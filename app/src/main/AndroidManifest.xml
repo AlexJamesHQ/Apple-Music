@@ -45,6 +45,11 @@
         <package android:name="com.google.android.youtube" />
         <package android:name="com.google.android.projection.gearhead" />
     </queries>
+    <!-- Lets the widget check for the system output dialog on Android 12 and 13. -->
+    <queries>
+        <package android:name="com.android.systemui" />
+    </queries>
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -349,6 +354,13 @@
         android:resource="@xml/widget_playback_deck_info" />
 </receiver>
 
+<activity
+    android:name=".widget.OutputSwitcherActivity"
+    android:excludeFromRecents="true"
+    android:exported="false"
+    android:taskAffinity=""
+    android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
 <receiver
     android:name=".widget.GlassNowPlayingWidgetReceiver"
     android:label="@string/app_name"
@@ -360,6 +372,13 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/widget_glass_now_playing_info" />
 </receiver>
+
+<activity
+    android:name=".widget.ShareSongActivity"
+    android:excludeFromRecents="true"
+    android:exported="false"
+    android:taskAffinity=""
+    android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
 <receiver
     android:name=".widget.ArtworkPlayerWidgetReceiver"

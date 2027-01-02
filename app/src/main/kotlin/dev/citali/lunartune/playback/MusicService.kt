@@ -387,11 +387,17 @@ class MusicService :
     private val audioDeviceCallback =
         object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-                if (addedDevices.any { it.isSink }) onAudioOutputDeviceChanged()
+                if (addedDevices.any { it.isSink }) {
+                    onAudioOutputDeviceChanged()
+                    if (::widgetUpdater.isInitialized) widgetUpdater.update()
+                }
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-                if (removedDevices.any { it.isSink }) onAudioOutputDeviceChanged()
+                if (removedDevices.any { it.isSink }) {
+                    onAudioOutputDeviceChanged()
+                    if (::widgetUpdater.isInitialized) widgetUpdater.update()
+                }
             }
         }
 
