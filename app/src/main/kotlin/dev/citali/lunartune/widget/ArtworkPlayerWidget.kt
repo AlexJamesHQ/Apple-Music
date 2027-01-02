@@ -173,23 +173,7 @@ private fun FullArtworkControls(
                     // Local files have no public link, so there is nothing to share.
                     if (shareId != null) {
                         Spacer(GlanceModifier.width(8.dp))
-                        OverlayButton(R.drawable.share, context.getString(R.string.share), actionStartActivity(ShareSongActivity.intent(context, shareId)))
-                        Spacer(GlanceModifier.width(8.dp))
-                        OverlayButton(
-                            R.drawable.widget_share_ios,
-                            context.getString(R.string.share_card),
-                            actionStartActivity(
-                                ShareSongActivity.cardIntent(
-                                    context,
-                                    shareId,
-                                    state.title,
-                                    state.artist,
-                                    state.artPath,
-                                    durationMs,
-                                    (state.playbackPosition * durationMs).toLong(),
-                                ),
-                            ),
-                        )
+                        OverlayButton(R.drawable.share, context.getString(R.string.share), shareAction(shareId))
                     }
                     Spacer(GlanceModifier.width(8.dp))
                     OverlayButton(
@@ -276,3 +260,11 @@ private fun OverlayButton(
     )
 }
 
+private fun shareAction(mediaId: String): Action {
+    val send =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=$mediaId")
+        }
+    return actionStartActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
