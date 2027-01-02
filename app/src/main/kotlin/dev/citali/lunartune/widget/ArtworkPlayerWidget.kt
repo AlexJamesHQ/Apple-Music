@@ -10,6 +10,7 @@ package dev.citali.lunartune.widget
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -86,6 +87,8 @@ private fun ArtworkPlayerContent(context: Context) {
     val durationMs = prefs[MusicWidgetKeys.DURATION_MS] ?: 0L
     val shareId = prefs[MusicWidgetKeys.SHARE_ID]
     val isLiked = prefs[MusicWidgetKeys.IS_LIKED] == true
+    val nightMode =
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     Box(
         modifier =
@@ -112,6 +115,15 @@ private fun ArtworkPlayerContent(context: Context) {
                 .background(ImageProvider(R.drawable.widget_artwork_scrim))
                 .cornerRadius(32.dp),
         ) {}
+        // Night mode: a deeper layer so the card matches the dark system theme.
+        if (nightMode) {
+            Box(
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(ColorProvider(Color.Black.copy(alpha = 0.35f)))
+                    .cornerRadius(32.dp),
+            ) {}
+        }
 
         if (LocalSize.current.width < ArtworkCompactMaxWidth) {
             CompactArtworkControls(context, state)
