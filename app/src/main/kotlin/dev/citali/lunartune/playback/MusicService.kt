@@ -1585,6 +1585,10 @@ class MusicService :
             }
         }
 
+        currentSong.map { it?.song?.liked == true }.distinctUntilChanged().collect(scope) {
+            if (::widgetUpdater.isInitialized) widgetUpdater.update()
+        }
+
         currentSong.debounce(300).collect(scope) {
             updateNotification()
         }
@@ -7260,6 +7264,9 @@ class MusicService :
         }
     }
 
+    val isCurrentSongLiked: Boolean
+        get() = currentSong.value?.song?.liked == true
+
     fun toggleLike() {
         val mediaMetadata = currentMediaMetadata.value ?: return
         ioScope.launch {
@@ -8754,6 +8761,8 @@ class MusicService :
             if (!crossfadeHandoffInProgress) {
                 cancelCrossfade(resetVolume = true, resetPauseAtEnd = true)
             }
+            // Widget timers tick on their own, so a seek has to re-anchor them.
+            if (::widgetUpdater.isInitialized) widgetUpdater.update()
         }
         if (!isCrossfading && !crossfadeHandoffInProgress) {
             scheduleCrossfade()
@@ -10296,6 +10305,8 @@ class MusicService :
                     }
                 }
             }
+
+            "dev.citali.lunartune.WIDGET_TOGGLE_LIKE" -> toggleLike()
 
             "dev.citali.lunartune.WIDGET_SKIP_PREV" -> {
                 if (!manualSeekToIndexWithCrossfade(player.previousMediaItemIndex)) {

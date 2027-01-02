@@ -46,6 +46,17 @@ class SkipPrevAction : ActionCallback {
     }
 }
 
+class ToggleLikeAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
+        sendWidgetAction(context, ACTION_TOGGLE_LIKE)
+    }
+}
+
+private const val ACTION_TOGGLE_LIKE = "dev.citali.lunartune.WIDGET_TOGGLE_LIKE"
 private const val ACTION_PLAY_PAUSE = "dev.citali.lunartune.WIDGET_PLAY_PAUSE"
 private const val ACTION_SKIP_NEXT = "dev.citali.lunartune.WIDGET_SKIP_NEXT"
 private const val ACTION_SKIP_PREV = "dev.citali.lunartune.WIDGET_SKIP_PREV"

@@ -39,9 +39,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.citali.lunartune.R
 import dev.citali.lunartune.extensions.SilentHandler
+import dev.citali.lunartune.extensions.metadata
+import dev.citali.lunartune.utils.isLocalMediaId
 import dev.citali.lunartune.utils.reportException
 import dev.citali.lunartune.widget.AlbumArtWidget
 import dev.citali.lunartune.widget.AlbumArtWidgetReceiver
+import dev.citali.lunartune.widget.GlassNowPlayingWidget
+import dev.citali.lunartune.widget.GlassNowPlayingWidgetReceiver
+import dev.citali.lunartune.widget.ArtworkPlayerWidget
+import dev.citali.lunartune.widget.ArtworkPlayerWidgetReceiver
 import dev.citali.lunartune.widget.ListeningInsightsWidget
 import dev.citali.lunartune.widget.ListeningInsightsWidgetReceiver
 import dev.citali.lunartune.widget.LoadWidgetInsightsUseCase
@@ -127,6 +133,10 @@ internal class MusicServiceWidgetUpdater(
                 isPlaying = player.isPlaying || service.isCrossfadeContinuouslyPlaying(),
                 isAvailable = mediaItem != null,
                 playbackPosition = player.playbackProgress(),
+                durationMs = player.duration.coerceAtLeast(0L),
+                isLiked = service.isCurrentSongLiked,
+                shareId = mediaItem?.mediaId?.takeUnless { it.isLocalMediaId() },
+                isExplicit = player.currentMediaItem?.metadata?.explicit == true,
                 artPath = cachedArt?.absolutePath,
                 dominantColor = cachedArt?.let { extractDominantColor(it) },
                 insights = WidgetInsightsSnapshot.Empty,
@@ -152,6 +162,10 @@ internal class MusicServiceWidgetUpdater(
                         isPlaying = player.isPlaying || service.isCrossfadeContinuouslyPlaying(),
                         isAvailable = true,
                         playbackPosition = player.playbackProgress(),
+                        durationMs = player.duration.coerceAtLeast(0L),
+                        isLiked = service.isCurrentSongLiked,
+                        shareId = current?.mediaId?.takeUnless { it.isLocalMediaId() },
+                        isExplicit = current?.metadata?.explicit == true,
                         artPath = artFile.absolutePath,
                         dominantColor = extractDominantColor(artFile),
                         insights = WidgetInsightsSnapshot.Empty,
@@ -265,6 +279,10 @@ internal class MusicServiceWidgetUpdater(
             this[MusicWidgetKeys.IS_AVAILABLE]?.let { mutable[MusicWidgetKeys.IS_AVAILABLE] = it }
             this[MusicWidgetKeys.DOMINANT_COLOR]?.let { mutable[MusicWidgetKeys.DOMINANT_COLOR] = it }
             this[MusicWidgetKeys.PLAYBACK_POSITION]?.let { mutable[MusicWidgetKeys.PLAYBACK_POSITION] = it }
+            this[MusicWidgetKeys.IS_EXPLICIT]?.let { mutable[MusicWidgetKeys.IS_EXPLICIT] = it }
+            this[MusicWidgetKeys.IS_LIKED]?.let { mutable[MusicWidgetKeys.IS_LIKED] = it }
+            this[MusicWidgetKeys.SHARE_ID]?.let { mutable[MusicWidgetKeys.SHARE_ID] = it }
+            this[MusicWidgetKeys.DURATION_MS]?.let { mutable[MusicWidgetKeys.DURATION_MS] = it }
             this[MusicWidgetKeys.LISTENING_TIME]?.let { mutable[MusicWidgetKeys.LISTENING_TIME] = it }
             this[MusicWidgetKeys.TOTAL_PLAYS]?.let { mutable[MusicWidgetKeys.TOTAL_PLAYS] = it }
             this[MusicWidgetKeys.RECENT_SONGS]?.let { mutable[MusicWidgetKeys.RECENT_SONGS] = it }
@@ -279,6 +297,11 @@ internal class MusicServiceWidgetUpdater(
         this[MusicWidgetKeys.IS_PLAYING] = snapshot.isPlaying
         this[MusicWidgetKeys.IS_AVAILABLE] = snapshot.isAvailable
         this[MusicWidgetKeys.PLAYBACK_POSITION] = snapshot.playbackPosition
+        this[MusicWidgetKeys.DURATION_MS] = snapshot.durationMs
+        this[MusicWidgetKeys.IS_EXPLICIT] = snapshot.isExplicit
+        this[MusicWidgetKeys.IS_LIKED] = snapshot.isLiked
+        val shareId = snapshot.shareId
+        if (shareId != null) this[MusicWidgetKeys.SHARE_ID] = shareId else remove(MusicWidgetKeys.SHARE_ID)
 
         val artPath = snapshot.artPath
         if (artPath != null) {
@@ -422,6 +445,10 @@ internal class MusicServiceWidgetUpdater(
         val isPlaying: Boolean,
         val isAvailable: Boolean,
         val playbackPosition: Float,
+        val durationMs: Long,
+        val isExplicit: Boolean,
+        val isLiked: Boolean,
+        val shareId: String?,
         val artPath: String?,
         val dominantColor: Int?,
         val insights: WidgetInsightsSnapshot,
@@ -445,6 +472,8 @@ internal class MusicServiceWidgetUpdater(
         val playbackWidgets =
             listOf(
                 WidgetTarget(MusicWidget::class.java, MusicWidget(), MusicWidgetReceiver::class.java),
+                WidgetTarget(GlassNowPlayingWidget::class.java, GlassNowPlayingWidget(), GlassNowPlayingWidgetReceiver::class.java),
+                WidgetTarget(ArtworkPlayerWidget::class.java, ArtworkPlayerWidget(), ArtworkPlayerWidgetReceiver::class.java),
                 WidgetTarget(NowPlayingCardWidget::class.java, NowPlayingCardWidget(), NowPlayingCardWidgetReceiver::class.java),
                 WidgetTarget(PlaybackDeckWidget::class.java, PlaybackDeckWidget(), PlaybackDeckWidgetReceiver::class.java),
                 WidgetTarget(AlbumArtWidget::class.java, AlbumArtWidget(), AlbumArtWidgetReceiver::class.java),
@@ -462,6 +491,8 @@ internal class MusicServiceWidgetUpdater(
         val progressWidgets =
             listOf(
                 WidgetTarget(MusicWidget::class.java, MusicWidget(), MusicWidgetReceiver::class.java),
+                WidgetTarget(GlassNowPlayingWidget::class.java, GlassNowPlayingWidget(), GlassNowPlayingWidgetReceiver::class.java),
+                WidgetTarget(ArtworkPlayerWidget::class.java, ArtworkPlayerWidget(), ArtworkPlayerWidgetReceiver::class.java),
                 WidgetTarget(NowPlayingCardWidget::class.java, NowPlayingCardWidget(), NowPlayingCardWidgetReceiver::class.java),
                 WidgetTarget(PlaybackDeckWidget::class.java, PlaybackDeckWidget(), PlaybackDeckWidgetReceiver::class.java),
                 WidgetTarget(PlaybackCapsuleWidget::class.java, PlaybackCapsuleWidget(), PlaybackCapsuleWidgetReceiver::class.java),
