@@ -77,7 +77,6 @@ private fun ArtworkPlayerContent(context: Context) {
     val state = prefs.toWidgetPlaybackState(context)
     val palette = rememberWidgetPalette(state.dominantColor)
     val durationMs = prefs[MusicWidgetKeys.DURATION_MS] ?: 0L
-    val shareId = prefs[MusicWidgetKeys.SHARE_ID]
     val isLiked = prefs[MusicWidgetKeys.IS_LIKED] == true
 
     // Small placements keep only the artwork, share, like and playback buttons.
@@ -158,16 +157,6 @@ private fun ArtworkPlayerContent(context: Context) {
                 }
 
                 if (state.isAvailable) {
-                    // Local files have no public link, so there is nothing to share.
-                    if (shareId != null) {
-                        Spacer(GlanceModifier.width(8.dp))
-                        OverlayButton(
-                            R.drawable.widget_share_ios,
-                            context.getString(R.string.share),
-                            actionStartActivity(ShareSongActivity.intent(context, shareId)),
-                            buttonSize,
-                        )
-                    }
                     Spacer(GlanceModifier.width(8.dp))
                     OverlayButton(
                         if (isLiked) R.drawable.favorite else R.drawable.favorite_border,

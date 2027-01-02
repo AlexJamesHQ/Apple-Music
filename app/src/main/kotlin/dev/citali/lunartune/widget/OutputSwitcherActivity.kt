@@ -14,6 +14,7 @@ import android.content.Intent
 import android.media.MediaRouter2
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 
 /**
  * Invisible screen opened by the widget, so the output picker is launched from the foreground.
@@ -26,9 +27,15 @@ class OutputSwitcherActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus || handled) return
         handled = true
-        if (!openVivoOutput() && !openAndroidOutput()) {
-            tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-        }
+        // Temporary test feedback: shows which step opened, so the next test tells us what works.
+        val step =
+            when {
+                openVivoOutput() -> "Vivo"
+                openAndroidOutput() -> "Android"
+                tryStart(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) -> "Bluetooth"
+                else -> "none"
+            }
+        Toast.makeText(this, "Output screen: $step", Toast.LENGTH_LONG).show()
         finish()
     }
 
