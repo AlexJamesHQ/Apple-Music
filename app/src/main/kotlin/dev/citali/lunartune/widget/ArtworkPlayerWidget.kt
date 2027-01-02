@@ -174,6 +174,22 @@ private fun FullArtworkControls(
                     if (shareId != null) {
                         Spacer(GlanceModifier.width(8.dp))
                         OverlayButton(R.drawable.share, context.getString(R.string.share), actionStartActivity(ShareSongActivity.intent(context, shareId)))
+                        Spacer(GlanceModifier.width(8.dp))
+                        OverlayButton(
+                            R.drawable.widget_share_ios,
+                            context.getString(R.string.share_card),
+                            actionStartActivity(
+                                ShareSongActivity.cardIntent(
+                                    context,
+                                    shareId,
+                                    state.title,
+                                    state.artist,
+                                    state.artPath,
+                                    durationMs,
+                                    (state.playbackPosition * durationMs).toLong(),
+                                ),
+                            ),
+                        )
                     }
                     Spacer(GlanceModifier.width(8.dp))
                     OverlayButton(
