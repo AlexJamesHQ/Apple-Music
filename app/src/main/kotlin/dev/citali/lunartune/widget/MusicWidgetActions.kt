@@ -12,7 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.glance.GlanceId
-import androidx.glance.appwidget.getAppWidgetState
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.state.PreferencesGlanceStateDefinition
