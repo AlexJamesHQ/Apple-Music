@@ -9,10 +9,11 @@
 package dev.citali.lunartune.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -57,9 +58,15 @@ private val OverlaySubText = ColorProvider(Color.White.copy(alpha = 0.7f))
 private val OverlayChip = ColorProvider(Color.Black.copy(alpha = 0.34f))
 private val OverlayTrack = ColorProvider(Color.White.copy(alpha = 0.3f))
 
+private val ArtworkSmallSize = DpSize(180.dp, 180.dp)
+private val ArtworkLargeSize = DpSize(260.dp, 260.dp)
+
+// Below this width the widget shows only the artwork and play/pause.
+private val ArtworkCompactMaxWidth = 230.dp
+
 class ArtworkPlayerWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
-    override val sizeMode = SizeMode.Exact
+    override val sizeMode = SizeMode.Responsive(setOf(ArtworkSmallSize, ArtworkLargeSize))
 
     override suspend fun provideGlance(
         context: Context,
@@ -77,13 +84,8 @@ private fun ArtworkPlayerContent(context: Context) {
     val state = prefs.toWidgetPlaybackState(context)
     val palette = rememberWidgetPalette(state.dominantColor)
     val durationMs = prefs[MusicWidgetKeys.DURATION_MS] ?: 0L
+    val shareId = prefs[MusicWidgetKeys.SHARE_ID]
     val isLiked = prefs[MusicWidgetKeys.IS_LIKED] == true
-
-    // Small placements keep only the artwork, share, like and playback buttons.
-    val size = LocalSize.current
-    val isSmall = size.width < 220.dp || size.height < 200.dp
-    val showAvatar = size.width >= 270.dp
-    val buttonSize = if (isSmall) ((size.width - 16.dp) / 3f).coerceIn(30.dp, 40.dp) else 44.dp
 
     Box(
         modifier =
@@ -111,58 +113,73 @@ private fun ArtworkPlayerContent(context: Context) {
                 .cornerRadius(32.dp),
         ) {}
 
-        Column(modifier = GlanceModifier.fillMaxSize().padding(if (isSmall) 8.dp else 12.dp)) {
+        if (LocalSize.current.width < ArtworkCompactMaxWidth) {
+            CompactArtworkControls(context, state)
+        } else {
+            FullArtworkControls(context, state, palette, durationMs, shareId, isLiked)
+        }
+    }
+}
+
+@Composable
+private fun FullArtworkControls(
+    context: Context,
+    state: WidgetPlaybackState,
+    palette: WidgetPalette,
+    durationMs: Long,
+    shareId: String?,
+    isLiked: Boolean,
+) {
+        Column(modifier = GlanceModifier.fillMaxSize().padding(12.dp)) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isSmall) {
-                    Spacer(GlanceModifier.defaultWeight())
-                } else {
-                    Row(
-                        modifier =
-                            GlanceModifier
-                                .defaultWeight()
-                                .height(46.dp)
-                                .background(OverlayChip)
-                                .cornerRadius(23.dp)
-                                .padding(horizontal = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (showAvatar) {
-                            WidgetArtwork(
-                                artPath = state.artPath,
-                                context = context,
-                                contentDescription = context.getString(R.string.album_cover_desc),
-                                targetSize = 36.dp,
-                                cornerRadius = 18.dp,
-                                palette = palette,
-                                modifier = GlanceModifier.size(36.dp),
-                            )
-                            Spacer(GlanceModifier.width(8.dp))
-                        }
-                        Column(modifier = GlanceModifier.defaultWeight()) {
-                            Text(
-                                text = state.title,
-                                style = TextStyle(color = OverlayText, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = state.artist,
-                                style = TextStyle(color = OverlaySubText, fontSize = 12.sp),
-                                maxLines = 1,
-                            )
-                        }
+                Row(
+                    modifier =
+                        GlanceModifier
+                            .defaultWeight()
+                            .height(46.dp)
+                            .background(OverlayChip)
+                            .cornerRadius(23.dp)
+                            .padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    WidgetArtwork(
+                        artPath = state.artPath,
+                        context = context,
+                        contentDescription = context.getString(R.string.album_cover_desc),
+                        targetSize = 36.dp,
+                        cornerRadius = 18.dp,
+                        palette = palette,
+                        modifier = GlanceModifier.size(36.dp),
+                    )
+                    Spacer(GlanceModifier.width(8.dp))
+                    Column(modifier = GlanceModifier.defaultWeight()) {
+                        Text(
+                            text = state.title,
+                            style = TextStyle(color = OverlayText, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = state.artist,
+                            style = TextStyle(color = OverlaySubText, fontSize = 12.sp),
+                            maxLines = 1,
+                        )
                     }
                 }
 
                 if (state.isAvailable) {
+                    // Local files have no public link, so there is nothing to share.
+                    if (shareId != null) {
+                        Spacer(GlanceModifier.width(8.dp))
+                        OverlayButton(R.drawable.share, context.getString(R.string.share), actionStartActivity(ShareSongActivity.intent(context, shareId)))
+                    }
                     Spacer(GlanceModifier.width(8.dp))
                     OverlayButton(
                         if (isLiked) R.drawable.favorite else R.drawable.favorite_border,
                         context.getString(R.string.widget_like),
                         actionRunCallback<ToggleLikeAction>(),
-                        buttonSize,
                     )
                 }
             }
@@ -170,22 +187,20 @@ private fun ArtworkPlayerContent(context: Context) {
             Spacer(GlanceModifier.defaultWeight())
 
             if (state.isAvailable) {
-                if (!isSmall && durationMs > 0L) {
+                if (durationMs > 0L) {
                     AndroidRemoteViews(
                         remoteViews = timeRow(context, state, durationMs),
                         modifier = GlanceModifier.fillMaxWidth(),
                     )
                 }
-                if (!isSmall) {
-                    Spacer(GlanceModifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = state.playbackPosition,
-                        color = OverlayText,
-                        backgroundColor = OverlayTrack,
-                        modifier = GlanceModifier.fillMaxWidth().height(4.dp).cornerRadius(2.dp),
-                    )
-                    Spacer(GlanceModifier.height(10.dp))
-                }
+                Spacer(GlanceModifier.height(4.dp))
+                LinearProgressIndicator(
+                    progress = state.playbackPosition,
+                    color = OverlayText,
+                    backgroundColor = OverlayTrack,
+                    modifier = GlanceModifier.fillMaxWidth().height(4.dp).cornerRadius(2.dp),
+                )
+                Spacer(GlanceModifier.height(10.dp))
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -194,20 +209,36 @@ private fun ArtworkPlayerContent(context: Context) {
                         R.drawable.skip_previous,
                         context.getString(R.string.widget_previous),
                         skipPreviousAction(),
-                        buttonSize,
                     )
-                    Spacer(GlanceModifier.width(if (isSmall) 2.dp else 16.dp))
+                    Spacer(GlanceModifier.width(16.dp))
                     OverlayButton(
                         if (state.isPlaying) R.drawable.pause else R.drawable.play,
                         context.getString(if (state.isPlaying) R.string.widget_pause else R.string.play),
                         playPauseAction(),
-                        buttonSize,
                     )
-                    Spacer(GlanceModifier.width(if (isSmall) 2.dp else 16.dp))
-                    OverlayButton(R.drawable.skip_next, context.getString(R.string.next), skipNextAction(), buttonSize)
+                    Spacer(GlanceModifier.width(16.dp))
+                    OverlayButton(R.drawable.skip_next, context.getString(R.string.next), skipNextAction())
                 }
             }
         }
+}
+
+@Composable
+private fun CompactArtworkControls(
+    context: Context,
+    state: WidgetPlaybackState,
+) {
+    if (!state.isAvailable) return
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(GlanceModifier.defaultWeight())
+        OverlayButton(
+            if (state.isPlaying) R.drawable.pause else R.drawable.play,
+            context.getString(if (state.isPlaying) R.string.widget_pause else R.string.play),
+            playPauseAction(),
+        )
     }
 }
 
@@ -216,16 +247,16 @@ private fun OverlayButton(
     @DrawableRes icon: Int,
     description: String,
     action: Action,
-    buttonSize: Dp,
 ) {
     WidgetControlButton(
-        modifier = GlanceModifier.size(buttonSize),
+        modifier = GlanceModifier.size(44.dp),
         action = action,
         icon = icon,
         contentDescription = description,
         backgroundColor = OverlayChip,
         contentColor = OverlayText,
-        cornerRadius = buttonSize / 2,
-        iconSize = buttonSize * 0.55f,
+        cornerRadius = 22.dp,
+        iconSize = 24.dp,
     )
 }
+

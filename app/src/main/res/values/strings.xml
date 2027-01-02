@@ -848,7 +848,6 @@
     <string name="nerd_stats">Nerd Stats</string>
     <string name="track_label">Track</string>
     <string name="no_track_playing">No track playing</string>
-    <string name="widget_last_played">Last played: %1$s</string>
     <string name="codec_label">Codec</string>
     <string name="unknown_codec">Unknown codec</string>
     <string name="bitrate_label">Bitrate</string>
