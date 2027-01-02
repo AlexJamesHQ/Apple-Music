@@ -12,8 +12,11 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import androidx.glance.GlanceId
+import androidx.glance.appwidget.getAppWidgetState
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.state.PreferencesGlanceStateDefinition
+import dev.citali.lunartune.MainActivity
 import dev.citali.lunartune.playback.MusicService
 
 class PlayPauseAction : ActionCallback {
@@ -22,7 +25,21 @@ class PlayPauseAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters,
     ) {
-        sendWidgetAction(context, ACTION_PLAY_PAUSE)
+        // Nothing is playing and the widget only shows the last track: open the app instead,
+        // because there is no active queue for the service to resume.
+        val idle = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)[MusicWidgetKeys.IS_IDLE] == true
+        if (idle) {
+            runCatching {
+                context.startActivity(
+                    Intent(context, MainActivity::class.java).apply {
+                        action = Intent.ACTION_MAIN
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    },
+                )
+            }.onFailure { Log.e(TAG, "Failed to open app from idle widget", it) }
+        } else {
+            sendWidgetAction(context, ACTION_PLAY_PAUSE)
+        }
     }
 }
 
