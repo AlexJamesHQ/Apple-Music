@@ -13,6 +13,7 @@ import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -21,6 +22,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
@@ -56,9 +58,15 @@ private val OverlaySubText = ColorProvider(Color.White.copy(alpha = 0.7f))
 private val OverlayChip = ColorProvider(Color.Black.copy(alpha = 0.34f))
 private val OverlayTrack = ColorProvider(Color.White.copy(alpha = 0.3f))
 
+private val ArtworkSmallSize = DpSize(180.dp, 180.dp)
+private val ArtworkLargeSize = DpSize(260.dp, 260.dp)
+
+// Below this width the widget shows only the artwork and play/pause.
+private val ArtworkCompactMaxWidth = 230.dp
+
 class ArtworkPlayerWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
-    override val sizeMode = SizeMode.Exact
+    override val sizeMode = SizeMode.Responsive(setOf(ArtworkSmallSize, ArtworkLargeSize))
 
     override suspend fun provideGlance(
         context: Context,
@@ -105,6 +113,23 @@ private fun ArtworkPlayerContent(context: Context) {
                 .cornerRadius(32.dp),
         ) {}
 
+        if (LocalSize.current.width < ArtworkCompactMaxWidth) {
+            CompactArtworkControls(context, state)
+        } else {
+            FullArtworkControls(context, state, palette, durationMs, shareId, isLiked)
+        }
+    }
+}
+
+@Composable
+private fun FullArtworkControls(
+    context: Context,
+    state: WidgetPlaybackState,
+    palette: WidgetPalette,
+    durationMs: Long,
+    shareId: String?,
+    isLiked: Boolean,
+) {
         Column(modifier = GlanceModifier.fillMaxSize().padding(12.dp)) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
@@ -196,6 +221,24 @@ private fun ArtworkPlayerContent(context: Context) {
                 }
             }
         }
+}
+
+@Composable
+private fun CompactArtworkControls(
+    context: Context,
+    state: WidgetPlaybackState,
+) {
+    if (!state.isAvailable) return
+    Column(
+        modifier = GlanceModifier.fillMaxSize().padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(GlanceModifier.defaultWeight())
+        OverlayButton(
+            if (state.isPlaying) R.drawable.pause else R.drawable.play,
+            context.getString(if (state.isPlaying) R.string.widget_pause else R.string.play),
+            playPauseAction(),
+        )
     }
 }
 
